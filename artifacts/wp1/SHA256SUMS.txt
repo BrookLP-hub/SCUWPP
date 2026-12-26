@@ -1,8 +1,7 @@
-SCUWPP-Probe-0.1.0.8-egl.msix (EGL run, option B), built from f997a11 + version bump
-path=egl via scuwpp_meta.txt (hash-covered); NO env variables (not settable on console).
+SCUWPP-Probe-0.1.0.9-egl.msix (corrected EGL run), built from a6a97b2 + version bump
 
-c5a7b39e46ae008e0c238f8737f7c5517384bb155387f17d320201a525141444  SCUWPP-Probe-0.1.0.8-egl.msix
+bac83d4b7b9b9d82746c88915807b76990eed9af4cd027d9e93f010e12356cdc  SCUWPP-Probe-0.1.0.9-egl.msix
 09842f8d600a36644ae6afb0d70737b662cfdc5ed15e17c76249ee7026bb59c8  dev.cer
 
-payload_sha256 (scuwpp_meta.txt line 1 == probe log package_sha256):
-package_sha256=2038700bd31a1630894b8235406b6b800ddd3673d6ffd10852361882e2cac073
+payload_sha256 (scuwpp_meta.txt line 1):
+package_sha256=202373ddd840abe9b86032b604fdaccf8736fa54edb97ffd7e3d44ab76d1e19d
