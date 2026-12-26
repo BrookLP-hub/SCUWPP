@@ -306,9 +306,15 @@ static void run_probe() {
   glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
   marker("shader name=std140_ubo status=1");
 
-  // VAO/VBO: 6 vertices = triangle + adjacency vertices
-  const float verts[12] = { -0.6f, -0.6f, 0.6f, -0.6f, 0.0f, 0.6f,
-                             0.6f, 0.6f, -0.6f, 0.0f, 0.6f, 0.0f };
+  // VAO/VBO: 6 vertices for GL_TRIANGLES_ADJACENCY — the actual triangle is
+  // vertices 0, 2, 4 (vertices 1, 3, 5 are adjacency). Layout the big triangle
+  // on 0/2/4 so it covers the readback pixel (128,128) = clip (0,0).
+  const float verts[12] = { -0.6f, -0.6f,   // 0: triangle A
+                              0.6f, 0.6f,   // 1: adjacency
+                              0.6f, -0.6f,  // 2: triangle B
+                             -0.6f, 0.0f,   // 3: adjacency
+                              0.0f, 0.6f,   // 4: triangle C
+                              0.6f, 0.0f }; // 5: adjacency
   GLuint vao = 0, vbo = 0;
   glGenVertexArrays(1, &vao);
   glBindVertexArray(vao);
@@ -357,8 +363,19 @@ static void run_probe() {
   glClearColor(0.02f, 0.02f, 0.05f, 1.0f);
 
   bool gamepad_seen = false;
-  SDL_Gamepad *pad = SDL_OpenGamepad(0);
-  marker("gamepad id=0 opened=%d", pad ? 1 : 0);
+  SDL_JoystickID *joy_ids = SDL_GetJoysticks(nullptr);
+  Uint32 joy_count = 0;
+  if (joy_ids) { for (Uint32 i = 0; joy_ids[i]; i++) joy_count++; SDL_free(joy_ids); }
+  SDL_JoystickID *pad_ids = SDL_GetGamepads(nullptr);
+  Uint32 pad_count = 0;
+  SDL_JoystickID first_pad_id = 0;
+  if (pad_ids) { for (Uint32 i = 0; pad_ids[i]; i++) { pad_count++; if (i == 0) first_pad_id = pad_ids[0]; } SDL_free(pad_ids); }
+  marker("gamepad joysticks=%u gamepads=%u", (unsigned)joy_count, (unsigned)pad_count);
+  SDL_Gamepad *pad = nullptr;
+  if (pad_count > 0) {
+    pad = SDL_OpenGamepad(first_pad_id);
+  }
+  marker("gamepad id=%d opened=%d open_error=%s", pad ? 0 : 0, pad ? 1 : 0, pad ? "-" : SDL_GetError());
   marker("gamepad wait=120s press-any-button-or-stick");
   const Uint64 deadline = SDL_GetTicks() + 120000;
 
@@ -421,6 +438,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
     marker("result=BLOCKED stage=sdl_init hr=%lu sdl_error=%s", last_hr(), SDL_GetError());
     return SDL_APP_FAILURE;
   }
+  { int v = SDL_GetVersion(); marker("sdl_init ok version=%d", v); }
   load_meta();
   char *pref = SDL_GetPrefPath("SCUWPP", "probe");
   if (pref) {
