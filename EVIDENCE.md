@@ -226,3 +226,24 @@ Changed variables: nur der CRT-Auslieferungsweg + Entfernen der Manifest-Depende
 Unchanged controls: alle übrigen; kein vulkan_dzn.dll, keine dxil.dll aus Fremdpaketen
 Next single blocker: Installation + genau 1 WGL-Lauf mit Paket 5ff129168caff893e56768673c25e12a89f1c920f5fb80777fc5fc3ac146321b — wartet auf frische Freigabe
 ```
+
+---
+
+## Milestone 1e — erster Lauf 0.1.0.2 (Black Screen, Prozess-Hang)
+
+```text
+Milestone: BLOCKED (Hang; Stage wegen gepufferter Log-Datei nicht beweisbar)
+Scope: XBOX
+Commits: Code-Stand dc25ef8/Manifest a3666a5; Paket 0.1.0.2
+Package SHA-256: 5ff129168caff893e56768673c25e12a89f1c920f5fb80777fc5fc3ac146321b
+Commands and RCs: Launch SCUWPP.Probe_jgt2thyfy5ex2!App → HTTP 200 (Aktivierung erfolgreich — App-local-CRT-Behebung bestätigt); pullLogs (dynamisch, Commit 0bac1b7) → LocalState-Scan fand /SCUWPP/probe/scuwpp_probe.log, aber Download HTTP 423 ("File locked by another process"), Datei 0 Bytes; Controller-Press: keine Reaktion
+Approval reference: User-Freigabe für genau 1 WGL-Lauf mit diesem Pakethash — Lauf erfolgt und wird hier bewertet
+Hardware/model: Xbox Series S (Dev Mode)
+Log/screenshot paths: /storage/emulated/0/XboxLogs/2026-12-26T03-48-35-143Z/ (leer; Datei gesperrt); sc-console Service-Log 03:48Z (Browse-Fund + 423)
+Exact first failing marker: kein Log-Inhalt (gepuffert, Prozess hängt) — bewiesener Zustand: Prozess lebt, Fenster schwarz, Log-Handle offen, Events werden nicht verarbeitet
+Changed variables: keine (0.1.0.2-Lauf; keine Config-Änderung)
+Unchanged controls: alle
+Next single blocker: Hang-Stage unbekannt, weil SDL_IOStream erst beim Datei-Schluss schreibt. Fix: Rebuild 0.1.0.3 mit SDL_FlushIO nach jedem Marker + expliziten Stage-Markern (window_create, context_create, first_present) — siehe probe/REPACK-0.1.0.3.md. Danach genau 1 neuer Lauf (neue Freigabe mit neuem Hash).
+```
+
+Bewertungsdisziplin: Kein GL-FAIL und kein PSO-Fehler-Behaupten — bewiesen ist nur: Aktivierung OK, Prozess läuft, keine Event-Verarbeitung, kein Log-Flush. Ob SDL_CreateWindow, GL-Kontext oder der erste Present hängt, entscheidet erst der 0.1.0.3-Lauf. Die xboxnative-#176-Warnung (GLon12: PSO-/Draw-Fehler) bleibt als Hypothese im Raum, wird hier NICHT als Ergebnis geführt.
