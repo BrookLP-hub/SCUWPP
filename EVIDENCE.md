@@ -522,3 +522,41 @@ Rebuild 0.1.0.9-egl mit dem korrigierten Parsing + Hint-Timing (Source-Commits f
 EGL-Freigabe-Übertragung beantragt. Erwartete Log-Sequenz des 0.1.0.9-egl-Laufs:
 `meta path=egl hint_video_force_egl=1` → `context requested=OpenGLES 3.2` →
 GS SKIPPED → Diagnose-Matrix ohne GS.
+
+---
+
+## Milestone 1l — 0.1.0.9-egl-Lauf (echter EGL-Lauf; Kontext scheitert) — WP1-ENDURTEIL
+
+```text
+Milestone: FAIL (EGL: eglCreateContext schlägt fehl; WGL: deterministischer glFinish-Crash + schwarzer Readback)
+Scope: XBOX
+Commits: Source a6a97b2; Paket 0.1.0.9-egl
+Package SHA-256: bac83d4b7b9b9d82746c88915807b76990eed9af4cd027d9e93f010e12356cdc (Hash-Gate bestanden); Payload-Meta 202373ddd840abe9b86032b604fdaccf8736fa54edb97ffd7e3d44ab76d1e19d (Log == Meta)
+Commands and RCs: Install Code 0; Launch HTTP 200; GENAU EIN Lauf, keine Nachstarts
+Approval reference: übertragene EGL-Freigabe (User), genau dieser Hash
+Hardware/model: Xbox Series S (Dev Mode)
+Log/screenshot paths: scuwpp_probe.log (vollständig); Screenshot /srv/sc-console/sc-console/jobs/screenshot-1798261148474.png
+Exact first failing marker: context requested=OpenGLES 3.2 obtained=NONE … "Could not create EGL context (call to eglCreateContext failed, reporting an error of EGL_SUCCESS)" → result=FAIL stage=context hr=0
+Changed variables: path=egl (Meta-Zeile im hash-gedeckten Paket; Beweiskriterium erfüllt: requested=OpenGLES 3.2, path=egl, hint_video_force_egl=1)
+Unchanged controls: Provider-Binaries, Capabilities, Layout
+```
+
+### WP1-ENDURTEIL (SDL3-UWP 3.4.22-1 + Mesa-UWP 26.3.1, Xbox Series S Dev Mode)
+
+**FAIL — der Provider wird nicht in SC integriert.** Beide GL-Pfade vermessen:
+
+| Pfad | Kontext | Shader | Draw/Flush | Readback | Present | Urteil |
+|---|---|---|---|---|---|---|
+| WGL/GL 3.3 core→4.6 | ok (GLon12/D3D12, SraKmd_arden) | alle Gates ok inkl. GS Triangles Adjacency | **deterministischer Prozess-Crash in glFinish nach Plain-Draw (2× reproduziert, aufrufgenau)** | schwarz (gs_ubo MISMATCH 0,0,0,255) | 60× ok (0.1.0.4) | FAIL |
+| EGL/GLES 3.2 | **fehlgeschlagen** (eglCreateContext, Fehlercode EGL_SUCCESS — keine Fehlerursache geliefert) | n/a (kein Kontext) | n/a | n/a | n/a | FAIL |
+
+- DXIL-Gate: über alle Läufe nie ausgelöst (kein dxil.dll-Fehlermarker) — kein DXIL-Blocker im GLon12-Pfad.
+- Gamepad: gelöst (WGI im AppContainer, echte Eingabe als Event registriert).
+- Konsistenz mit der Vorwarnung jobucaldas/xboxnative#176 (GLon12: Kontexte ja, PSO-/Draw-Fehler).
+- Nicht behauptet: kein Hardware-PASS irgendeiner Stufe; keine Ursache für EGL_SUCCESS-Meldung (hypothetisch Surface-/Backend-Verfügbarkeit — unbelegt, offen); die `0xc0000374`-Heap-Frage ist WP2-Thema und von WP1 unberührt.
+
+### Konsequenzen
+
+1. WP3-Voraussetzung „WP1 PASS für den SDL3-UWP/Mesa-UWP-Provider" ist **nicht erfüllt**; der Provider wird nicht integriert. Für WP3 bleibt als Alternative der Test des vorhandenen Tiramisu-SDL/GL-Wegs (Bauauftrag Abschnitt 9: ausdrücklich zuerst testbar; roher SDL3.dll-Swap bleibt verboten).
+2. WP2 (SC-Stabilitäts-A/B, `scuwpp_serial_unpack`) ist vom WP1-FAIL nicht blockiert und ist der nächste aktive Track.
+3. Keine „endlosen Provider-Wechsel" (Randbedingung 9): Weitere Provider-Binaries nur mit benanntem technischen Grund und separater Freigabe.
