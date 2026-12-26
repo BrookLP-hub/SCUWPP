@@ -179,3 +179,25 @@ bestätigt den Bauauftrags-Pfad: `thread.start()` (Unpacker/Script-Patcher) → 
 Boot → Config/Audio → `SPU.init()` → `RENDERER.init()`. Der Patch fügt ausschließlich
 das bedingte `thread.join()` nach `thread.start()` hinzu (plus Flag-Definition und
 zwei LOGGER-Zeilen für die Reihenfolge-Evidenz).
+
+---
+
+## Milestone 1c — VCLibs-Framework-Installation im Dev Mode
+
+```text
+Milestone: BLOCKED
+Scope: XBOX
+Commits: Paket 0.1.0.1 (66303b8022b9c1ccaf1fb8eb3e7abaae2eed6e07a7e0111af02ac84680175e34), Code-Stand d2d86cb
+Package SHA-256: 66303b8022b9c1ccaf1fb8eb3e7abaae2eed6e07a7e0111af02ac84680175e34
+DLL hashes: VCLibs-Appx 9c17b521f9d690a1f504da5108ed6eec5669eb3a8fd1331eef43e40d84e74283 (Microsoft-signiert)
+Commands and RCs: xbox.js-Installationsroute → Installationsstatus Code -2147009278 (0x80073D02, "resources it modifies are currently in use"); Konsolen-Panel: kein schließbarer Konsument sichtbar; listApps zeigte auch nach früherer Batch-Installation (Code 0 für die Probe) nie ein installiertes VCLibs-Paket
+Approval reference: kontingente Freigabe galt für Installation+1 WGL-Lauf des Pakets 66303b80…; der Lauf fand nicht statt (Aktivierung erneut blockiert)
+Hardware/model: Xbox Series S (Dev Mode)
+Log/screenshot paths: sc-console Service-Log (02:50–02:51Z: Upload+Probe-Install Code 0, Launch 0x8027025B; anschließend VCLibs-Einzelversuch 0x80073D02)
+Exact first failing marker: 0x80073D02 bei der VCLibs-Appx-Installation
+Changed variables: keine getestet — erneut Aktivierungspfad blockiert
+Unchanged controls: alle
+Next single blocker: Framework-Sideloading im Xbox Dev Mode wird durch unschließbare System-/Shell-Hintergrundprozesse blockiert (plattformseitig; die im Panel sichtbaren Apps sind nicht der Verursacher). Umgehung: App-local-CRT-Repack 0.1.0.2 — siehe probe/REPACK-0.1.0.2.md. Die vier _app-CRT-DLLs aus dem gepinnten, Microsoft-signierten VCLibs-Appx kommen ins Paket-Root, die PackageDependency entfällt. scuwpp_probe.exe selbst importiert keine _app-CRT-DLLs (verifiziert am Paket per PE-Import-Tabelle), nur die Provider-DLLs.
+```
+
+Korrekturnotiz: Die frühere Annahme dieser Session, ein schließbarer Konsument (laufende App) verursache 0x80073D02, war falsch (User-Panel leer). Der Befund wird als Dev-Mode-Plattformlimit geführt; ein Gegenbeweis (erfolgreiche Framework-Installation auf dieser Konsole) liegt nicht vor.
