@@ -201,3 +201,28 @@ Next single blocker: Framework-Sideloading im Xbox Dev Mode wird durch unschlie�
 ```
 
 Korrekturnotiz: Die frühere Annahme dieser Session, ein schließbarer Konsument (laufende App) verursache 0x80073D02, war falsch (User-Panel leer). Der Befund wird als Dev-Mode-Plattformlimit geführt; ein Gegenbeweis (erfolgreiche Framework-Installation auf dieser Konsole) liegt nicht vor.
+
+---
+
+## Milestone 1d — Repack 0.1.0.2 App-local CRT (Verifikation)
+
+```text
+Milestone: PASS (Paket-Verifikation, off-device) — kein Lauf-Urteil
+Scope: OFFDEVICE
+Commits: a3666a5 (Manifest), Artefakte auf artifacts/wp1-probe-wgl
+Package SHA-256: SCUWPP-Probe-0.1.0.2.msix 5ff129168caff893e56768673c25e12a89f1c920f5fb80777fc5fc3ac146321b (von dieser Session am Artefakt nachgeladen und selbst verifiziert: MATCH)
+DLL hashes (Verifikation am entpackten MSIX):
+  vcruntime140_app.dll    b8acc56e87437e2dfbb6dfac36b99ee41562da1727dbc95535c2cd8ed3a538ad (MATCH Vorgabe)
+  vcruntime140_1_app.dll  db894749cf8c88fe40057bb486415ca7f7a5988e7fa593070266682a93d9d858 (MATCH Vorgabe)
+  msvcp140_app.dll        40d3e4997d76ee34c3c3b276dc146b9feb8b7ac0032d2adccce1e81e481c9381 (MATCH Vorgabe)
+  vccorlib140_app.dll     6a32fd0052f6bdf5376120e8c5374f554ecead0d63925ddcd1d28c132d12ca25 (MATCH Vorgabe)
+  SDL3.dll / opengl32.dll / libgallium_wgl.dll / z-1.dll — unverändert gegen evidence/pe/wp0-sha256.txt (MATCH)
+Commands and RCs: git clone artifacts/wp1-probe-wgl → sha256sum MSIX MATCH; unzip + grep Manifest: PackageDependency 0 Vorkommen, Version 0.1.0.2, Capabilities 0; sha256sum aller CRT-/Provider-DLLs MATCH; scuwpp_meta.txt = ff9a4d9d2d2ddce45ba35f6d4814eec26c2e8da0c8894ca7e7816b512c17b2fa (== Meldung der Hauptsession)
+Approval reference: User-Freigabe „Repack mit app-local CRT"; Build durch Hauptsession (Build-RC 0, Signatur/CA ok, makemsix-Round-Trip ok)
+Hardware/model: n/a (OFFDEVICE)
+Log/screenshot paths: n/a
+Exact first failing marker: keiner
+Changed variables: nur der CRT-Auslieferungsweg + Entfernen der Manifest-Dependency (eine Variable, benannt); Probe-Binaries, Capabilities, Marker unverändert
+Unchanged controls: alle übrigen; kein vulkan_dzn.dll, keine dxil.dll aus Fremdpaketen
+Next single blocker: Installation + genau 1 WGL-Lauf mit Paket 5ff129168caff893e56768673c25e12a89f1c920f5fb80777fc5fc3ac146321b — wartet auf frische Freigabe
+```
