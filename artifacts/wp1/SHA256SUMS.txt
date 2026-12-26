@@ -1,11 +1,14 @@
-SCUWPP-Probe.msix v2 = 0.1.0.1 (WGL/default run), built from d2d86cb — VCLibs dependency declared
+SCUWPP-Probe-0.1.0.2.msix (WGL/default run), built from a3666a5 — app-local CRT, no VCLibs dependency
+Install: single msix (+ dev.cer if console needs it). No VCLibs multipart.
 
-66303b8022b9c1ccaf1fb8eb3e7abaae2eed6e07a7e0111af02ac84680175e34  SCUWPP-Probe.msix
-9c17b521f9d690a1f504da5108ed6eec5669eb3a8fd1331eef43e40d84e74283  vclibs-x64.appx
+5ff129168caff893e56768673c25e12a89f1c920f5fb80777fc5fc3ac146321b  SCUWPP-Probe-0.1.0.2.msix
 09842f8d600a36644ae6afb0d70737b662cfdc5ed15e17c76249ee7026bb59c8  dev.cer
 
-payload_sha256 (scuwpp_meta.txt == probe log package_sha256):
-package_sha256=c8fc268c1a613607b10ada6be0f24754108866c64c235434c756c30ca2ec5a73
+App-local _APP CRT DLLs (from pinned Microsoft-signed Microsoft.VCLibs.x64.14.00.appx):
+b8acc56e87437e2dfbb6dfac36b99ee41562da1727dbc95535c2cd8ed3a538ad  layout/vcruntime140_app.dll
+db894749cf8c88fe40057bb486415ca7f7a5988e7fa593070266682a93d9d858  layout/vcruntime140_1_app.dll
+40d3e4997d76ee34c3c3b276dc146b9feb8b7ac0032d2adccce1e81e481c9381  layout/msvcp140_app.dll
+6a32fd0052f6bdf5376120e8c5374f554ecead0d63925ddcd1d28c132d12ca25  layout/vccorlib140_app.dll
 
-VCLibs source: Microsoft-signed framework appx (Microsoft.VCLibs.140.00, 14.0.33519.0, x64),
-digests verified, signer CN=Microsoft Corporation / Microsoft MarketPlace PCA 2011.
+payload_sha256 (scuwpp_meta.txt == probe log package_sha256):
+package_sha256=ff9a4d9d2d2ddce45ba35f6d4814eec26c2e8da0c8894ca7e7816b512c17b2fa
