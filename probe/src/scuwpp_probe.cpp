@@ -97,6 +97,7 @@ GLDECL(void, glDrawArrays, (GLenum, GLint, GLsizei));
 // ---------- marker log ----------
 static SDL_IOStream *g_log = nullptr;
 static char g_pkg_sha[128] = "UNAVAILABLE";
+static char g_probe_path[16] = "wgl";  // "wgl" | "egl", from scuwpp_meta.txt (hash-covered channel)
 
 static void marker(const char *fmt, ...) {
   char buf[1024];
@@ -125,6 +126,10 @@ static void load_meta() {
     char val[128];
     if (sscanf(contents, "package_sha256=%127s", val) == 1) {
       snprintf(g_pkg_sha, sizeof(g_pkg_sha), "%s", val);
+    }
+    char pval[16];
+    if (sscanf(contents, "path=%15s", pval) == 1) {
+      snprintf(g_probe_path, sizeof(g_probe_path), "%s", pval);
     }
     SDL_free(contents);
   }
@@ -157,8 +162,7 @@ static const char *FS_CONST_SRC =
 static int g_result = -1;  // -1 = not run, 0 = PASS, 1 = FAIL/BLOCKED
 
 static void run_probe() {
-  const char *path_env = SDL_getenv("SCUWPP_PROBE_PATH");
-  const bool egl = path_env && SDL_strcmp(path_env, "egl") == 0;
+  const bool egl = SDL_strcmp(g_probe_path, "egl") == 0;
 
   SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
   if (egl) {
@@ -504,6 +508,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
   }
   { int v = SDL_GetVersion(); marker("sdl_init ok version=%d", v); }
   load_meta();
+  if (SDL_strcmp(g_probe_path, "egl") == 0) {
+    SDL_SetHint(SDL_HINT_VIDEO_FORCE_EGL, "1");
+    SDL_Log("SCUWPP_PROBE meta path=egl -> SDL_HINT_VIDEO_FORCE_EGL=1 set");
+  }
   char *pref = SDL_GetPrefPath("SCUWPP", "probe");
   if (pref) {
     char path[1024];

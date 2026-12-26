@@ -442,3 +442,36 @@ Testfolge-Ziffer — nur nach dokumentiertem WGL-Fehlschlag, der hiermit vorlieg
 Repack 0.1.0.7: gleiche Source (a0bf3cd), zusätzlich libEGL.dll + libGLESv2.dll im
 Paket; GLES-Pfad hat keine Geometry-Shader (Probe loggt probe.gs_adjacency SKIPPED);
 Diagnose-Matrix läuft mit prog (VS+FS, GL_TRIANGLES). Kein vulkan_dzn.dll.
+
+---
+
+## Milestone 1j — EGL-Lauf-Vorbereitung BLOCKIERT (Env-Mechanismus fehlt) + Lösung Option B
+
+```text
+Milestone: BLOCKED (aufgelöst durch Option B; Lauf nicht verbraucht)
+Scope: OFFDEVICE (Analyse) / XBOX (Launch-API-Verifikation durch Hauptsession)
+Commits: Paket 0.1.0.7-egl gebaut (8300d4b178ccb442718f61c286a999efdd2b0aa66d9113da27d64059a0ba6121, Payload-Meta 08ad495d…aa1), Manifest-Bump dbd7d95
+Commands and RCs: Build-RC 0; Launch-API-Recherche: /api/taskmanager/app kennt nur appid+package — kein Env-Mechanismus im Xbox Dev Mode (WDP-Referenz + Xbox-One-Research-Wiki, durch Hauptsession verifiziert)
+Approval reference: kontingente EGL-Lauf-Freigabe NICHT verbraucht (kein Start)
+Hardware/model: n/a
+Exact first failing marker: keiner — Lauf zu Recht nicht gestartet
+Changed variables: keine
+Unchanged controls: alle; 0.1.0.7-egl-Paket bleibt unverändert liegen
+Next single blocker: EGL-Auswahlkanal in die Probe — Option B (Meta-Datei) umgesetzt, siehe unten
+```
+
+### Option B umgesetzt (Source-Änderung, freigabepflichtig — Commit folgt)
+
+- Die Xbox-Dev-Mode-Launch-API bietet keinen Env-Mechanismus (verifiziert); die
+  Env-basierte Pfadwahl der Probe wäre auf der Konsole nie aktivierbar gewesen.
+- `SDL_HINT_VIDEO_FORCE_EGL` existiert im gepinnten SDL 3.4.22
+  (`SDL_hints.h:3827`, verifiziert am SDL3-UWP-Quellstand) — das Hint-Äquivalent
+  der Env-Variable.
+- Source-Änderung (minimal, Syntax-Check RC 0):
+  1. `scuwpp_meta.txt` (bereits paketintegraler, hash-gedeckter Kanal) kann jetzt
+     eine Zeile `path=egl` enthalten.
+  2. Die Probe liest sie in `load_meta()` und setzt bei `egl` vor `SDL_Init`
+     `SDL_SetHint(SDL_HINT_VIDEO_FORCE_EGL, "1")` (plus SDL_Log-Marker als Beleg).
+  3. `run_probe()` wählt den Pfad über die Meta-Variable statt über die Env.
+- Vorteil: Die Lauf-Variable ist die Meta-Zeile im signierten Paket — hash-gedeckt,
+  testbar, kein Dev-Portal-Env nötig. Default bleibt `wgl` (ohne Meta-Zeile).
