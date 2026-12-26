@@ -341,3 +341,52 @@ Interpretationsmatrix für den nächsten Lauf:
 - plain_const ok, plain_ubo=MISMATCH → UBO/std140-Pfad defekt
 - beide plain ok, gs_ubo=MISMATCH → GS-Pfad defekt (kritisch für SC, da tmd.gsh GS nutzt)
 - alle ok → 0.1.0.4 war Probe-Bug-artefakt; WP1 erreicht PASS, falls Gamepad + Frames erfüllt
+
+---
+
+## Milestone 1h — 0.1.0.5-Lauf (Crash im ersten Plain-Draw)
+
+```text
+Milestone: FAIL (Prozess-Crash vor dem ersten diag-Marker; keine diag-Ergebnisse)
+Scope: XBOX
+Commits: Source 34ded21; Paket 0.1.0.5
+Package SHA-256: 547040784f26f31ead033db7efca19373a3d7d115770cf6b711506595050c211 (Hash-Gate bestanden); Payload-Meta 0b3c21abc426000ff8b5b9c8bbc5a387c2415fd1cd8907bf9035915a57d3e2d8 (Log == Meta)
+Commands and RCs: Install Code 0; Launch HTTP 200; GENAU EIN Runner-Lauf; Kill-Versuche trafen auf toten Prozess (-2147483635) — Prozess starb vor Ablauf der Wartezeit
+Approval reference: kontingente User-Freigabe für genau 1 Lauf mit Hash-Gate
+Hardware/model: Xbox Series S (Dev Mode)
+Log/screenshot paths: scuwpp_probe.log (endet nach probe.fbo-Marker); Screenshot /srv/sc-console/sc-console/jobs/screenshot-1798259346105.png (post-crash)
+Exact first failing marker: LOG ENDET nach "shader name=probe.fbo status=1" — Crash zwischen FBO-Setup und erstem diag-Marker; fehlender erster Marker wäre diag name=plain_const_noubo stage=useprogram begin
+Changed variables: 0.1.0.5 (Diagnose-Matrix: zweites VAO, plainprogram/uboprogram, erstmals Plain-Draw ohne GS)
+Unchanged controls: Provider-Binaries, Capabilities, WGL-Pfad, Gamepad-, Present-, Fenster-Logik
+```
+
+### Lauf-Disziplin-Notiz
+
+Der Runner-Lauf war freigegeben; der User startete danach manuell nach (identisches
+Crash-Verhalten). Das war ein weiterer Lauf über die Freigabe hinaus — protokolliert;
+zustandslose Probe, kein A/B-Messwert betroffen. Für künftige Läufe gilt weiterhin:
+eine Freigabe deckt nur die genannte Laufzahl.
+
+### Befund und Bewertung
+
+- **Bewiesen:** Prozess-Crash (harter Tod, Autoquit) im ersten Plain-Draw-Pfad
+  (GL_TRIANGLES, 3 Vertices, prog_plain, vao_tri) — dieser Pfad lief in dieser Form
+  nie zuvor. Der bis dahin stabile 0.1.0.4-Pfad (GS-Programm + Adjacency-Draw) hatte
+  60 Presents geschafft, wenn auch ohne sichtbares/nachlesbares Draw-Ergebnis.
+- **Noch NICHT bewiesen:** welcher GL-Aufruf genau killt (glUseProgram? BindVertexArray?
+  glDrawArrays? glFinish?) — die Markierung war zu grob. Ein Crash im Draw-Aufruf
+  wäre ein starker GLon12-Provider-Befund; ein Crash im Setup/Bind bliebe auch
+  probe-seitig erklärbar (falscher Funktionspointer wäre nur theoretisch — alle
+  Aufrufe liefen in 0.1.0.4 bereits).
+- Alle Shader-Gates inkl. der neuen Programme: status=1; std140_ubo main_block=0 ubo_block=0.
+
+### 0.1.0.6-Vorbereitung (im Source, Commit folgt)
+
+- Diagnose-Reihenfolge getauscht: **gs_ubo zuerst** (bekannt stabiler Pfad) — damit
+  gibt ein Lauf selbst dann den GS-Pfad-Readback her, wenn die Plain-Draws danach craschen.
+- Feinmarkierung je GL-Aufruf: stage=useprogram begin/ok, bindvao ok, clear ok,
+  draw begin/ok, finish ok, readpixels ok — der Crash liegt danach auf den exakten
+  Aufruf festgelegt.
+- Interpretationsmatrix (0.1.0.6): draw-Crash bei plain → GLon12-Draw-Pfad-Befund
+  (Provider nicht SC-integrieren); Setup-/Bind-Crash → probe-seitige Ursache prüfen;
+  alle ok → 0.1.0.5-Crash war Reihenfolge-/VAO-Artefakt und WP1 kann PASS erreichen.

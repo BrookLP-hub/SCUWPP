@@ -380,24 +380,32 @@ static void run_probe() {
   glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
   const int expected[4] = { 51, 102, 204, 255 };
   bool diag[3] = { false, false, false };
-  const char *diag_names[3] = { "plain_const_noubo", "plain_ubo", "gs_ubo" };
+  const char *diag_names[3] = { "gs_ubo", "plain_const_noubo", "plain_ubo" };
   struct { GLuint pr; GLuint use_vao_tri; GLenum mode; GLint count; } diags[3] = {
+    { prog, 0, (GLenum)(desktop ? GL_TRIANGLES_ADJACENCY : GL_TRIANGLES), desktop ? 6 : 3 },
     { prog_plain, 1, GL_TRIANGLES, 3 },
     { prog_ubo, 1, GL_TRIANGLES, 3 },
-    { prog, 0, (GLenum)(desktop ? GL_TRIANGLES_ADJACENCY : GL_TRIANGLES), desktop ? 6 : 3 },
   };
   for (int d = 0; d < 3; d++) {
     if (!diags[d].pr) {
       marker("diag name=%s px=SKIP program_missing", diag_names[d]);
       continue;
     }
+    marker("diag name=%s stage=useprogram begin", diag_names[d]);
     glUseProgram(diags[d].pr);
+    marker("diag name=%s stage=useprogram ok", diag_names[d]);
     glBindVertexArray(diags[d].use_vao_tri ? vao_tri : vao);
+    marker("diag name=%s stage=bindvao ok", diag_names[d]);
     glClear(GL_COLOR_BUFFER_BIT);
+    marker("diag name=%s stage=clear ok", diag_names[d]);
+    marker("diag name=%s stage=draw begin", diag_names[d]);
     glDrawArrays(diags[d].mode, 0, diags[d].count);
+    marker("diag name=%s stage=draw ok", diag_names[d]);
     glFinish();
+    marker("diag name=%s stage=finish ok", diag_names[d]);
     unsigned char px[4] = { 0, 0, 0, 0 };
     glReadPixels(128, 128, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    marker("diag name=%s stage=readpixels ok", diag_names[d]);
     diag[d] = SDL_abs((int)px[0] - expected[0]) <= 2 &&
               SDL_abs((int)px[1] - expected[1]) <= 2 &&
               SDL_abs((int)px[2] - expected[2]) <= 2 && px[3] == 255;
@@ -405,7 +413,7 @@ static void run_probe() {
            px[0], px[1], px[2], px[3], diag[d] ? "ok" : "MISMATCH");
   }
   glUseProgram(prog);
-  const bool rb = diag[2];  // main-path readback statement = GS+UBO variant
+  const bool rb = diag[0];  // main-path readback statement = GS+UBO variant (now first)
   marker("readback px=(see diag gs_ubo) status=%s", rb ? "ok" : "MISMATCH");
 
   // back to default framebuffer; present 60 frames while waiting for gamepad input
@@ -471,7 +479,7 @@ static void run_probe() {
     marker("result=BLOCKED stage=gamepad-wait hr=0");
     g_result = 1;
   } else if (!diag[0] || !diag[1] || !diag[2]) {
-    marker("result=FAIL stage=readback hr=0 diag plain_const_noubo=%d plain_ubo=%d gs_ubo=%d",
+    marker("result=FAIL stage=readback hr=0 diag gs_ubo=%d plain_const_noubo=%d plain_ubo=%d",
            (int)diag[0], (int)diag[1], (int)diag[2]);
     g_result = 1;
   } else if (!frames_done) {
