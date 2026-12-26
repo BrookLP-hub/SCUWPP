@@ -1,0 +1,228 @@
+== sdl/bin/SDL3.dll
+  sha256=abf5e58600cb0e547fac7873d4b8bc895f5c22c3bc0f54297df967f00830d76d
+  machine=AMD64 subsystem=WINDOWS_GUI dynamic_base=True nx=True appcontainer=False
+  timestamp=0x6b197511
+  import MMDevAPI.DLL (0 funcs)
+  import MSVCP140_APP.dll (58 funcs)
+  import OLEAUT32.dll (4 funcs)
+  import VCRUNTIME140_1_APP.dll (1 funcs)
+  import VCRUNTIME140_APP.dll (15 funcs)
+  import api-ms-win-core-com-l1-1-0.dll (7 funcs)
+  import api-ms-win-core-debug-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-errorhandling-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-file-l1-1-0.dll (15 funcs)
+  import api-ms-win-core-file-l1-2-0.dll (1 funcs) interesting=['CreateFile2']
+  import api-ms-win-core-file-l2-1-0.dll (2 funcs)
+  import api-ms-win-core-handle-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-heap-l1-1-0.dll (3 funcs)
+  import api-ms-win-core-interlocked-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-kernel32-legacy-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-libraryloader-l1-2-0.dll (6 funcs) interesting=['GetProcAddress', 'LoadLibraryExW']
+  import api-ms-win-core-libraryloader-l2-1-0.dll (1 funcs)
+  import api-ms-win-core-localization-l1-2-0.dll (3 funcs)
+  import api-ms-win-core-processenvironment-l1-1-0.dll (5 funcs)
+  import api-ms-win-core-processthreads-l1-1-0.dll (9 funcs)
+  import api-ms-win-core-processthreads-l1-1-1.dll (1 funcs)
+  import api-ms-win-core-processthreads-l1-1-3.dll (1 funcs)
+  import api-ms-win-core-profile-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-string-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-synch-l1-1-0.dll (15 funcs)
+  import api-ms-win-core-synch-l1-2-0.dll (6 funcs)
+  import api-ms-win-core-synch-l1-2-1.dll (1 funcs)
+  import api-ms-win-core-sysinfo-l1-1-0.dll (3 funcs)
+  import api-ms-win-core-sysinfo-l1-2-0.dll (1 funcs)
+  import api-ms-win-core-threadpool-l1-2-0.dll (4 funcs)
+  import api-ms-win-core-timezone-l1-1-0.dll (3 funcs)
+  import api-ms-win-core-util-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-winrt-error-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-winrt-error-l1-1-1.dll (1 funcs)
+  import api-ms-win-core-winrt-l1-1-0.dll (2 funcs) interesting=['RoInitialize', 'RoGetActivationFactory']
+  import api-ms-win-core-winrt-string-l1-1-0.dll (7 funcs)
+  import api-ms-win-crt-convert-l1-1-0.dll (13 funcs)
+  import api-ms-win-crt-filesystem-l1-1-0.dll (1 funcs)
+  import api-ms-win-crt-heap-l1-1-0.dll (5 funcs)
+  import api-ms-win-crt-math-l1-1-0.dll (40 funcs)
+  import api-ms-win-crt-runtime-l1-1-0.dll (16 funcs)
+  import api-ms-win-crt-stdio-l1-1-0.dll (6 funcs)
+  import api-ms-win-crt-string-l1-1-0.dll (11 funcs)
+  import api-ms-win-gaming-deviceinformation-l1-1-0.dll (1 funcs)
+  import d3d11.dll (1 funcs) interesting=['D3D11CreateDevice']
+  import d3d12.dll (0 funcs)
+  import dxgi.dll (2 funcs) interesting=['CreateDXGIFactory2', 'CreateDXGIFactory1']
+  import vccorlib140_app.DLL (55 funcs)
+== mesa/bin/libEGL.dll
+  sha256=a92fe2e496a07f53dc8e881f26482eb04791e820089d78a4f112c70378207b75
+  machine=AMD64 subsystem=WINDOWS_CUI dynamic_base=True nx=True appcontainer=True
+  timestamp=0x6b187cb7
+  import VCRUNTIME140_APP.dll (6 funcs)
+  import api-ms-win-core-debug-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-errorhandling-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-handle-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-interlocked-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-libraryloader-l1-2-0.dll (1 funcs)
+  import api-ms-win-core-processenvironment-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-processthreads-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-processthreads-l1-1-1.dll (1 funcs)
+  import api-ms-win-core-profile-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-synch-l1-1-0.dll (10 funcs)
+  import api-ms-win-core-synch-l1-2-0.dll (4 funcs)
+  import api-ms-win-core-sysinfo-l1-1-0.dll (1 funcs)
+  import api-ms-win-crt-heap-l1-1-0.dll (4 funcs)
+  import api-ms-win-crt-runtime-l1-1-0.dll (11 funcs)
+  import api-ms-win-crt-stdio-l1-1-0.dll (6 funcs)
+  import api-ms-win-crt-string-l1-1-0.dll (7 funcs)
+  import api-ms-win-crt-utility-l1-1-0.dll (1 funcs)
+  import libgallium_wgl.dll (32 funcs)
+== mesa/bin/libgallium_wgl.dll
+  sha256=a4b36c61c5e947dfe51577f35e46a22c54614effd97700ad56fc586bbe3de62e
+  machine=AMD64 subsystem=WINDOWS_CUI dynamic_base=True nx=True appcontainer=True
+  timestamp=0x6b187cb6
+  import MSVCP140_APP.dll (5 funcs)
+  import OLEAUT32.dll (4 funcs)
+  import VCRUNTIME140_1_APP.dll (1 funcs)
+  import VCRUNTIME140_APP.dll (17 funcs)
+  import api-ms-win-core-com-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-debug-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-errorhandling-l1-1-0.dll (3 funcs)
+  import api-ms-win-core-file-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-handle-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-heap-l1-1-0.dll (3 funcs)
+  import api-ms-win-core-interlocked-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-libraryloader-l1-2-0.dll (5 funcs) interesting=['LoadLibraryExW', 'GetProcAddress']
+  import api-ms-win-core-libraryloader-l1-2-1.dll (1 funcs) interesting=['LoadLibraryA']
+  import api-ms-win-core-memory-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-memory-l1-1-3.dll (1 funcs) interesting=['VirtualAllocFromApp']
+  import api-ms-win-core-processenvironment-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-processthreads-l1-1-0.dll (12 funcs)
+  import api-ms-win-core-processthreads-l1-1-1.dll (3 funcs)
+  import api-ms-win-core-processtopology-obsolete-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-profile-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-string-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-synch-l1-1-0.dll (10 funcs)
+  import api-ms-win-core-synch-l1-2-0.dll (10 funcs)
+  import api-ms-win-core-sysinfo-l1-1-0.dll (3 funcs)
+  import api-ms-win-core-winrt-error-l1-1-1.dll (1 funcs)
+  import api-ms-win-core-winrt-l1-1-0.dll (1 funcs) interesting=['RoGetActivationFactory']
+  import api-ms-win-crt-convert-l1-1-0.dll (8 funcs)
+  import api-ms-win-crt-filesystem-l1-1-0.dll (3 funcs)
+  import api-ms-win-crt-heap-l1-1-0.dll (8 funcs)
+  import api-ms-win-crt-math-l1-1-0.dll (43 funcs)
+  import api-ms-win-crt-runtime-l1-1-0.dll (16 funcs)
+  import api-ms-win-crt-stdio-l1-1-0.dll (24 funcs)
+  import api-ms-win-crt-string-l1-1-0.dll (18 funcs)
+  import api-ms-win-crt-utility-l1-1-0.dll (3 funcs)
+  import api-ms-win-gaming-deviceinformation-l1-1-0.dll (1 funcs)
+  import z-1.dll (1 funcs)
+== mesa/bin/libGLESv1_CM.dll
+  sha256=fea3284e634ba90550a1e0151cb1fc5ac6e955ee9187e9fc520617c818fc3c5c
+  machine=AMD64 subsystem=WINDOWS_CUI dynamic_base=True nx=True appcontainer=True
+  timestamp=0x6b187cb6
+  import VCRUNTIME140_APP.dll (3 funcs)
+  import api-ms-win-core-interlocked-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-libraryloader-l1-2-0.dll (1 funcs)
+  import api-ms-win-core-processthreads-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-processthreads-l1-1-1.dll (1 funcs)
+  import api-ms-win-core-profile-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-sysinfo-l1-1-0.dll (1 funcs)
+  import api-ms-win-crt-runtime-l1-1-0.dll (8 funcs)
+  import libgallium_wgl.dll (1 funcs)
+== mesa/bin/libGLESv2.dll
+  sha256=eabf05ff15c487d07a1e6fe18f880e3bc8068158985154c2cf6457707d63d9af
+  machine=AMD64 subsystem=WINDOWS_CUI dynamic_base=True nx=True appcontainer=True
+  timestamp=0x6b187cb7
+  import VCRUNTIME140_APP.dll (3 funcs)
+  import api-ms-win-core-interlocked-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-libraryloader-l1-2-0.dll (1 funcs)
+  import api-ms-win-core-processthreads-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-processthreads-l1-1-1.dll (1 funcs)
+  import api-ms-win-core-profile-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-sysinfo-l1-1-0.dll (1 funcs)
+  import api-ms-win-crt-runtime-l1-1-0.dll (8 funcs)
+  import libgallium_wgl.dll (1 funcs)
+== mesa/bin/opengl32.dll
+  sha256=00db15b3d316fc47ce7f04ba24d6500f53e9c125404b0e562b01ffd49ea624d5
+  machine=AMD64 subsystem=WINDOWS_CUI dynamic_base=True nx=True appcontainer=True
+  timestamp=0x6b187cb6
+  import VCRUNTIME140_APP.dll (3 funcs)
+  import api-ms-win-core-interlocked-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-libraryloader-l1-2-0.dll (1 funcs)
+  import api-ms-win-core-processthreads-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-processthreads-l1-1-1.dll (1 funcs)
+  import api-ms-win-core-profile-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-sysinfo-l1-1-0.dll (1 funcs)
+  import api-ms-win-crt-runtime-l1-1-0.dll (8 funcs)
+  import libgallium_wgl.dll (25 funcs) interesting=['DrvGetProcAddress']
+== mesa/bin/spirv_to_dxil.dll
+  sha256=b1f6ea72ab5d04276b4ce4d76033c1a5b6056e147b2bcdb1113fdd1083ba5477
+  machine=AMD64 subsystem=WINDOWS_CUI dynamic_base=True nx=True appcontainer=True
+  timestamp=0x6b187cb1
+  import VCRUNTIME140_APP.dll (11 funcs)
+  import api-ms-win-core-debug-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-errorhandling-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-interlocked-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-libraryloader-l1-2-0.dll (1 funcs)
+  import api-ms-win-core-processenvironment-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-processthreads-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-processthreads-l1-1-1.dll (1 funcs)
+  import api-ms-win-core-profile-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-synch-l1-2-0.dll (4 funcs)
+  import api-ms-win-core-sysinfo-l1-1-0.dll (1 funcs)
+  import api-ms-win-crt-convert-l1-1-0.dll (1 funcs)
+  import api-ms-win-crt-heap-l1-1-0.dll (4 funcs)
+  import api-ms-win-crt-math-l1-1-0.dll (27 funcs)
+  import api-ms-win-crt-runtime-l1-1-0.dll (10 funcs)
+  import api-ms-win-crt-stdio-l1-1-0.dll (13 funcs)
+  import api-ms-win-crt-string-l1-1-0.dll (10 funcs)
+  import api-ms-win-crt-utility-l1-1-0.dll (3 funcs)
+== mesa/bin/vulkan_dzn.dll
+  sha256=d5fa774f8b5b5cd84877f898c8ed5e61afa47f0f55360d381295d30f14606eea
+  machine=AMD64 subsystem=WINDOWS_CUI dynamic_base=True nx=True appcontainer=True
+  timestamp=0x6b187cb9
+  import MSVCP140_APP.dll (2 funcs)
+  import OLEAUT32.dll (4 funcs)
+  import VCRUNTIME140_1_APP.dll (1 funcs)
+  import VCRUNTIME140_APP.dll (16 funcs)
+  import api-ms-win-core-com-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-debug-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-errorhandling-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-file-l1-1-0.dll (3 funcs) interesting=['CreateFileW']
+  import api-ms-win-core-handle-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-heap-l1-1-0.dll (3 funcs)
+  import api-ms-win-core-interlocked-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-libraryloader-l1-2-0.dll (7 funcs) interesting=['LoadLibraryExW', 'GetProcAddress']
+  import api-ms-win-core-libraryloader-l1-2-1.dll (1 funcs) interesting=['LoadLibraryA']
+  import api-ms-win-core-processenvironment-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-processthreads-l1-1-0.dll (5 funcs)
+  import api-ms-win-core-processthreads-l1-1-1.dll (1 funcs)
+  import api-ms-win-core-profile-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-string-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-synch-l1-1-0.dll (8 funcs)
+  import api-ms-win-core-synch-l1-2-0.dll (9 funcs)
+  import api-ms-win-core-sysinfo-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-winrt-error-l1-1-1.dll (1 funcs)
+  import api-ms-win-core-winrt-l1-1-0.dll (1 funcs) interesting=['RoGetActivationFactory']
+  import api-ms-win-crt-convert-l1-1-0.dll (3 funcs)
+  import api-ms-win-crt-filesystem-l1-1-0.dll (1 funcs)
+  import api-ms-win-crt-heap-l1-1-0.dll (5 funcs)
+  import api-ms-win-crt-math-l1-1-0.dll (28 funcs)
+  import api-ms-win-crt-runtime-l1-1-0.dll (14 funcs)
+  import api-ms-win-crt-stdio-l1-1-0.dll (16 funcs)
+  import api-ms-win-crt-string-l1-1-0.dll (14 funcs)
+  import api-ms-win-crt-utility-l1-1-0.dll (3 funcs)
+  import api-ms-win-gaming-deviceinformation-l1-1-0.dll (1 funcs)
+== mesa/bin/z-1.dll
+  sha256=ca8387c2787d42c14cccdbe715ef949b37e629de5a68b9f808c96479275f1347
+  machine=AMD64 subsystem=WINDOWS_CUI dynamic_base=True nx=True appcontainer=True
+  timestamp=0x6b187ae5
+  import VCRUNTIME140_APP.dll (6 funcs)
+  import api-ms-win-core-interlocked-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-libraryloader-l1-2-0.dll (1 funcs)
+  import api-ms-win-core-processthreads-l1-1-0.dll (2 funcs)
+  import api-ms-win-core-processthreads-l1-1-1.dll (1 funcs)
+  import api-ms-win-core-profile-l1-1-0.dll (1 funcs)
+  import api-ms-win-core-sysinfo-l1-1-0.dll (1 funcs)
+  import api-ms-win-crt-convert-l1-1-0.dll (1 funcs)
+  import api-ms-win-crt-heap-l1-1-0.dll (2 funcs)
+  import api-ms-win-crt-runtime-l1-1-0.dll (10 funcs)
+  import api-ms-win-crt-stdio-l1-1-0.dll (7 funcs)
+  import api-ms-win-crt-string-l1-1-0.dll (1 funcs)

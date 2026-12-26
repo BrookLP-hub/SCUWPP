@@ -1,0 +1,83 @@
+# SCUWPP — EVIDENCE.md
+
+Jede Zeile hier ist ein belegtes Urteil, keine Behauptung. Format je Meilenstein:
+
+```text
+Milestone: PASS | FAIL | BLOCKED | INCONCLUSIVE
+Scope: OFFDEVICE | XBOX
+Commits:
+Package SHA-256:
+DLL hashes:
+Commands and RCs:
+Approval reference:
+Hardware/model:
+Log/screenshot paths:
+Exact first failing marker:
+Changed variables:
+Unchanged controls:
+Next single blocker:
+```
+
+---
+
+## Milestone 0 — Setup und statische Gates (WP0)
+
+```text
+Milestone: PASS (WP0-Teilziele Pins/Hashes/Licenses/PE-Checks) — Teilziele off-device Build checks: BLOCKED (Sandbox-Toolchain)
+Scope: OFFDEVICE
+Commits: (folgt nach lokalem Commit; kein Push ohne Freigabe)
+Package SHA-256: SDL-UWP.zip f4c22b3c091b71aebe07812bb14f520305b01ab4ea351ece35859b798df60743 (PIN MATCH)
+               mesa-26.3.1.zip fa21af753668225f1d7c6f180e51f3f1066a5bf01a5a8bb9e6f97e9186d2b083 (PIN MATCH)
+DLL hashes (aus den verifizierten ZIPs, sha256):
+  SDL3.dll          abf5e58600cb0e547fac7873d4b8bc895f5c22c3bc0f54297df967f00830d76d
+  opengl32.dll      00db15b3d316fc47ce7f04ba24d6500f53e9c125404b0e562b01ffd49ea624d5
+  libgallium_wgl.dll a4b36c61c5e947dfe51577f35e46a22c54614effd97700ad56fc586bbe3de62e
+  libEGL.dll        a92fe2e496a07f53dc8e881f26482eb04791e820089d78a4f112c70378207b75
+  libGLESv2.dll     eabf05ff15c487d07a1e6fe18f880e3bc8068158985154c2cf6457707d63d9af
+  libGLESv1_CM.dll  fea3284e634ba90550a1e0151cb1fc5ac6e955ee9187e9fc520617c818fc3c5c
+  z-1.dll           ca8387c2787d42c14cccdbe715ef949b37e629de5a68b9f808c96479275f1347
+  spirv_to_dxil.dll b1f6ea72ab5d04276b4ce4d76033c1a5b6056e147b2bcdb1113fdd1083ba5477
+  vulkan_dzn.dll    d5fa774f8b5b5cd84877f898c8ed5e61afa47f0f55360d381295d30f14606eea (nicht benötigt für GL-Probe)
+Commands and RCs:
+  curl SDL-UWP.zip + sha256sum → MATCH (RC 0)
+  curl mesa-26.3.1.zip + sha256sum → MATCH (RC 0)
+  python3 pe_report.py (pefile) über SDL3.dll + alle mesa/bin/*.dll → RC 0
+  gh api repos/BrookLP-hub/SCUWPP --jq '.private' → true (SCUWPP ist privat)
+  git cat-file -t beb12f48… / bc7dc3a02… im Tiramisu-Clone → commit / commit (beide Pins existieren)
+Approval reference: keine (WP0 ist rein statisch, kein Push, kein Hardware-Lauf)
+Hardware/model: n/a (OFFDEVICE)
+Log/screenshot paths: siehe evidence/pe-/*.txt (kopiert aus der Inspektion)
+Exact first failing marker: keiner bei den statischen Checks;
+  off-device Build checks BLOCKED: kein MSVC/UWP-SDK in der Agent-Sandbox (nur cmake/gcc verfügbar, RC verifiziert via `which`)
+Changed variables: keine
+Unchanged controls: alle
+```
+
+### Statische PE-Befunde (Scope: OFFDEVICE, kein Hardware-PASS ableitbar)
+
+1. **Maschine/Subsystem:** Alle geprüften DLLs (SDL3.dll, opengl32.dll, libgallium_wgl.dll, libEGL.dll, libGLESv1_CM.dll, libGLESv2.dll, spirv_to_dxil.dll, vulkan_dzn.dll, z-1.dll) sind `AMD64`. SDL3.dll `WINDOWS_GUI`, Mesa-DLLs `WINDOWS_CUI` (für DLLs unkritisch). Alle `dynamic_base`+`nx`.
+2. **CRT-Gate (VCRUNTIME140 ohne `_APP`):** Nicht vorhanden. Alle DLLs importieren ausschließlich `VCRUNTIME140_APP.dll`, `VCRUNTIME140_1_APP.dll`, `MSVCP140_APP.dll`, `vccorlib140_app.DLL` und UWP-API-Sets (`api-ms-win-core-*`, `api-ms-win-crt-*`). Funktionsniveau mitgeprüft (Import-Bindung je Funktion, nicht nur DLL-Name). → **Kein benannter CRT-Blocker auf DLL-Ebene.**
+3. **AppContainer:** Mesa-DLLs tragen das APPCONTAINER-DllCharacteristic; SDL3.dll nicht (importiert aber WinRT/`RoGetActivationFactory`/`RoInitialize` und vccorlib140_app) — plausibel für UWP-Deployment, muss sich im Probe-Lauf bestätigen.
+4. **SDL-API:** `SDL_RunApp` ist exportiert (1272 Exporte geprüft); `SDL_WinRTRunApp` und `SDL_GDKRunApp` sind **nicht** exportiert. Der Probe verwendet ausschließlich `SDL_RunApp`.
+5. **Version-Strings:** SDL3.dll: `SDL-3.4.22-release-3.4.22-18-ga26646c48` (Pin-Commit `a26646c48` bestätigt). libgallium_wgl.dll: `Mesa 26.3.1 (git-f7979bc051)` (Pin-Commit `f7979bc051` bestätigt).
+6. **DXIL-Gate (separat, benannt):** Das Mesa-Paket enthält **keine** `dxil.dll`. `libgallium_wgl.dll` enthält DXIL-/DXC-Verwendung (Strings `DXIL_DEBUG`, `nir_to_dxil failed`, dynamisches Laden via `LoadLibraryA`/`LoadLibraryExW`), `vulkan_dzn.dll` referenziert `dxcompiler.dll` dynamisch (für GL-Probe nicht benötigt). Kein statischer DXIL-Import in einer GL-relevanten DLL; ob zur Laufzeit `dxil.dll` für Shader-Signing geladen wird, entscheidet **nur der Hardware-Probe**. Falls der Probe einen DXIL-Fehler zeigt: Stop, exakter Fehler, dann Vorschlag einer offiziellen Microsoft-DXC-Quelle mit Hash/Lizenzprüfung (Referenz des Fremdprojekts DXC `v1.8.2505.1` ist keine Kompatibilitätszusage).
+7. **SDL3.dll-Importe:** `d3d11.dll` (`D3D11CreateDevice`), `d3d12.dll` (ordinal-Import, 0 benannte Funktionen), `dxgi.dll` (`CreateDXGIFactory2/1`), `api-ms-win-gaming-deviceinformation-l1-1-0.dll` — Xbox-relevante Laufzeitpfade vorhanden.
+8. **Off-Device-Build:** In der Agent-Sandbox existiert kein MSVC/UWP-SDK und kein Windows-Cross-Toolchain (verifiziert: `which dotnet msbuild cl x86_64-w64-mingw32-gcc` → leer). Probe-Build und Import-Checks müssen auf der Windows-Build-Maschine erfolgen. Ergebnis: `BLOCKED (Umgebung)`, kein Einfluss auf statische Gate-Qualität.
+9. **Lizenz-Lücke (benannt):** Mesa-`26.3.1.zip` und Upstream-Repo `mesa-uwp` (Branch `uwp-26.3.1`, License-Feld `null`) enthalten keine Top-Level-LICENSE/Notice-Datei. Für den privaten PoC dokumentiert unter `licenses/mesa/NOTICE.md`; **vor jeder Distribution** müssen vollständige per-file-Notices (Mesa docs/license.html-Struktur) erstellt werden.
+10. **Hardware-Warnung:** `jobucaldas/xboxnative` #176 dokumentiert, dass Mesa GLon12 auf Xbox Kontexte erreichte, aber PSO-/Draw-Fehler zeigte. Kein Hardware-PASS wird aus Off-Device-Daten angenommen.
+
+Next single blocker (WP1): Freigabe für den ersten Xbox-Probe-Lauf (Gate 0) und Verfügbarkeit der Windows-Build-Maschine für den Probe-Build.
+
+---
+
+## Milestone 1 — native Grafikprobe (WP1)
+
+Status: **OFFEN** — wartet auf Gate-0-Freigabe. Testfolge: WGL/default OpenGL 3.3 core → (nur nach dokumentiertem WGL-Fehlschlag) EGL/GLES 3.2 mit `SDL_VIDEO_FORCE_EGL=1` → Probe-Shader (VS/FS, std140-UBO, GS mit Triangles Adjacency), FBO + Pixel-Readback → 60 Frames present + Gamepad + sauberer Exit. Marker gemäß Abschnitt 7 des Bauauftrags.
+
+## Milestone 2 — SC-Stabilitäts-A/B (WP2)
+
+Status: **OFFEN**. Referenz (kein neues Ergebnis): `.68` endete mit `0xc0000374` auf TID 2828 bei einer 16-Byte-StringTable-Allokation vor `RENDERER.init()`. Genau eine diagnostische Änderung: `scuwpp_serial_unpack` (join direkt nach `thread.start()`, danach erst Mod-Scan/Boot/Audio/`RENDERER.init()`). Kein Existing-Files-Shortcut, keine Allocator-Änderung, keine Parallel-Änderungen im selben A/B.
+
+## Milestone 3 — SC-Fenster-/Shader-Meilenstein (WP3)
+
+Status: **OFFEN**. Voraussetzungen: WP2 ausreichend stabil; für SDL3-UWP-/Mesa-UWP-Provider zusätzlich WP1 PASS.
