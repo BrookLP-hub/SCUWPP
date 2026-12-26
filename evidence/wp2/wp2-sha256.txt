@@ -1,4 +1,5 @@
+aed03d9c45c9b46f1031627fb9413aadfcf8537a75de4dd6f52acc0eebec8809  serial (evidence/wp2/serial/lod-game-ab5dfe5ba6d4c07464a2f0e67985b9e77e2f7bdb.jar, v2: Version-Parität)
 f6bd71b91efd5a7f2679ca10640b2f63bc11671a474c53a80ee99626a4c89e4a  normal (Referenz, Vibe-Brook-Public/sc-console/artifacts/lod-game-ab5dfe5ba6d4c07464a2f0e67985b9e77e2f7bdb.jar)
-8d2407da158858f2ba6a9decd386b6f17db4c8aade0311f875a8401d92bd1835  serial (evidence/wp2/serial/lod-game-ab5dfe5ba6d4c07464a2f0e67985b9e77e2f7bdb.jar)
 1bad8abe903a7f92d5902c86d30b0329216a70747fcca3f3835fea3acdf4cf4c  Tiramisu.msix v0.2.54.68 (Release-Asset, gegen SHA256SUMS verifiziert, unangetastete A/B-Basis)
-694079c78eb84a1685a0e8bb32adfe6dbc83d7bd0643a6f49ead2ac3217e385e  updater.jar (serial-Build-Nebenprodukt, nicht Teil des A/B)
+8d2407da158858f2ba6a9decd386b6f17db4c8aade0311f875a8401d92bd1835  serial v1 (obsolet: fehlende Version-Konstanten-Parität; durch aed03d9c ersetzt)
+7cc37b3646b0eaf088b1c608ba5ed46d6f4d54735a0423ffa31df2e06735eed0  normal-repro (Reproduktionsversuch vor Version-Parität; nur Verifikation, kein A/B-Artefakt)

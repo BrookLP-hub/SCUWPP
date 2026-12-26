@@ -584,3 +584,13 @@ enthält den use-existing-files-Patch (Default false, inert); das serial-Jar wur
 dieser Basis gebaut, damit die A/B-Variable pro Lauf eindeutig bleibt. Details, Ablauf und
 PASS/STOPP-Kriterien: `evidence/wp2/wp2-ab-prep.md`. ISO-Läufe erst nach Freigabe des
 Dirigenten (fester Hash, Laufzahl, Reihenfolge); der Agent liest keine ISO.
+
+### WP2-Prep Nachtrag — Class-Stufen-Parität verifiziert (Commit folgt)
+
+Der Ein-Variablen-Anspruch wurde byte-verifiziert: serial-Jar (v2, SHA-256
+`aed03d9c45c9b46f1031627fb9413aadfcf8537a75de4dd6f52acc0eebec8809`, replaces v1
+`8d2407da…`) vs. deploytes normal-Jar (`f6bd71b9…`): 1588 Einträge, **genau eine
+Differenz — `legend/core/GameEngine.class`**. Erforderlich war die Replikation der
+Referenz-Build-Metadaten in `Version.java` (BUILD=1816, HASH=ab5dfe5-existing-files,
+CHANNEL=release, TIMESTAMP=null; aus dem Referenz-Classfile rekonstruiert), da diese
+Konstanten per Inlining in 7 Classfiles stehen. Details: `evidence/wp2/wp2-ab-prep.md`.

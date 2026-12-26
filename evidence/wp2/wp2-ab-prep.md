@@ -63,12 +63,25 @@ normal  (Referenz, bereits deploybar):
 
 serial (WP2, neu gebaut, in diesem Repo: evidence/wp2/serial/):
   lod-game-ab5dfe5ba6d4c07464a2f0e67985b9e77e2f7bdb.jar (gleicher Dateiname, Drop-in)
-  SHA-256: 8d2407da158858f2ba6a9decd386b6f17db4c8aade0311f875a8401d92bd1835
+  SHA-256: aed03d9c45c9b46f1031627fb9413aadfcf8537a75de4dd6f52acc0eebec8809
 
 MSIX (unangetastete A/B-Basis):
   Tiramisu.msix v0.2.54.68 (Release-Asset, verifiziert gegen SHA256SUMS)
   SHA-256: 1bad8abe903a7f92d5902c86d30b0329216a70747fcca3f3835fea3acdf4cf4c
 ```
+
+### Class-Stufen-Verifikation: serial-Jar vs. deploytes normal-Jar
+
+Vollständiger Eintrags- und Bytevergleich (1588 Dateien) zwischen dem serial-Jar und dem
+Referenz-Jar: **genau eine Differenz — `legend/core/GameEngine.class`** (der serial-Patch
+inkl. Flag-Hoist). Alle übrigen 1587 Einträge byte-identisch. Voraussetzung dafür war die
+Replikation der Build-Metadaten des Referenz-Jars in `Version.java`
+(`BUILD="1816"`, `HASH="ab5dfe5-existing-files"`, `CHANNEL="release"`, `TIMESTAMP=null` —
+Werte aus dem Referenz-Classfile `legend/core/Version.class` rekonstruiert), da diese
+`static final`-Konstanten per Inlining in 7 Classfiles
+(GameEngine, RenderEngine, SelfUpdater, Updater, Version, Main, Ttle) stehen. Ohne diese
+Parität hätten die Varianten eine zweite, rein metadaten-bedingte Differenz gehabt
+(serial v1, Hash `8d2407da…`, damit obsolet).
 
 ## Build
 
