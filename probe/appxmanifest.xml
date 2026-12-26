@@ -9,7 +9,7 @@
          IgnorableNamespaces="uap mp">
   <Identity Name="SCUWPP.Probe"
             Publisher="CN=SCUWPP"
-            Version="0.1.0.0"
+            Version="0.1.0.1"
             ProcessorArchitecture="x64"/>
   <Properties>
     <DisplayName>SCUWPP Probe</DisplayName>
@@ -21,6 +21,11 @@
   </Resources>
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Xbox" MinVersion="10.0.26100.0" MaxVersionTested="10.0.26100.0"/>
+    <!-- Named technical reason (approved): SDL3.dll/opengl32.dll/libgallium_wgl.dll/z-1.dll
+         statically import VCRUNTIME140_APP.dll, VCRUNTIME140_1_APP.dll, MSVCP140_APP.dll and
+         vccorlib140_app.DLL; without the framework the loader fails activation (0x8027025B,
+         console-proven 2026-12-26, LocalState empty, no probe log). Not a capability. -->
+    <PackageDependency Name="Microsoft.VCLibs.140.00" MinVersion="14.0.33519.0" Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"/>
   </Dependencies>
   <Applications>
     <Application Id="App" Executable="scuwpp_probe.exe" EntryPoint="host">
