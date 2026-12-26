@@ -1,8 +1,9 @@
-SCUWPP-Probe-0.1.0.3.msix (WGL/default run), built from repack 0.1.0.3 — flush + stage markers
-Install: single msix (+ dev.cer if console needs it).
+SCUWPP-Probe-0.1.0.4.msix (WGL/default run), built from 4d04c97 + version bump
+Changes vs 0.1.0.3: TRIANGLES_ADJACENCY readback geometry fixed (triangle on 0/2/4),
+gamepad enumeration + open_error diagnostics. No GL behaviour change.
 
-478973b01e9ae1faf65e30f46c7a2f89ab40e2633044413801e044cd68e6135f  SCUWPP-Probe-0.1.0.3.msix
+e4b971db867f21de4a126d41b25dce94896ef6367b707fc21ac3ee400ee371f5  SCUWPP-Probe-0.1.0.4.msix
 09842f8d600a36644ae6afb0d70737b662cfdc5ed15e17c76249ee7026bb59c8  dev.cer
 
 payload_sha256 (scuwpp_meta.txt == probe log package_sha256):
-package_sha256=ffcd9481373c007672c56ae1f554da91cf3ba33bc571639f78bf1dd21247b0bb
+package_sha256=8419abf99d235646d09125d326c6b43260b67422cc43d6d970459d8ff918d64d
