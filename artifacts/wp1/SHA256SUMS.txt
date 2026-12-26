@@ -1,8 +1,8 @@
-SCUWPP-Probe-0.1.0.6.msix (WGL/default run), built from a0bf3cd + version bump
-Crash localization: gs_ubo first, per-call fine markers (useprogram/bindvao/clear/draw/finish/readpixels).
+SCUWPP-Probe-0.1.0.7-egl.msix (EGL run pending env mechanism), built from a0bf3cd + version bump
+Package = 0.1.0.6 + libEGL.dll + libGLESv2.dll (pinned hashes). No vulkan_dzn.dll.
 
-54016efed9e7f5c966515ad72bde0bff4530feab225887d178b93158db524460  SCUWPP-Probe-0.1.0.6.msix
+8300d4b178ccb442718f61c286a999efdd2b0aa66d9113da27d64059a0ba6121  SCUWPP-Probe-0.1.0.7-egl.msix
 09842f8d600a36644ae6afb0d70737b662cfdc5ed15e17c76249ee7026bb59c8  dev.cer
 
 payload_sha256 (scuwpp_meta.txt == probe log package_sha256):
-package_sha256=403409d95b6a2913b4420956feb0232266f3be679e2717aae72c9296432336a9
+package_sha256=08ad495d8faa909df67887724d085c07efe2b0013d8c7b1d9c824a1ccbbdaaa1
