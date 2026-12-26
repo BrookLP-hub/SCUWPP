@@ -123,13 +123,27 @@ static void load_meta() {
   size_t size = 0;
   char *contents = (char *)SDL_LoadFile(path, &size);
   if (contents) {
-    char val[128];
-    if (sscanf(contents, "package_sha256=%127s", val) == 1) {
-      snprintf(g_pkg_sha, sizeof(g_pkg_sha), "%s", val);
-    }
-    char pval[16];
-    if (sscanf(contents, "path=%15s", pval) == 1) {
-      snprintf(g_probe_path, sizeof(g_probe_path), "%s", pval);
+    // line-based parsing: sscanf literal patterns only match at line start,
+    // so each line is extracted and matched separately (0.1.0.8 bug: the
+    // path= line after package_sha256= was never matched).
+    char *line = contents;
+    while (line && *line) {
+      char *nl = SDL_strchr(line, '\n');
+      size_t len = nl ? (size_t)(nl - line) : SDL_strlen(line);
+      char buf[256];
+      if (len > 0 && len < sizeof(buf)) {
+        SDL_memcpy(buf, line, len);
+        buf[len] = '\0';
+        char val[128];
+        if (sscanf(buf, "package_sha256=%127s", val) == 1) {
+          snprintf(g_pkg_sha, sizeof(g_pkg_sha), "%s", val);
+        }
+        char pval[16];
+        if (sscanf(buf, "path=%15s", pval) == 1) {
+          snprintf(g_probe_path, sizeof(g_probe_path), "%s", pval);
+        }
+      }
+      line = nl ? nl + 1 : nullptr;
     }
     SDL_free(contents);
   }
@@ -502,15 +516,18 @@ static void run_probe() {
 // ---------- SDL3 callback entry (SDL_RunApp) ----------
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
   (void)appstate; (void)argc; (void)argv;
-  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
-    marker("result=BLOCKED stage=sdl_init hr=%lu sdl_error=%s", last_hr(), SDL_GetError());
-    return SDL_APP_FAILURE;
-  }
-  { int v = SDL_GetVersion(); marker("sdl_init ok version=%d", v); }
+  // Read the meta file FIRST and set the EGL hint BEFORE SDL_Init:
+  // WINRT_CreateDevice reads SDL_HINT_VIDEO_FORCE_EGL during SDL_Init(VIDEO)
+  // (SDL_winrtvideo.cpp:271) — setting it later has no effect (0.1.0.8 bug #2).
   load_meta();
-  if (SDL_strcmp(g_probe_path, "egl") == 0) {
+  const bool force_egl = SDL_strcmp(g_probe_path, "egl") == 0;
+  if (force_egl) {
     SDL_SetHint(SDL_HINT_VIDEO_FORCE_EGL, "1");
-    SDL_Log("SCUWPP_PROBE meta path=egl -> SDL_HINT_VIDEO_FORCE_EGL=1 set");
+  }
+  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
+    // log not open yet; SDL_Log only, then fail
+    SDL_Log("SCUWPP_PROBE result=BLOCKED stage=sdl_init sdl_error=%s", SDL_GetError());
+    return SDL_APP_FAILURE;
   }
   char *pref = SDL_GetPrefPath("SCUWPP", "probe");
   if (pref) {
@@ -519,6 +536,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
     g_log = SDL_IOFromFile(path, "w");
     SDL_free(pref);
   }
+  { int v = SDL_GetVersion(); marker("sdl_init ok version=%d", v); }
+  marker("meta path=%s hint_video_force_egl=%s", g_probe_path,
+         force_egl ? "1" : "0");
   return SDL_APP_CONTINUE;
 }
 

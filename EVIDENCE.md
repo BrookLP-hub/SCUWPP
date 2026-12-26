@@ -475,3 +475,50 @@ Next single blocker: EGL-Auswahlkanal in die Probe — Option B (Meta-Datei) umg
   3. `run_probe()` wählt den Pfad über die Meta-Variable statt über die Env.
 - Vorteil: Die Lauf-Variable ist die Meta-Zeile im signierten Paket — hash-gedeckt,
   testbar, kein Dev-Portal-Env nötig. Default bleibt `wgl` (ohne Meta-Zeile).
+
+---
+
+## Milestone 1k — 0.1.0.8-Lauf INKONSEQUENT (Meta-Parsing-Bug; WGL statt EGL)
+
+```text
+Milestone: INCONCLUSIVE als EGL-Messung (Lauf war unbeabsichtigt WGL); WGL-Crash-Reproduktion: bestätigt
+Scope: XBOX
+Commits: Source f997a11; Paket 0.1.0.8-egl
+Package SHA-256: c5a7b39e46ae008e0c238f8737f7c5517384bb155387f17d320201a525141444 (Hash-Gate bestanden); Payload-Meta 2038700bd31a1630894b8235406b6b800ddd3673d6ffd10852361882e2cac073 (Log == Meta; Meta wurde gelesen)
+Commands and RCs: Install Code 0; Launch HTTP 200; GENAU EIN Lauf; keine Env-Variablen (korrekt, da nicht setzbar)
+Approval reference: kontingente EGL-Freigabe wurde für einen unbeabsichtigt-WGL-Lauf verbraucht; Antrag auf Übertragung auf den korrigierten Build (analog 0.1.0.2-Präzedenzfall)
+Hardware/model: Xbox Series S (Dev Mode)
+Log/screenshot paths: scuwpp_probe.log (path=wgl-Sequenz, identisch zu 0.1.0.6); Screenshot /srv/sc-console/sc-console/jobs/screenshot-1798260520825.png
+Exact first failing marker: (als WGL-Lauf) identisch zu 1i: Kill nach "plain_const_noubo stage=draw ok", erwartet "finish ok"
+Changed variables: unbeabsichtigt keine (Meta-Parsing-Bug ließ path=wgl-Default wirken)
+Unchanged controls: alle; Provider-Binaries, Capabilities
+```
+
+### Ursachen (beide probe-seitig, beide identifiziert und gefixt)
+
+1. **Meta-Parsing-Bug (f997a11):** `sscanf(contents, "path=%15s", …)` matcht nur am
+   Stringanfang; die `path=`-Zeile steht nach `package_sha256=` in Zeile 2 und wurde
+   nie gelesen. `g_probe_path` blieb `wgl`. — Fix: zeilenweises Parsing
+   (String-Zerlegung an \n, sscanf pro Zeile).
+2. **Hint-Timing-Bug (bei der Fix-Review zusätzlich entdeckt):** Der Hint wurde erst
+   NACH `SDL_Init(SDL_INIT_VIDEO)` gesetzt — `WINRT_CreateDevice` liest
+   `SDL_HINT_VIDEO_FORCE_EGL` aber bereits während `SDL_Init(VIDEO)`
+   (`SDL_winrtvideo.cpp:271`, am gepinnten SDL-Quellstand verifiziert). Selbst mit
+   korrektem Parsing hätte EGL also nie gegriffen. — Fix: `load_meta()` + Hint-Setzung
+   vor `SDL_Init`; Beleg-Marker (`meta path=… hint_video_force_egl=…`) erst nach
+   Öffnen der Log-Datei via `marker()` (der 0.1.0.8-Hint-Marker lief über SDL_Log und
+   konnte prinzipbedingt nie im Datei-Log erscheinen — dritter Bug, mitgefixt).
+
+### Wert des Laufs: WGL-Crash-Reproduktion
+
+Die 0.1.0.8-Ausführung reproduziert den 0.1.0.6-Befund EXAKT (2 Läufe, 2 Pakete,
+identischer Kill-Punkt nach `plain_const_noubo stage=draw ok`): der glFinish-Crash
+nach Plain-Draw ist damit **deterministisch bestätigt**. Der Befund 1i
+(GLon12-Defekt, WGL-Pfad FAIL) wird dadurch repro-belegt; am Urteil ändert das nichts.
+
+### Nächster Schritt
+
+Rebuild 0.1.0.9-egl mit dem korrigierten Parsing + Hint-Timing (Source-Commits folgen);
+EGL-Freigabe-Übertragung beantragt. Erwartete Log-Sequenz des 0.1.0.9-egl-Laufs:
+`meta path=egl hint_video_force_egl=1` → `context requested=OpenGLES 3.2` →
+GS SKIPPED → Diagnose-Matrix ohne GS.
