@@ -390,3 +390,55 @@ eine Freigabe deckt nur die genannte Laufzahl.
 - Interpretationsmatrix (0.1.0.6): draw-Crash bei plain → GLon12-Draw-Pfad-Befund
   (Provider nicht SC-integrieren); Setup-/Bind-Crash → probe-seitige Ursache prüfen;
   alle ok → 0.1.0.5-Crash war Reihenfolge-/VAO-Artefakt und WP1 kann PASS erreichen.
+
+---
+
+## Milestone 1i — 0.1.0.6-Lauf (Crash aufrufgenau: glFinish nach Plain-Draw)
+
+```text
+Milestone: FAIL (Prozess-Crash in glFinish nach Plain-Draw; gs_ubo komplett durchlaufen, Readback MISMATCH)
+Scope: XBOX
+Commits: Source a0bf3cd; Paket 0.1.0.6
+Package SHA-256: 54016efed9e7f5c966515ad72bde0bff4530feab225887d178b93158db524460 (Hash-Gate bestanden); Payload-Meta 403409d95b6a2913b4420956feb0232266f3be679e2717aae72c9296432336a9 (Log == Meta)
+Commands and RCs: Install Code 0; Launch HTTP 200; GENAU EIN Lauf, keine Nachstarts; Kill-Kandidat traf toten Prozess
+Approval reference: kontingente User-Freigabe für genau 1 Lauf mit Hash-Gate
+Hardware/model: Xbox Series S (Dev Mode)
+Log/screenshot paths: scuwpp_probe.log (vollständig bis Crash); Screenshot /srv/sc-console/sc-console/jobs/screenshot-1798259953061.png (post-crash)
+Exact first failing marker: letzter erreichbarer Marker "diag name=plain_const_noubo stage=draw ok"; erwartet nächster "stage=finish ok" → KILL in/an glFinish unmittelbar nach dem Plain-Draw (GL_TRIANGLES, 3 Vertices, prog_plain, vao_tri)
+Changed variables: 0.1.0.6 (nur Feinmarkierung + Diagnose-Reihenfolge; keine GL-Verhaltensänderung)
+Unchanged controls: Provider-Binaries, Capabilities, WGL-Pfad
+```
+
+### Beweislage (aufrufgenau)
+
+1. **KILL-Punkt:** glFinish nach dem ersten Plain-Draw (ohne GS). useprogram/bindvao/
+   clear/draw überlebten alle (Marker ok). NICHT der Draw, NICHT Setup/Bind.
+2. **GS-Pfad komplett stabil:** gs_ubo durchlief useprogram→bindvao→clear→draw→finish→
+   readpixels vollständig — derselbe glFinish-Aufruf, dieselbe Codezeile, nach GS-Draw
+   ohne Crash. Der Unterschied ist allein der GL-Pipeline-State → **treiberseitiger
+   Defekt im GLon12-Stack (Mesa 26.3.1, D3D12/SraKmd_arden)** bei Flush eines
+   Nicht-GS-Rasterisierungspfads. Probe-seitig nicht erklärbar (identische Aufrufe).
+3. **gs_ubo-Readback: MISMATCH (0,0,0,255)** — Draw+Readback überleben, Ergebnis
+   bleibt schwarz; UBO-Null-Lesung vs. Draw-leer bleibt in diesem Pfad unresolved
+   (plain_const_noubo hätte das geklärt, crashte im Finish davor).
+4. plain_ubo wurde nicht erreicht. Alle Shader-Gates status=1.
+
+### Urteil WP1 (WGL-Pfad)
+
+**FAIL mit exakt benannter Stage** — der dokumentierte WGL-Fehlschlag im Sinne des
+Bauauftrags (Abschnitt 7, Testfolge-Ziffer 2) liegt vor:
+- Kontext/Capabilities: ok (GL 4.6 core)
+- Shader-Gates: ok
+- Present: ok (0.1.0.4)
+- Draw-/Flush-Pfad: **harter Prozess-Crash** (glFinish nach Plain-Draw); GS-Pfad-Draw
+  liefert schwarz
+- Damit: KEIN PASS, Provider (Mesa 26.3.1 WGL/GLon12 in dieser Kombination mit
+  SDL3-UWP 3.4.22-1) wird **nicht in SC integriert**.
+
+### Nächster Schritt gemäß Bauauftrag
+
+EGL/GLES-3.2-Messung (SDL_VIDEO_FORCE_EGL=1, SCUWPP_PROBE_PATH=egl) als zweite
+Testfolge-Ziffer — nur nach dokumentiertem WGL-Fehlschlag, der hiermit vorliegt.
+Repack 0.1.0.7: gleiche Source (a0bf3cd), zusätzlich libEGL.dll + libGLESv2.dll im
+Paket; GLES-Pfad hat keine Geometry-Shader (Probe loggt probe.gs_adjacency SKIPPED);
+Diagnose-Matrix läuft mit prog (VS+FS, GL_TRIANGLES). Kein vulkan_dzn.dll.
