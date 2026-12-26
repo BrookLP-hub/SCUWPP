@@ -10,8 +10,10 @@ SDL3-UWP `release-uwp-3.4.22-1` ZIP (SHA-256 siehe `EVIDENCE.md`), Mesa-UWP `26.
 2. Kompiliere `probe/src/scuwpp_probe.cpp` gegen die SDL3-UWP-Header/libs:
    x64, `/MT` (statisches CRT vermeidet `_APP`-CRT-DLL-Fragen; falls `/MD`:
    `_APP`-VCRT-DLLs mitpaketieren), Subsystem-Entry über `SDL3.lib` + `vccorlib140_app`.
-   SDL-Defines: `SDL_MAIN_USE_CALLBACKS` wird von `SDL3/SDL_main.h` bereitgestellt —
-   die drei Callbacks (`SDL_AppInit/SDL_AppEvent/SDL_AppIterate`) sind implementiert.
+   SDL-Defines: `#define SDL_MAIN_USE_CALLBACKS 1` **vor** dem Include von `SDL3/SDL_main.h`
+   (der Header stellt das Define nicht bereit). Die vier Callbacks
+   (`SDL_AppInit/SDL_AppEvent/SDL_AppIterate/SDL_AppQuit`) sind implementiert;
+   `SDL_AppQuit` ist ein verpflichtendes Noop fuer den UWP-SDL3-Fork.
 3. Paket-Layout (GL-Pfad, WGL-Lauf — KEIN `vulkan_dzn.dll`):
 
 ```text

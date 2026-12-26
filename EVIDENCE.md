@@ -106,3 +106,51 @@ Hinweise:
 - WGL-Lauf: OpenGL 3.3 core, VS/FS + std140-UBO + GS (Triangles Adjacency), FBO + Pixel-Readback (Soll-Farbe 51,102,204,255), 60 Presents, Gamepad-Wartezeit 120 s.
 - EGL-Lauf ist separat getriggert (`SCUWPP_PROBE_PATH=egl` + `SDL_VIDEO_FORCE_EGL=1`) und nur nach dokumentiertem WGL-Fehlschlag zulässig; GS ist im GLES-Pfad nicht verfügbar (wird als SKIPPED geloggt).
 - Off-Device-Limit: `windows.h`-Abhängigkeit (`GetLastError`) ist auf dieser Sandbox nicht kompilierbar; der tatsächliche MSVC/UWP-Build geschieht in der User-Automatik.
+
+---
+
+## Korrektur zu Milestone 0, Befund 8 (Off-Device-Build)
+
+Der WP0-Befund „BLOCKED (Umgebung)" war **zu eng geprüft**: `which dotnet msbuild …` prüfte nur MSVC-/MinGW-Werkzeuge. Die Hauptsession hat in derselben Sandbox einen funktionierenden Off-Device-UWP-Build nachgewiesen (clang-cl 19 / lld-link / xwin-Splat SDK 10.0.22621 / uwp-crossbuild-Wrapper / makemsix / osslsigncode). Befund 8 wird als **falsch-negativ korrigiert**; Off-Device-Build ist möglich und wurde ausgeführt (Scope bleibt OFFDEVICE).
+
+## Milestone 1a — Probe-Build (Hauptsession, koordiniert durch User)
+
+```text
+Milestone: PASS (Build/Paketierung/Signatur, off-device) — kein Lauf-Urteil
+Scope: OFFDEVICE
+Commits: ec5ff40 (SDL-Callback-Entry linkfähig: SDL_MAIN_USE_CALLBACKS vor SDL_main.h, SDL_AppEvent(SDL_Event*), SDL_AppQuit-Noop), d2d86cb (VCLibs.140.00-Framework-Dependency, Version 0.1.0.1; benannter Grund, User-freigegeben; keine Capability)
+Package SHA-256: SCUWPP-Probe.msix 66303b8022b9c1ccaf1fb8eb3e7abaae2eed6e07a7e0111af02ac84680175e34 (Branch artifacts/wp1-probe-wgl, Pfad artifacts/wp1/)
+DLL hashes: ZIP- und alle Einzel-DLL-Hashes erneut PIN MATCH gegen evidence/pe/wp0-sha256.txt
+Commands and RCs: clang-cl/lld-link-Build RC 0; Exe-PE geprüft: AMD64, AppContainer-Bit, Subsystem 6.02, statisches CRT, Apset-Reroute util→KERNELBASE, rtlsupport→ntdll (+RtlUnwindEx)
+Approval reference: User-Freigabe für die Manifest-Abweichung (VCLibs-Dependency); Build-Review dieser Session (Diff ec5ff40/d2d86cb geprüft, Syntax-Check RC 0)
+Hardware/model: n/a (OFFDEVICE)
+Log/screenshot paths: n/a
+Exact first failing marker: keiner
+Changed variables: VCLibs.140.00-Dependency (benannter Grund: harte _APP-CRT-Imports, siehe 1b); keine Capability
+Unchanged controls: alle übrigen; weiterhin kein runFullTrust/broadFileSystemAccess/expandedResources; kein vulkan_dzn.dll
+Next single blocker: Installation + genau ein WGL-Lauf auf der Konsole
+```
+
+Review-Notiz dieser Session: Die Commits `ec5ff40`/`d2d86cb` sind minimal und korrekt; `probe/BUILD.md` wurde in dieser Session nachgebessert (falsche Angabe, `SDL_main.h` stelle `SDL_MAIN_USE_CALLBACKS` bereit).
+
+## Milestone 1b — erster Konsolen-Lauf (Aktivierung)
+
+```text
+Milestone: BLOCKED
+Scope: XBOX
+Commits: (Paket aus 1a; Code-Stand d2d86cb)
+Package SHA-256: 66303b8022b9c1ccaf1fb8eb3e7abaae2eed6e07a7e0111af02ac84680175e34
+DLL hashes: siehe 1a; VCLibs: Microsoft.VCLibs.x64.14.00.appx 9c17b521f9d690a1f504da5108ed6eec5669eb3a8fd1331eef43e40d84e74283
+Commands and RCs: Dev-Portal-Launch → HTTP 400, ErrorCode -2144927141; Konsolen-listApps → kein VCLibs-Paket installiert
+Approval reference: kontingente Gate-0-Freigabe (1 WGL-Lauf); siehe Lauf-Disziplin-Notiz
+Hardware/model: Xbox Series S
+Log/screenshot paths: LocalState leer (0 Einträge); kein scuwpp_probe.log
+Exact first failing marker: 0x8027025B ("Failed to launch the application"), Prozess stirbt im Loader vor jeglichem App-Code
+Changed variables: keine (keine Variable wurde getestet — der Loader-Aktivierungs-Pfad schlug fehl)
+Unchanged controls: alle
+Next single blocker: VCLibs-Framework-Abhängigkeit — statischer Beweis: SDL3.dll, opengl32.dll, libgallium_wgl.dll, z-1.dll importieren hart VCRUNTIME140_APP.dll / VCRUNTIME140_1_APP.dll / MSVCP140_APP.dll / vccorlib140_app.DLL; diese liefert nur das VCLibs-Framework, das weder im Paket lag, deklariert war noch auf der Konsole installiert war. WP0 sah die Imports auf DLL-Ebene korrekt, stufte sie aber ohne Paket-Ebenen-Betrachtung als unkritisch ein — das war die Lücke (jetzt durch d2d86cb behoben).
+```
+
+Lauf-Disziplin-Notiz (protokollierenswert): Die Freigabe galt für genau einen Lauf; der User startete mehrfach manuell vom Dashboard. Die Probe ist zustandslos und berührt keine Spieldateien — kein A/B-Einfluss auf spätere Messungen. Für kommende Läufe gilt erneut: eine Freigabe deckt nur die genannte Laufzahl ab.
+
+VCLibs-Provenance: `Microsoft.VCLibs.x64.14.00.appx` (SHA-256 s.o.) aus einem Mirror-Repo; Authentizität unabhängig über Microsoft-Signatur bewiesen (CN=Microsoft Corporation / Microsoft MarketPlace PCA 2011, alle Digests verifiziert). Bei Bedarf durch eine offiziellere Quelle ersetzbar.
