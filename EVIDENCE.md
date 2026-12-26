@@ -560,3 +560,27 @@ Unchanged controls: Provider-Binaries, Capabilities, Layout
 1. WP3-Voraussetzung „WP1 PASS für den SDL3-UWP/Mesa-UWP-Provider" ist **nicht erfüllt**; der Provider wird nicht integriert. Für WP3 bleibt als Alternative der Test des vorhandenen Tiramisu-SDL/GL-Wegs (Bauauftrag Abschnitt 9: ausdrücklich zuerst testbar; roher SDL3.dll-Swap bleibt verboten).
 2. WP2 (SC-Stabilitäts-A/B, `scuwpp_serial_unpack`) ist vom WP1-FAIL nicht blockiert und ist der nächste aktive Track.
 3. Keine „endlosen Provider-Wechsel" (Randbedingung 9): Weitere Provider-Binaries nur mit benanntem technischen Grund und separater Freigabe.
+
+---
+
+## Milestone WP2-Prep — SC-Stabilitäts-A/B vorbereitet (off-device, keine ISO-Läufe)
+
+```text
+Milestone: PREP COMPLETE (A/B-fähig; kein Lauf ausgeführt — ISO-Freigabe ausstehend)
+Scope: host/ (SC ab5dfe5 + Tiramisu bc7dc3a)
+Commits: Branch vibe/scuwpp-wp0-7a77fc; serial-Jar aus Patch 0001-scuwpp_serial_unpack + Flag-Hoist
+Jar SHA-256 normal:  f6bd71b91efd5a7f2679ca10640b2f63bc11671a474c53a80ee99626a4c89e4a (Referenz, unverändert)
+Jar SHA-256 serial: 8d2407da158858f2ba6a9decd386b6f17db4c8aade0311f875a8401d92bd1835 (Basis-Parität: ab5dfe5+use-existing-files+serial)
+MSIX SHA-256:       1bad8abe903a7f92d5902c86d30b0329216a70747fcca3f3835fea3acdf4cf4c (v0.2.54.68 Release-Asset, gegen SHA256SUMS verifiziert, unangetastet)
+Commands and RCs: gradlew jar → BUILD SUCCESSFUL RC 0 (Temurin 25.0.5.1); Applier-Clean-Check RC 0
+Changed variables: genau eine pro Lauf — Jar-Inhalt unter festem Classpath-Namen (normal/serial)
+Unchanged controls: MSIX .68, Updater/Discord/Audio/Graphics an, kein Existing-Files-Shortcut, keine Allocator-Änderung
+```
+
+Entscheidungen: A=(a) .68-CI-Build wiederverwenden, nur JAR-Swap (Empfehlung Dirigent);
+B=(a) zwei Jars, serial mit auf true gehoistetem Flag — dokumentierte Abweichung, da kein
+Env/-D-Mechanismus im Dev Mode (WP1 1j/1l). Korrektur zum Auftrag: das Referenz-"normal"-Jar
+enthält den use-existing-files-Patch (Default false, inert); das serial-Jar wurde auf exakt
+dieser Basis gebaut, damit die A/B-Variable pro Lauf eindeutig bleibt. Details, Ablauf und
+PASS/STOPP-Kriterien: `evidence/wp2/wp2-ab-prep.md`. ISO-Läufe erst nach Freigabe des
+Dirigenten (fester Hash, Laufzahl, Reihenfolge); der Agent liest keine ISO.
