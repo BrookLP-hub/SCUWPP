@@ -286,3 +286,58 @@ Der „Hang"-Befund löst sich auf: kein Present- oder Init-Hang — die 0.1.0.2
 ### Urteil und Konsequenz
 
 WP1 gesamt: **BLOCKED** (Controller-Input-Kriterium unerfüllt; Readback-Kriterium durch Probe-Bug wertlos). Kein Hardware-PASS. **Der Provider wird nicht in SC integriert** (WP3-Voraussetzung WP1 PASS nicht erfüllt). Track A (WP2) läuft unabhängig weiter.
+
+---
+
+## Milestone 1g — 0.1.0.4-Lauf (Gamepad gelöst, Readback FAIL persistiert)
+
+```text
+Milestone: FAIL (result=FAIL stage=readback hr=0)
+Scope: XBOX
+Commits: Source 4d04c97 + Manifest-Bump 7bf1f85; Paket 0.1.0.4
+Package SHA-256: e4b971db867f21de4a126d41b25dce94896ef6367b707fc21ac3ee400ee371f5 (verifiziert); Payload-Meta 8419abf99d235646d09125d326c6b43260b67422cc43d6d970459d8ff918d64d (Log == Meta)
+Commands and RCs: Job-Runner mit Hash-Gate bestanden; Install Code 0; Launch HTTP 200; EXAKT EIN Lauf, WGL/default
+Approval reference: User-Freigabe für genau diesen Hash und 1 Lauf
+Hardware/model: Xbox Series S (Dev Mode)
+Log/screenshot paths: scuwpp_probe.log (vollständig, im Hauptsession-Bericht); Screenshot /srv/sc-console/sc-console/jobs/screenshot-1798258495566.png (post-exit)
+Exact first failing marker: readback px=0,0,0,255 expected=51,102,204,255 (nach wie vor allen shader-status-1-Markern)
+Changed variables: 0.1.0.4 (Geometrie-Layout + Gamepad-Diagnostik)
+Unchanged controls: Provider-Binaries, Capabilities, WGL-Pfad
+```
+
+### Blocker 1 (Gamepad): GELOST
+
+`gamepad joysticks=2 gamepads=1`, `opened=1`, `open_error=-`, echte Eingabe als Event
+registriert (`gamepad id=2 button=0 state=1`), Probe beendete sauber. WGI liefert
+Device-Statics im AppContainer. (0.1.0.3 `opened=0` war Enumerations-/Timing-bedingt,
+nicht reproduzierbar.)
+
+### Blocker 2 (Readback): FAIL persistiert — ABER zwei Probe-seitige Verdächtige bleiben
+
+1. **GS-Index-Bug (Probe, identifiziert):** Der 0.1.0.4-Fix korrigierte nur den
+   Vertex-Puffer, nicht den Geometry-Shader — der GS las weiterhin `gl_in[0..2]`
+   statt `gl_in[0],[2],[4]`. Das 0.1.0.4-emittierte Dreieck hatte den Readback-Pixel
+   nur exakt auf der Kante (Grenzwertfall, plausibel schwarz). 
+2. **UBO-Null-Lesung (Probe-Verdacht):** `0,0,0,255` ist auch mit schwarzen Fragmenten
+   (u_color=0) vereinbar — im Readback von Clear-Schwarz nicht unterscheidbar, und
+   auch ein unsichtbares dunkles Dreieck auf dunklem Grund passt zur Screen-Beobachtung.
+
+Bewertungsdisziplin: 0.1.0.4 allein beweist daher noch KEINEN GLon12-Draw-Fehler.
+Andererseits war die 0.1.0.3-Geometrie (versehentlich, wegen desselben GS-Bugs mit
+damaliger Vertex-Reihenfolge) tatsächlich deckend — dieser Datenpunkt spricht für
+einen echten Draw-/GS-Pfad-Befund. Beide Erklärungen bleiben bis zur Diagnose-Matrix offen.
+
+### 0.1.0.5-Diagnose-Matrix (im Source vorbereitet, Commit folgt)
+
+Ein Lauf, drei getrennte Draw+Readback-Messungen in dasselbe FBO:
+- `diag name=plain_const_noubo` — VS+FS mit konstanter Farbe, kein UBO, kein GS → isoliert den Draw-Pfad
+- `diag name=plain_ubo` — VS+FS mit std140-UBO, kein GS → isoliert UBO
+- `diag name=gs_ubo` — VS+GS(fix: gl_in[0],[2],[4])+FS mit UBO → Hauptpfad
+Dazu: GS-Index-Fix, zweites VAO für GL_TRIANGLES-Draws, UBO-Block-Binding auch für das
+UBO-Programm. Urteilslogik: PASS nur, wenn alle drei `status=ok` + Gamepad + 60 Frames.
+
+Interpretationsmatrix für den nächsten Lauf:
+- plain_const_noubo=MISMATCH → GLon12-Basis-Draw-Pfad defekt (echter Provider-Befund, keine SC-Integration, EGL-Pfad separat entscheiden)
+- plain_const ok, plain_ubo=MISMATCH → UBO/std140-Pfad defekt
+- beide plain ok, gs_ubo=MISMATCH → GS-Pfad defekt (kritisch für SC, da tmd.gsh GS nutzt)
+- alle ok → 0.1.0.4 war Probe-Bug-artefakt; WP1 erreicht PASS, falls Gamepad + Frames erfüllt

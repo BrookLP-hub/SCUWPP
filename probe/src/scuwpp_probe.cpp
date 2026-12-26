@@ -140,13 +140,18 @@ static const char *GS_SRC =
   "#version 330 core\n"
   "layout(triangles_adjacency) in;\n"
   "layout(triangle_strip, max_vertices=3) out;\n"
-  "void main(){ for(int i=0;i<3;i++){ gl_Position = gl_in[i].gl_Position; EmitVertex(); } EndPrimitive(); }\n";
+  "void main(){ gl_Position = gl_in[0].gl_Position; EmitVertex(); gl_Position = gl_in[2].gl_Position; EmitVertex(); gl_Position = gl_in[4].gl_Position; EmitVertex(); EndPrimitive(); }\n";
 
 static const char *FS_SRC =
   "#version 330 core\n"
   "layout(std140) uniform Scene { vec4 u_color; };\n"
   "out vec4 o_color;\n"
   "void main(){ o_color = u_color; }\n";
+
+static const char *FS_CONST_SRC =
+  "#version 330 core\n"
+  "out vec4 o_color;\n"
+  "void main(){ o_color = vec4(0.2, 0.4, 0.8, 1.0); }\n";
 
 // verdict communicated back to iterate()
 static int g_result = -1;  // -1 = not run, 0 = PASS, 1 = FAIL/BLOCKED
@@ -285,6 +290,26 @@ static void run_probe() {
     SDL_DestroyWindow(win);
     return;
   }
+  // diag programs: plain (constant FS, no UBO, no GS) and ubo (UBO FS, no GS)
+  auto link_prog = [&](GLuint a, GLuint b, const char *name) -> GLuint {
+    GLuint pr = glCreateProgram();
+    glAttachShader(pr, a);
+    glAttachShader(pr, b);
+    glLinkProgram(pr);
+    GLint st = 0;
+    glGetProgramiv(pr, GL_LINK_STATUS, &st);
+    marker("shader name=%s status=%d", name, st);
+    if (st != 1) {
+      char log[1024];
+      GLsizei len = 0;
+      glGetProgramInfoLog(pr, sizeof(log), &len, log);
+      marker("shader name=%s log=%s", name, log);
+    }
+    return st == 1 ? pr : 0;
+  };
+  GLuint fs_const = compile(GL_FRAGMENT_SHADER, "probe.fs_const", FS_CONST_SRC);
+  GLuint prog_plain = fs_const ? link_prog(vs, fs_const, "probe.plainprogram") : 0;
+  GLuint prog_ubo = link_prog(vs, fs, "probe.uboprogram");
   glUseProgram(prog);
 
   // std140 UBO with a known color
@@ -303,8 +328,10 @@ static void run_probe() {
     return;
   }
   glUniformBlockBinding(prog, (GLuint)ubi, 0);
+  GLint ubi2 = prog_ubo ? glGetUniformBlockIndex(prog_ubo, "Scene") : -1;
+  if (prog_ubo && ubi2 >= 0) glUniformBlockBinding(prog_ubo, (GLuint)ubi2, 0);
   glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
-  marker("shader name=std140_ubo status=1");
+  marker("shader name=std140_ubo status=1 main_block=%d ubo_block=%d", (int)ubi, (int)ubi2);
 
   // VAO/VBO: 6 vertices for GL_TRIANGLES_ADJACENCY — the actual triangle is
   // vertices 0, 2, 4 (vertices 1, 3, 5 are adjacency). Layout the big triangle
@@ -315,12 +342,20 @@ static void run_probe() {
                              -0.6f, 0.0f,   // 3: adjacency
                               0.0f, 0.6f,   // 4: triangle C
                               0.6f, 0.0f }; // 5: adjacency
-  GLuint vao = 0, vbo = 0;
+  const float verts_tri[6] = { -0.6f, -0.6f, 0.6f, -0.6f, 0.0f, 0.6f };
+  GLuint vao = 0, vbo = 0, vao_tri = 0, vbo_tri = 0;
   glGenVertexArrays(1, &vao);
   glBindVertexArray(vao);
   glGenBuffers(1, &vbo);
   glBindBuffer(GL_ARRAY_BUFFER, vbo);
   glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW);
+  glVertexAttribPointer(0, 2, 0x1406 /* FLOAT */, GL_FALSE, 2 * sizeof(float), nullptr);
+  glEnableVertexAttribArray(0);
+  glGenVertexArrays(1, &vao_tri);
+  glBindVertexArray(vao_tri);
+  glGenBuffers(1, &vbo_tri);
+  glBindBuffer(GL_ARRAY_BUFFER, vbo_tri);
+  glBufferData(GL_ARRAY_BUFFER, sizeof(verts_tri), verts_tri, GL_STATIC_DRAW);
   glVertexAttribPointer(0, 2, 0x1406 /* FLOAT */, GL_FALSE, 2 * sizeof(float), nullptr);
   glEnableVertexAttribArray(0);
 
@@ -343,17 +378,35 @@ static void run_probe() {
 
   glViewport(0, 0, 256, 256);
   glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-  glClear(GL_COLOR_BUFFER_BIT);
-  glDrawArrays(desktop ? GL_TRIANGLES_ADJACENCY : GL_TRIANGLES, 0, desktop ? 6 : 3);
-  glFinish();
-  unsigned char px[4] = { 0, 0, 0, 0 };
-  glReadPixels(128, 128, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
   const int expected[4] = { 51, 102, 204, 255 };
-  const bool rb = SDL_abs((int)px[0] - expected[0]) <= 2 &&
-                  SDL_abs((int)px[1] - expected[1]) <= 2 &&
-                  SDL_abs((int)px[2] - expected[2]) <= 2 && px[3] == 255;
-  marker("readback px=%d,%d,%d,%d expected=%d,%d,%d,%d",
-         px[0], px[1], px[2], px[3], expected[0], expected[1], expected[2], expected[3]);
+  bool diag[3] = { false, false, false };
+  const char *diag_names[3] = { "plain_const_noubo", "plain_ubo", "gs_ubo" };
+  struct { GLuint pr; GLuint use_vao_tri; GLenum mode; GLint count; } diags[3] = {
+    { prog_plain, 1, GL_TRIANGLES, 3 },
+    { prog_ubo, 1, GL_TRIANGLES, 3 },
+    { prog, 0, (GLenum)(desktop ? GL_TRIANGLES_ADJACENCY : GL_TRIANGLES), desktop ? 6 : 3 },
+  };
+  for (int d = 0; d < 3; d++) {
+    if (!diags[d].pr) {
+      marker("diag name=%s px=SKIP program_missing", diag_names[d]);
+      continue;
+    }
+    glUseProgram(diags[d].pr);
+    glBindVertexArray(diags[d].use_vao_tri ? vao_tri : vao);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glDrawArrays(diags[d].mode, 0, diags[d].count);
+    glFinish();
+    unsigned char px[4] = { 0, 0, 0, 0 };
+    glReadPixels(128, 128, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    diag[d] = SDL_abs((int)px[0] - expected[0]) <= 2 &&
+              SDL_abs((int)px[1] - expected[1]) <= 2 &&
+              SDL_abs((int)px[2] - expected[2]) <= 2 && px[3] == 255;
+    marker("diag name=%s px=%d,%d,%d,%d status=%s", diag_names[d],
+           px[0], px[1], px[2], px[3], diag[d] ? "ok" : "MISMATCH");
+  }
+  glUseProgram(prog);
+  const bool rb = diag[2];  // main-path readback statement = GS+UBO variant
+  marker("readback px=(see diag gs_ubo) status=%s", rb ? "ok" : "MISMATCH");
 
   // back to default framebuffer; present 60 frames while waiting for gamepad input
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -361,6 +414,8 @@ static void run_probe() {
   SDL_GetWindowSizeInPixels(win, &w, &h);
   glViewport(0, 0, w, h);
   glClearColor(0.02f, 0.02f, 0.05f, 1.0f);
+  glUseProgram(prog);
+  glBindVertexArray(vao);
 
   bool gamepad_seen = false;
   SDL_JoystickID *joy_ids = SDL_GetJoysticks(nullptr);
@@ -415,8 +470,9 @@ static void run_probe() {
   if (!gamepad_seen) {
     marker("result=BLOCKED stage=gamepad-wait hr=0");
     g_result = 1;
-  } else if (!rb) {
-    marker("result=FAIL stage=readback hr=0");
+  } else if (!diag[0] || !diag[1] || !diag[2]) {
+    marker("result=FAIL stage=readback hr=0 diag plain_const_noubo=%d plain_ubo=%d gs_ubo=%d",
+           (int)diag[0], (int)diag[1], (int)diag[2]);
     g_result = 1;
   } else if (!frames_done) {
     marker("result=FAIL stage=frames hr=0");
