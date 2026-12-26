@@ -81,3 +81,28 @@ Status: **OFFEN**. Referenz (kein neues Ergebnis): `.68` endete mit `0xc0000374`
 ## Milestone 3 — SC-Fenster-/Shader-Meilenstein (WP3)
 
 Status: **OFFEN**. Voraussetzungen: WP2 ausreichend stabil; für SDL3-UWP-/Mesa-UWP-Provider zusätzlich WP1 PASS.
+
+---
+
+## Milestone 1 (Vorbereitung) — Probe-Source off-device
+
+```text
+Milestone: INCONCLUSIVE (nur Vorbereitung; kein Build, kein Lauf)
+Scope: OFFDEVICE
+Commits: (siehe git log, Branch vibe/scuwpp-wp0-7a77fc)
+Package SHA-256: n/a (Paket existiert noch nicht)
+Commands and RCs: g++ -std=c++17 -fsyntax-only -I<SDL3-UWP-3.4.22-headers> probe/src/scuwpp_probe.cpp → RC 0
+Approval reference: Gate-0-Freigaben des Users (Push; Automatik für Build/Deployment; 1 kontingenter WGL-Lauf)
+Hardware/model: n/a
+Log/screenshot paths: n/a
+Exact first failing marker: keiner (Syntax-Check sauber)
+Changed variables: keine (nur neues Source-Artefakt probe/)
+Unchanged controls: alle; kein host/-Code, keine Spieldateien
+Next single blocker: Probe-Build + Deployment durch die vom User gesteuerte Automatik; Paket-SHA-256 muss vor dem Lauf genannt werden und zur kontingenten Gate-0-Freigabe passen.
+```
+
+Hinweise:
+- Probe ist SDL3-Callback-App (`SDL_AppInit`/`SDL_AppEvent`/`SDL_AppIterate`, Entry über `SDL_RunApp` aus `SDL_main.h`); `SDL_WinRTRunApp` wird nicht verwendet (nicht exportiert, siehe WP0).
+- WGL-Lauf: OpenGL 3.3 core, VS/FS + std140-UBO + GS (Triangles Adjacency), FBO + Pixel-Readback (Soll-Farbe 51,102,204,255), 60 Presents, Gamepad-Wartezeit 120 s.
+- EGL-Lauf ist separat getriggert (`SCUWPP_PROBE_PATH=egl` + `SDL_VIDEO_FORCE_EGL=1`) und nur nach dokumentiertem WGL-Fehlschlag zulässig; GS ist im GLES-Pfad nicht verfügbar (wird als SKIPPED geloggt).
+- Off-Device-Limit: `windows.h`-Abhängigkeit (`GetLastError`) ist auf dieser Sandbox nicht kompilierbar; der tatsächliche MSVC/UWP-Build geschieht in der User-Automatik.

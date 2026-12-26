@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SCUWPP probe package manifest. No capabilities: deliberately NO
+     runFullTrust, NO broadFileSystemAccess, NO expandedResources.
+     Every additional capability requires a named technical reason and a
+     separately approved change. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         IgnorableNamespaces="uap mp">
+  <Identity Name="SCUWPP.Probe"
+            Publisher="CN=SCUWPP"
+            Version="0.1.0.0"
+            ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>SCUWPP Probe</DisplayName>
+    <PublisherDisplayName>SCUWPP</PublisherDisplayName>
+    <Logo>Assets\logo.png</Logo>
+  </Properties>
+  <Resources>
+    <Resource Language="en-us"/>
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Xbox" MinVersion="10.0.26100.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+  <Applications>
+    <Application Id="App" Executable="scuwpp_probe.exe" EntryPoint="host">
+      <uap:VisualElements DisplayName="SCUWPP Probe" Description="Native SDL3/Mesa graphics probe"
+        BackgroundColor="#000000" Square150x150Logo="Assets\logo.png" Square44x44Logo="Assets\logo.png"/>
+    </Application>
+  </Applications>
+  <Capabilities/>
+</Package>
