@@ -1,0 +1,36 @@
+diff --git a/src/main/java/legend/core/GameEngine.java b/src/main/java/legend/core/GameEngine.java
+index a79639f42..cb9c80429 100644
+--- a/src/main/java/legend/core/GameEngine.java
++++ b/src/main/java/legend/core/GameEngine.java
+@@ -169,6 +169,13 @@ public final class GameEngine {
+   private static boolean engineLoading = true;
+   private static boolean unpackerLoading = true;
+ 
++  // SCUWPP diagnostic flag (WP2 A/B, single variable): join the unpacker thread
++  // immediately after start(), before mod scan/boot, audio and RENDERER.init().
++  // Enabled via -Dscuwpp_serial_unpack or env SCUWPP_SERIAL_UNPACK.
++  public static final boolean SCUWPP_SERIAL_UNPACK =
++    Boolean.getBoolean("scuwpp_serial_unpack") || System.getenv("SCUWPP_SERIAL_UNPACK") != null;
++
++
+   public static boolean isLoading() {
+     return engineLoading || unpackerLoading;
+   }
+@@ -241,6 +248,17 @@ public final class GameEngine {
+ 
+     thread.start();
+ 
++    if(SCUWPP_SERIAL_UNPACK) {
++      LOGGER.info("scuwpp_serial_unpack: joining unpacker thread before mod scan/boot/audio/renderer init");
++      try {
++        thread.join();
++      } catch(final InterruptedException e) {
++        Thread.currentThread().interrupt();
++        throw new RuntimeException(e);
++      }
++      LOGGER.info("scuwpp_serial_unpack: unpacker thread finished");
++    }
++
+     // Find and load all mods so their global config can be shown in the title screen options menu
+     MOD_ACCESS.findMods(Path.of("./mods"), Version.VERSION);
+     bootMods(MODS.getAllModIds());

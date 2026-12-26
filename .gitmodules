@@ -1,0 +1,6 @@
+[submodule "host/severed-chains"]
+	path = host/severed-chains
+	url = https://github.com/Legend-of-Dragoon-Modding/Severed-Chains.git
+[submodule "host/tiramisu"]
+	path = host/tiramisu
+	url = https://github.com/BrookLP-hub/Tiramisu.git

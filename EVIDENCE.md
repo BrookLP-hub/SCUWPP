@@ -154,3 +154,28 @@ Next single blocker: VCLibs-Framework-Abhängigkeit — statischer Beweis: SDL3.
 Lauf-Disziplin-Notiz (protokollierenswert): Die Freigabe galt für genau einen Lauf; der User startete mehrfach manuell vom Dashboard. Die Probe ist zustandslos und berührt keine Spieldateien — kein A/B-Einfluss auf spätere Messungen. Für kommende Läufe gilt erneut: eine Freigabe deckt nur die genannte Laufzahl ab.
 
 VCLibs-Provenance: `Microsoft.VCLibs.x64.14.00.appx` (SHA-256 s.o.) aus einem Mirror-Repo; Authentizität unabhängig über Microsoft-Signatur bewiesen (CN=Microsoft Corporation / Microsoft MarketPlace PCA 2011, alle Digests verifiziert). Bei Bedarf durch eine offiziellere Quelle ersetzbar.
+
+---
+
+## Milestone 2 (Vorbereitung) — host/-Worktree und scuwpp_serial_unpack
+
+```text
+Milestone: INCONCLUSIVE (Vorbereitung; kein Build, kein Lauf, keine ISO gelesen)
+Scope: OFFDEVICE
+Commits: (folgt; Branch vibe/scuwpp-wp0-7a77fc)
+Package SHA-256: n/a
+Commands and RCs: git apply --check 0001-scuwpp_serial_unpack.patch → RC 0 (clean); Submodule-Pins verifiziert: severed-chains ab5dfe5, tiramisu bc7dc3a
+Approval reference: User-Freigabe „WP2 vorbereiten" (nur Off-Device-Arbeit; Läufe separat freizugeben)
+Hardware/model: n/a
+Log/screenshot paths: n/a
+Exact first failing marker: keiner
+Changed variables: keine im A/B-Sinne — nur Vorbereitung. Die A/B-Variable ist ausschließlich scuwpp_serial_unpack (Patch 0001), eine Änderung, nichts parallel.
+Unchanged controls: Updater, Discord, Audio, Graphics unverändert im selben A/B; kein Existing-Files-Shortcut; keine Allocator-Änderung; SC-Submodule bleibt auf ab5dfe5 gepinnt (Änderung als Patch im privaten Repo)
+Next single blocker: Installation + 1 WGL-Lauf (WP1, Paket 66303b80…) und danach Freigabe der kontrollierten WP2-Baseline-Läufe (normaler ISO-Rebuild)
+```
+
+Design-Notiz: Die Startup-Sequenz in `legend/core/GameEngine.start()` (SC @ ab5dfe5)
+bestätigt den Bauauftrags-Pfad: `thread.start()` (Unpacker/Script-Patcher) → Mod-Scan/
+Boot → Config/Audio → `SPU.init()` → `RENDERER.init()`. Der Patch fügt ausschließlich
+das bedingte `thread.join()` nach `thread.start()` hinzu (plus Flag-Definition und
+zwei LOGGER-Zeilen für die Reihenfolge-Evidenz).
