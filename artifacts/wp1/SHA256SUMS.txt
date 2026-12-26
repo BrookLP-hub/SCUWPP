@@ -1,7 +1,11 @@
-SCUWPP-Probe.msix (WGL/default run), built from ec5ff40
+SCUWPP-Probe.msix v2 = 0.1.0.1 (WGL/default run), built from d2d86cb — VCLibs dependency declared
 
-0a1f6ac5172a91944ba6fa4a5cae82d5d1c52e81d20525571cd7406fe6a565ec  SCUWPP-Probe.msix
+66303b8022b9c1ccaf1fb8eb3e7abaae2eed6e07a7e0111af02ac84680175e34  SCUWPP-Probe.msix
+9c17b521f9d690a1f504da5108ed6eec5669eb3a8fd1331eef43e40d84e74283  vclibs-x64.appx
 09842f8d600a36644ae6afb0d70737b662cfdc5ed15e17c76249ee7026bb59c8  dev.cer
 
 payload_sha256 (scuwpp_meta.txt == probe log package_sha256):
-package_sha256=cd73f85debe62961adb6768298038f740a109ee7fecdfea1f20743673f76e6b9
+package_sha256=c8fc268c1a613607b10ada6be0f24754108866c64c235434c756c30ca2ec5a73
+
+VCLibs source: Microsoft-signed framework appx (Microsoft.VCLibs.140.00, 14.0.33519.0, x64),
+digests verified, signer CN=Microsoft Corporation / Microsoft MarketPlace PCA 2011.
