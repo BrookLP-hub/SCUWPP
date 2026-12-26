@@ -110,6 +110,7 @@ static void marker(const char *fmt, ...) {
     SDL_WriteIO(g_log, "SCUWPP_PROBE ", 13);
     SDL_WriteIO(g_log, buf, (size_t)n);
     SDL_WriteIO(g_log, "\n", 1);
+    SDL_FlushIO(g_log);
   }
 }
 
@@ -168,6 +169,7 @@ static void run_probe() {
   marker("package_sha256=%s", g_pkg_sha);
   marker("sdl=%s mesa=%s path=%s", SDL_GetRevision(), "26.3.1", egl ? "egl" : "wgl");
 
+  marker("stage=window_create begin");
   SDL_Window *win = SDL_CreateWindow("SCUWPP probe", 1280, 720,
                                      SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
   if (!win) {
@@ -175,7 +177,9 @@ static void run_probe() {
     g_result = 1;
     return;
   }
+  marker("stage=window_create ok");
 
+  marker("stage=context_create begin");
   SDL_GLContext ctx = SDL_GL_CreateContext(win);
   if (!ctx) {
     marker("context requested=%s obtained=NONE hr=%lu sdl_error=%s", requested, last_hr(), SDL_GetError());
@@ -184,6 +188,7 @@ static void run_probe() {
     SDL_DestroyWindow(win);
     return;
   }
+  marker("stage=context_create ok");
 
   LOADGL(glGetString);
   LOADGL(glGetError);
@@ -359,10 +364,12 @@ static void run_probe() {
 
   int frame = 0;
   bool frames_done = false;
+  marker("stage=first_present begin");
   while (true) {
     glClear(GL_COLOR_BUFFER_BIT);
     glDrawArrays(desktop ? GL_TRIANGLES_ADJACENCY : GL_TRIANGLES, 0, desktop ? 6 : 3);
     SDL_GL_SwapWindow(win);
+    if (frame == 0) marker("stage=first_present ok");
     if (frame < 60) frame++;
     if (frame >= 60) frames_done = true;
 

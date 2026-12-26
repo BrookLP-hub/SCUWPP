@@ -9,7 +9,7 @@
          IgnorableNamespaces="uap mp">
   <Identity Name="SCUWPP.Probe"
             Publisher="CN=SCUWPP"
-            Version="0.1.0.2"
+            Version="0.1.0.3"
             ProcessorArchitecture="x64"/>
   <Properties>
     <DisplayName>SCUWPP Probe</DisplayName>
