@@ -247,3 +247,42 @@ Next single blocker: Hang-Stage unbekannt, weil SDL_IOStream erst beim Datei-Sch
 ```
 
 Bewertungsdisziplin: Kein GL-FAIL und kein PSO-Fehler-Behaupten — bewiesen ist nur: Aktivierung OK, Prozess läuft, keine Event-Verarbeitung, kein Log-Flush. Ob SDL_CreateWindow, GL-Kontext oder der erste Present hängt, entscheidet erst der 0.1.0.3-Lauf. Die xboxnative-#176-Warnung (GLon12: PSO-/Draw-Fehler) bleibt als Hypothese im Raum, wird hier NICHT als Ergebnis geführt.
+
+---
+
+## Milestone 1f — 0.1.0.3-Lauf mit vollständigem Log (WGL)
+
+```text
+Milestone: BLOCKED (result=BLOCKED stage=gamepad-wait hr=0)
+Scope: XBOX
+Commits: Code 0.1.0.3 (Flush+Stage-Marker), Deploy über sc-console-Job-Runner (Vibe-Brook-Public 215ac88/d5a212f)
+Package SHA-256: 478973b01e9ae1faf65e30f46c7a2f89ab40e2633044413801e044cd68e6135f (Hash-Gate bestanden); Payload-Meta ffcd9481373c007672c56ae1f554da91cf3ba33bc571639f78bf1dd21247b0bb (Log package_sha256 == Meta — Log und Paket gehören zusammen)
+Commands and RCs: Install State Code 0; Launch HTTP 200; EXAKT EIN Lauf, WGL/default, keine Env-Variablen, keine Capabilities, keine dxil.dll; Probe beendete sich nach 120 s Gamepad-Wartezeit sauber selbst
+Approval reference: User-Anweisung an die Hauptsession mit Hash-Gate 478973b0… — genau dieser Lauf
+Hardware/model: Xbox Series S (Dev Mode)
+Log/screenshot paths: scuwpp_probe.log (vollständig, oben im Bericht der Hauptsession); /srv/sc-console/sc-console/jobs/screenshot-1798257821070.png (post-exit)
+Exact first failing marker: gamepad id=0 opened=0 (vor gamepad wait); readback px=0,0,0,255 expected=51,102,204,255
+Changed variables: 0.1.0.3 (nur Beweis-Härtung: SDL_FlushIO je Marker + Stage-Marker; keine GL-Verhaltensänderung)
+Unchanged controls: Provider-Binaries, Capabilities, Manifest-Struktur, WGL-Pfad
+```
+
+### Positive Teilergebnisse (erstmals XBOX-Beleg, nicht nur OFFDEVICE)
+
+- **Window/CoreWindow:** create ok.
+- **GL-Kontext:** requested OpenGL 3.3 core → obtained **4.6 (Core Profile) Mesa 26.3.1 (git-f7979bc051)**, vendor Microsoft Corporation, renderer **D3D12 (SraKmd_arden)** — Mesa GLon12-Weg über Anforderung.
+- **Shader-Gates:** probe.vs=1, probe.fs=1, probe.gs_adjacency (Triangles Adjacency)=1, probe.program=1, std140_ubo=1, probe.fbo=1 — alle kompiliert/gelinkt.
+- **Present:** first_present ok, 60 Frames präsentiert, sauberer Selbst-Exit.
+- **DXIL-Gate: NICHT ausgelöst** — Kontext, nir_to_dxil-Shaderübersetzung (VS/FS/GS) und Present liefen ohne jeden dxil-Fehlermarker durch. Kein dxil.dll-Blocker im GLon12-Pfad dieses Laufes.
+
+### Benannte Restblocker (genau zwei)
+
+1. **Gamepad im AppContainer nicht sichtbar:** `SDL_OpenGamepad(0)` → opened=0; echte Button-Presses des Users erzeugten keine Events → wait-Timeout nach 120 s → result=BLOCKED stage=gamepad-wait. Relevanz über die Probe hinaus: SC/LWJGL nutzt SDL für Input — wenn der SDL3-UWP-Fork im Container keinen Controller sieht, betrifft das auch WP3. Nächster Schritt: Gamepad-Backend des SDL3-UWP-Forks prüfen (XInput vs. GameInput vs. WinRT), ggf. SDL-Hint/Backend-Klärung; kein Speculieren über Ursache.
+2. **FBO-Readback MISMATCH (0,0,0,255 statt 51,102,204,255) — primär als Probe-Bug identifiziert:** Bei GL_TRIANGLES_ADJACENCY bilden die Vertices 0, 2, 4 das Dreieck (1, 3, 5 sind Adjacency). Das Testlayout legt das tatsächliche Dreieck auf die linke Bildhälfte; der gelesene Center-Pixel (128,128) liegt außerhalb → schwarz ist geometrisch erklärbar. Der MISMATCH beweist damit KEINEN Mesa-/GLon12-Draw-Fehler. Fix: 0.1.0.4 mit Adjacency-korrektem Layout (großes Dreieck auf 0/2/4, Center überdeckt) — erst danach ist der Readback ein gültiges GL-Draw-Statement. Die Screen-Beobachtung (schwarz/purple) bleibt bis dahin ohne beweiskräftige Aussage über die Draw-Qualität.
+
+### Korrektur zu Meilenstein 1e
+
+Der „Hang"-Befund löst sich auf: kein Present- oder Init-Hang — die 0.1.0.2-Variante lief mit anfangs gepuffert-unauffindbarem Log durch die 120-s-Gamepad-Wartezeit; HTTP 423 galt nur solange der Prozess lebte, und Controller-Presses kamen nie als Events an (siehe Blocker 1). 1e wird hiermit als INCONCLUSIVE/BLOCKED-aufgelöst dokumentiert; 1f ist das maßgebliche Urteil.
+
+### Urteil und Konsequenz
+
+WP1 gesamt: **BLOCKED** (Controller-Input-Kriterium unerfüllt; Readback-Kriterium durch Probe-Bug wertlos). Kein Hardware-PASS. **Der Provider wird nicht in SC integriert** (WP3-Voraussetzung WP1 PASS nicht erfüllt). Track A (WP2) läuft unabhängig weiter.
