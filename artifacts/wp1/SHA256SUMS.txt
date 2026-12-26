@@ -1,14 +1,8 @@
-SCUWPP-Probe-0.1.0.2.msix (WGL/default run), built from a3666a5 — app-local CRT, no VCLibs dependency
-Install: single msix (+ dev.cer if console needs it). No VCLibs multipart.
+SCUWPP-Probe-0.1.0.3.msix (WGL/default run), built from repack 0.1.0.3 — flush + stage markers
+Install: single msix (+ dev.cer if console needs it).
 
-5ff129168caff893e56768673c25e12a89f1c920f5fb80777fc5fc3ac146321b  SCUWPP-Probe-0.1.0.2.msix
+478973b01e9ae1faf65e30f46c7a2f89ab40e2633044413801e044cd68e6135f  SCUWPP-Probe-0.1.0.3.msix
 09842f8d600a36644ae6afb0d70737b662cfdc5ed15e17c76249ee7026bb59c8  dev.cer
 
-App-local _APP CRT DLLs (from pinned Microsoft-signed Microsoft.VCLibs.x64.14.00.appx):
-b8acc56e87437e2dfbb6dfac36b99ee41562da1727dbc95535c2cd8ed3a538ad  layout/vcruntime140_app.dll
-db894749cf8c88fe40057bb486415ca7f7a5988e7fa593070266682a93d9d858  layout/vcruntime140_1_app.dll
-40d3e4997d76ee34c3c3b276dc146b9feb8b7ac0032d2adccce1e81e481c9381  layout/msvcp140_app.dll
-6a32fd0052f6bdf5376120e8c5374f554ecead0d63925ddcd1d28c132d12ca25  layout/vccorlib140_app.dll
-
 payload_sha256 (scuwpp_meta.txt == probe log package_sha256):
-package_sha256=ff9a4d9d2d2ddce45ba35f6d4814eec26c2e8da0c8894ca7e7816b512c17b2fa
+package_sha256=ffcd9481373c007672c56ae1f554da91cf3ba33bc571639f78bf1dd21247b0bb
