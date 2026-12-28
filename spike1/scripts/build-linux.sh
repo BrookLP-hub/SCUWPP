@@ -7,6 +7,17 @@
 # assemble layout (manifest, winmd, assets, Java class, Corretto runtime) ->
 # openappx pack + sign. Everything Windows-specific runs under Wine;
 # nothing touches a Windows machine.
+#
+# CRT: /MT (static) is passed through to clang-cl. The AppContainer resolves
+# only the *_app store CRT set; a /MD build imports desktop MSVCP140.dll /
+# VCRUNTIME140.dll and pe-import-audit rejects it (uwp-crossbuild gotcha n°19,
+# observed 0x80270300 on Xbox OS 26100.8866). Static CRT needs no framework
+# package dependency on the console.
+#
+# Signing: preferred is the SCUWPP_PFX Actions secret (base64) decoded by CI
+# into $RUNNER_TEMP and passed as SCUWPP_PFX_PATH. Fallback is the committed
+# certs/SCUWPP-dev.pfx (a throwaway self-signed dev cert, password "dev" - but
+# it should still move to the secret; see TODO in the workflow).
 set -euo pipefail
 
 REPO="${1:?repo root}"
@@ -51,6 +62,7 @@ JDK_DIR=$(find "$WORK/jdk" -maxdepth 1 -mindepth 1 -type d | head -1)
 # 3. Native build: drive uwp-crossbuild's lower-level scripts directly, one
 #    --link-arg more than build-app.sh allows (ws2_32 for the log listener).
 #    This is build-app.sh's sequence, inlined and adjusted - keep it in sync.
+#    /MT goes in the trailing clang-cl args so it reaches every TU and the PCH.
 # ---------------------------------------------------------------------------
 NAME=SCUWPP
 GEN="$WORK/gen"
@@ -67,7 +79,7 @@ UWP_OBJ_DIR="$WORK/obj" \
     "$UCB_DIR/scripts/build.sh" --uwp --pch "$SPIKE/pch.h" \
     --out "$OUT/$NAME.exe" \
     --link-arg ws2_32.lib \
-    "${SOURCES[@]}" -- /I"$GEN" /I"$SPIKE" /I"$SPIKE/jni"
+    "${SOURCES[@]}" -- /MT /I"$GEN" /I"$SPIKE" /I"$SPIKE/jni"
 
 "$UCB_DIR/scripts/pe-import-audit.sh" --allow-kernel32 "$OUT/$NAME.exe"
 
@@ -91,6 +103,8 @@ ls -la "$OUT"
 # ---------------------------------------------------------------------------
 # 5. Pack + sign with openappx
 # ---------------------------------------------------------------------------
+PFX="${SCUWPP_PFX_PATH:-$REPO/certs/SCUWPP-dev.pfx}"
+[ -f "$PFX" ] || { echo "error: no signing cert at $PFX (set SCUWPP_PFX_PATH or commit certs/SCUWPP-dev.pfx)" >&2; exit 1; }
 openappx pack --root "$OUT" --out "$OUT/../SCUWPP-Spike1.msix"
-openappx sign --package "$OUT/../SCUWPP-Spike1.msix" --pfx "$REPO/certs/SCUWPP-dev.pfx" --password dev
+openappx sign --package "$OUT/../SCUWPP-Spike1.msix" --pfx "$PFX" --password dev
 echo "signed: $OUT/../SCUWPP-Spike1.msix"

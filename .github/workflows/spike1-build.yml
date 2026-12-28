@@ -8,9 +8,13 @@ name: spike1-crossbuild
 on:
   push:
     branches: ["main", "vibe/**"]
-    paths: ["spike1/**", "certs/**", ".github/workflows/spike1-build.yml"]
+    paths: ["spike1/**", "certs/*.cer", ".github/workflows/spike1-build.yml"]
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: spike1-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -38,6 +42,24 @@ jobs:
 
       - name: Setup cross-build toolchain
         run: bash spike1/scripts/setup-toolchain.sh
+
+      # Preferred: the signing .pfx lives in the SCUWPP_PFX Actions secret
+      # (base64), never in the repo. TODO: the fallback to the committed
+      # certs/SCUWPP-dev.pfx should be removed once the secret is set - it is
+      # a throwaway self-signed dev cert (password "dev") but still should not
+      # be in git. The .cer (public half) is committed intentionally - it is
+      # meant to be installed on the console once via Device Portal.
+      - name: Decode signing cert from secret (optional)
+        env:
+          SCUWPP_PFX_B64: ${{ secrets.SCUWPP_PFX }}
+        run: |
+          if [ -n "$SCUWPP_PFX_B64" ]; then
+            echo "$SCUWPP_PFX_B64" | base64 -d > "$RUNNER_TEMP/SCUWPP-dev.pfx"
+            echo "SCUWPP_PFX_PATH=$RUNNER_TEMP/SCUWPP-dev.pfx" >> "$GITHUB_ENV"
+            echo "Using SCUWPP_PFX secret for signing."
+          else
+            echo "::warning::SCUWPP_PFX secret not set; falling back to committed certs/SCUWPP-dev.pfx"
+          fi
 
       - name: Build + pack + sign MSIX
         run: |
