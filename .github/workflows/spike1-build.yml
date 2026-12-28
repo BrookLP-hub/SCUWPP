@@ -1,0 +1,56 @@
+# Builds Spike 1 on GitHub Actions (MSVC + Windows SDK included on
+# windows-latest), signs with the committed dev cert, and attaches the MSIX
+# to a draft GitHub Release so it can be downloaded from any device -
+# the maintainer has no Windows box, only the Xbox Series S.
+name: spike1-build
+
+on:
+  push:
+    branches: ["main", "vibe/**"]
+    paths: ["spike1/**", "certs/**", ".github/workflows/spike1-build.yml"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build + package (vcvarsall -> package.ps1)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (-not (Test-Path $vswhere)) { throw "vswhere not found" }
+          $vsPath = & $vswhere -latest -products * -property installationPath
+          $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvarsall.bat"
+          Write-Host "vcvars: $vcvars"
+          if (-not (Test-Path $vcvars)) { throw "vcvarsall.bat not found" }
+          cmd /c "`"$vcvars`" x64 && powershell -ExecutionPolicy Bypass -File spike1\scripts\package.ps1"
+          if ($LASTEXITCODE -ne 0) { throw "package.ps1 failed (exit $LASTEXITCODE)" }
+
+      - name: Upload MSIX as build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spike1-msix
+          path: |
+            spike1/build/SCUWPP-Spike1.msix
+            certs/SCUWPP-dev.cer
+          if-no-files-found: error
+
+      # Draft release = plain-file download links (no zip wrapping), so the
+      # MSIX can be saved directly from a phone browser or Xbox Edge.
+      - name: Attach to draft release
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create spike1 --draft --target $env:GITHUB_SHA `
+            --title "Spike 1 build (UWP shell + Java 25 JIT)" `
+            --notes "Auto-built from $env:GITHUB_SHA. Deploy steps: spike1/README.md. Console prep: install SCUWPP-dev.cer via Device Portal once." 2>$null
+          gh release upload spike1 --clobber `
+            spike1/build/SCUWPP-Spike1.msix certs/SCUWPP-dev.cer

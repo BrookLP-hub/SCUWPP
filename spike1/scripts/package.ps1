@@ -85,27 +85,29 @@ if (Test-Path build\SCUWPP-Spike1.msix) { Remove-Item build\SCUWPP-Spike1.msix -
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed" }
 
 # ---------------------------------------------------------------------------
-Write-Host "[pkg] creating/reusing dev certificate..."
-$cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq "CN=SCUWPP Dev" | Select-Object -First 1
-if (-not $cert) {
-  $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=SCUWPP Dev" `
-    -KeyUsage DigitalSignature -FriendlyName "SCUWPP dev signing" `
-    -CertStoreLocation "Cert:\CurrentUser\My" `
-    -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
-  $pwd2 = ConvertTo-SecureString -String "dev" -Force -AsPlainText
-  Export-PfxCertificate -Cert $cert -FilePath build\SCUWPP-dev.pfx -Password $pwd2 | Out-Null
-} else {
-  $pwd2 = ConvertTo-SecureString -String "dev" -Force -AsPlainText
-  if (-not (Test-Path "build\SCUWPP-dev.pfx")) {
-    Export-PfxCertificate -Cert $cert -FilePath build\SCUWPP-dev.pfx -Password $pwd2 | Out-Null
+Write-Host "[pkg] signing certificate..."
+$Pfx = "..\certs\SCUWPP-dev.pfx"
+if (-not (Test-Path $Pfx)) {
+  # Fallback for local builds without the committed cert (NOT the CI path -
+  # CI uses certs/SCUWPP-dev.pfx so every build is trusted by the console
+  # after a one-time .cer install).
+  $Pfx = "build\SCUWPP-dev.pfx"
+  $cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq "CN=SCUWPP Dev" | Select-Object -First 1
+  if (-not $cert) {
+    $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=SCUWPP Dev" `
+      -KeyUsage DigitalSignature -FriendlyName "SCUWPP dev signing" `
+      -CertStoreLocation "Cert:\CurrentUser\My" `
+      -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+    $pwd2 = ConvertTo-SecureString -String "dev" -Force -AsPlainText
+    Export-PfxCertificate -Cert $cert -FilePath $Pfx -Password $pwd2 | Out-Null
+    Export-Certificate -Cert $cert -FilePath "$PSScriptRoot\..\..\certs\SCUWPP-dev.cer" | Out-Null
   }
 }
-if (-not (Test-Path "build\SCUWPP-dev.cer")) {
-  Export-Certificate -Cert $cert -FilePath build\SCUWPP-dev.cer | Out-Null
-}
+if (-not (Test-Path "..\certs\SCUWPP-dev.cer")) { throw "missing certs\SCUWPP-dev.cer" }
+Write-Host "[pkg] using $Pfx (password: dev)"
 
 Write-Host "[pkg] signing..."
-& $signtool.FullName sign /fd SHA256 /f build\SCUWPP-dev.pfx /p dev build\SCUWPP-Spike1.msix
+& $signtool.FullName sign /fd SHA256 /f $Pfx /p dev build\SCUWPP-Spike1.msix
 if ($LASTEXITCODE -ne 0) { throw "signtool failed" }
 
 Write-Host ""

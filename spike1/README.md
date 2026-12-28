@@ -1,7 +1,7 @@
 # Spike 1 — UWP shell + log sidecar + embedded Corretto 25 JIT
 
-**Status: code written and inspected, NOT built, NOT run on console.** Everything
-below must be built on a Windows box with MSVC + Windows SDK 10.0.26100 and
+**Status: code written and inspected; build attempted only on GitHub Actions
+CI (MSVC/windows-latest); NOT run on console.** Everything below must be
 verified on a physical Xbox Series S/X in Developer Mode. Nothing here has
 passed any pass criterion yet.
 
@@ -37,28 +37,45 @@ spike1/
   scripts/deploy-xbox.ps1    Device Portal REST sideload
 ```
 
-## Build (Windows box, x64 Native Tools prompt)
+## Build — no Windows PC needed (GitHub Actions)
 
-```powershell
-cd spike1
-powershell -ExecutionPolicy Bypass -File scripts\package.ps1
-```
+The maintainer has no Windows box: CI does the building. Push to any branch
+touching `spike1/**` and `.github/workflows/spike1-build.yml` runs the whole
+pipeline on `windows-latest` (MSVC + Windows SDK included), signs with the
+committed dev cert (`certs/SCUWPP-dev.pfx`, password `dev`, subject
+`CN=SCUWPP Dev` — matches the manifest `Publisher`), and attaches the MSIX to
+a draft GitHub Release named **`spike1`**. Release assets are plain files, so
+they can be downloaded straight from a phone browser or the Xbox's Edge.
 
-One command does everything: downloads Corretto 25 (JDK zip, not bundled in
-this repo), compiles native + Java, `jlink`s a `java.base`-only runtime
-(~50 MB — real `lod-game` needs many more modules, see Phase 4), generates the
-placeholder logo set (exact sizes, or makeappx fails with APPX1619), packs and
-signs `build\SCUWPP-Spike1.msix`.
+(If you do have a Windows box: `powershell -ExecutionPolicy Bypass -File
+scripts\package.ps1` from an x64 Native Tools prompt does the same thing.)
 
-## Deploy + test (console, manual)
+## Deploy + test — phone (or Xbox Edge) only, no PC
 
-1. One-time: install `build\SCUWPP-dev.cer` via Device Portal → Certificates;
-   enable *Treat UWP apps as games by default* in Dev Home.
-2. `powershell -File scripts\deploy-xbox.ps1 -XboxIp <ip> -XboxPort <port>`
-3. Device Portal → Apps → **SCUWPP Spike 1** → launch.
-4. Watch live: `telnet <ip> 9001` (the log sidecar listener).
-5. Expect a blank screen for ~10–60 s (JVM boot + workload), then the app
-   exits by itself.
+One-time console prep:
+1. Dev Home → *User settings* → **Device Portal: enable** (note the shown IP
+   and HTTPS port, e.g. `10.0.0.42:11443`).
+2. Dev Home → Settings → **"Treat UWP apps as games by default" ON** (raises
+   the RAM governor ceiling).
+3. On the phone (same Wi-Fi), open the GitHub Release `spike1` and download
+   `SCUWPP-dev.cer` and `SCUWPP-Spike1.msix`.
+
+Then, in the phone browser:
+1. Go to `https://<console-ip>:11443`, accept the TLS warning
+   (the console uses a self-signed cert — on iPhone Safari use
+   "visit website"; on Android Chrome, "proceed anyway").
+2. **Certificates → Add** → upload `SCUWPP-dev.cer`.
+3. **Apps → Upload** (or *Add/Install*) → pick `SCUWPP-Spike1.msix` → wait for
+   install to finish → launch **SCUWPP Spike 1**.
+4. Expect a blank screen ~10–60 s (JVM boot + workload), then the app exits
+   by itself.
+
+Getting the results back (same Device Portal in the phone browser):
+- **File Explorer → LocalAppData → the SCUWPPSpike1 package → LocalState** →
+  download `scuwpp.log`, `jit.log`, `spike1-result.txt`.
+- Live log streaming on TCP 9001 is available if you happen to have any
+  machine with `telnet`/`nc` on the LAN; the Device Portal file browser is
+  the phone-only path.
 
 ## Pass criteria checklist
 
