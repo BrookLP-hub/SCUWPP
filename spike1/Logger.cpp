@@ -80,10 +80,11 @@ void init() {
         return;
     }
     std::wstring path = dir + L"\\scuwpp.log";
-    g_file = ::CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
-                           CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    // CreateFileW is desktop-only; under WINAPI_FAMILY_APP use CreateFile2.
+    g_file = ::CreateFile2(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ,
+                           CREATE_ALWAYS, nullptr);
     if (g_file == INVALID_HANDLE_VALUE) {
-        ::OutputDebugStringA("scuwpp: CreateFileW(scuwpp.log) failed\n");
+        ::OutputDebugStringA("scuwpp: CreateFile2(scuwpp.log) failed\n");
     }
     netInit();
 }
