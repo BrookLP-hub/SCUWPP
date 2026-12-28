@@ -86,29 +86,15 @@ $JdkDir = Get-ChildItem $JdkExtract -Directory | Select-Object -First 1 -ExpandP
 if (-not $JdkDir) { throw "Corretto zip layout unexpected" }
 
 # ---------------------------------------------------------------------------
-# 3. C++/WinRT: NuGet cppwinrt.exe at the version matching the SDK headers
+# 3. C++/WinRT: use the SDK's own cppwinrt.exe (matches SDK headers exactly)
 # ---------------------------------------------------------------------------
-# The SDK's own cppwinrt.exe has been observed to exit 0 without producing
-# App.g.h on SDK 10.0.26100. Use the NuGet cppwinrt.exe instead, pinned to
-# the CPPWINRT_VERSION read from the SDK's own base.h so the projection
-# static_assert matches (same approach as uwp-crossbuild fetch-sdk.sh).
-# Projection headers still come from the SDK's Include/cppwinrt directory.
-Write-Host "=== 3. Fetching C++/WinRT cppwinrt.exe (NuGet) ==="
-$BaseH = "$SdkInclude\cppwinrt\winrt\base.h"
-$CppWinRTVersion = '2.0.250303.1'
-if (Test-Path $BaseH) {
-    $match = Select-String -Path $BaseH -Pattern '#define CPPWINRT_VERSION "([^"]+)"' | Select-Object -First 1
-    if ($match) { $CppWinRTVersion = $match.Matches[0].Groups[1].Value }
-}
-Write-Host "SDK headers require cppwinrt $CppWinRTVersion"
-$CppWinRTDir = Join-Path $Work 'cppwinrt'
-$CppWinRTExe = Join-Path $CppWinRTDir 'bin' 'cppwinrt.exe'
-if (-not (Test-Path $CppWinRTExe)) {
-    $NuGetZip = Join-Path $Work 'cppwinrt.nupkg'
-    Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Windows.CppWinRT/$CppWinRTVersion" -OutFile $NuGetZip
-    Expand-Archive -Path $NuGetZip -DestinationPath $CppWinRTDir
-}
-if (-not (Test-Path $CppWinRTExe)) { throw "cppwinrt.exe not found after NuGet extract" }
+# The SDK's cppwinrt.exe matches its own projection headers - no version
+# mismatch static_assert. (NuGet fallback: the SDK headers on 10.0.26100
+# report CPPWINRT_VERSION 2.0.250303.5, which does not exist on NuGet -
+# closest is 2.0.250303.1 - so NuGet is not viable here.)
+Write-Host "=== 3. Locating cppwinrt.exe ==="
+$CppWinRTExe = "$SdkBin\cppwinrt.exe"
+if (-not (Test-Path $CppWinRTExe)) { throw "cppwinrt.exe not found at $CppWinRTExe" }
 Write-Host "Using cppwinrt: $CppWinRTExe"
 
 # ---------------------------------------------------------------------------
