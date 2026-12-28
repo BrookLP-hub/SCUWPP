@@ -29,7 +29,7 @@ bool probeCodeGeneration() {
     LOG("[wx] VirtualProtectFromApp RW -> EXEC");
     if (!::VirtualProtectFromApp(page, 4096, PAGE_EXECUTE, &oldProtect)) {
         LOGERR("[wx] VirtualProtectFromApp(EXEC)");
-        ::VirtualFreeFromApp(page, 0, MEM_RELEASE);
+        ::VirtualFree(page, 0, MEM_RELEASE);
         return false;
     }
 
@@ -39,7 +39,7 @@ bool probeCodeGeneration() {
 
     DWORD old2 = 0;
     ::VirtualProtectFromApp(page, 4096, PAGE_READWRITE, &old2);
-    ::VirtualFreeFromApp(page, 0, MEM_RELEASE);
+    ::VirtualFree(page, 0, MEM_RELEASE);
     LOG("[wx] freed");
     return r == 0x1337;
 }
