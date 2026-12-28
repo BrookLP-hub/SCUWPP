@@ -62,6 +62,40 @@ Verification labels: (1) inspected in repo, (2) built/tested on Linux CI,
   Fixed in 0250b3b.
 - **Verdict:** CI running at time of writing. Result pending.
 
+### Attempt 5: Native Windows CI (commits 44d87a3 through 8f9d480) — BUILD SUCCESS
+- **Hypothesis:** GitHub Actions `windows-latest` provides MSVC + Windows SDK
+  preinstalled. Native `cl.exe`/`link.exe`/`midlrt`/`cppwinrt`/`makeappx`/
+  `signtool` eliminates the entire Wine toolchain problem.
+- **Change:** New `spike1/scripts/build-windows.ps1` drives the native
+  toolchain. Workflow switched to `runs-on: windows-latest` with
+  `ilammy/msvc-dev-cmd@v1`. Old Linux scripts removed.
+- **Evidence — iterative fixes, each read from the actual CI error:**
+  1. **Double CI runs:** every push triggered both `push` and
+     `pull_request` events (PR #1 open). Concurrency group used
+     `github.ref` which differs per event type, so cancel-in-progress
+     never fired. Fixed: dropped `pull_request` trigger, grouped on
+     `github.head_ref || github.ref_name`.
+  2. **cppwinrt produced no `App.g.h`:** debug output revealed cppwinrt
+     was working all along — it generated `scuwpp.App.g.h`
+     (fully-qualified name), not `App.g.h`. Fixed the script check and
+     the `#include` in `App.h`.
+  3. **NuGet cppwinrt version mismatch:** SDK 10.0.26100 headers report
+     `CPPWINRT_VERSION 2.0.250303.5`, which does not exist on NuGet
+     (closest: 2.0.250303.1 → BlobNotFound). Reverted to the SDK's own
+     cppwinrt.exe, which matches its headers exactly.
+  4. **`CreateFileW` not declared:** desktop-only API. Under
+     `WINAPI_FAMILY_APP`, replaced with `CreateFile2`.
+  5. **`VirtualFreeFromApp` not declared:** does not exist. Only
+     `VirtualAllocFromApp`/`VirtualProtectFromApp` have "FromApp"
+     variants; freeing uses regular `VirtualFree`.
+  6. **`module.g.cpp` cannot find `scuwpp.App.h`:** the generated factory
+     includes the implementation header by its fully-qualified name.
+     Added a forwarding header `scuwpp.App.h` → `App.h`.
+- **Verdict:** **CI build SUCCESS** (run 52410019939, commit 8f9d480).
+  MSIX (143,639,343 bytes) + SCUWPP-dev.cer attached to draft Release
+  `spike1`. Status: **(2) built on Windows CI, NOT console-verified.**
+  Ready for sideload testing on physical Xbox Series S Dev Mode.
+
 ### Known latent risks (inspected in repo, not yet hit in CI)
 
 - **Store CRT vs static CRT:** `/MT` chosen over `--store-crt` because static
