@@ -8,11 +8,13 @@ on:
   push:
     branches: ["main", "vibe/**"]
     paths: ["spike1/**", "certs/*.cer", ".github/workflows/spike1-build.yml"]
-  pull_request:
   workflow_dispatch:
 
+# One run per branch. github.ref differs between push (refs/heads/...) and
+# pull_request (refs/pull/N/merge), so group on the head branch name instead
+# to make cancel-in-progress actually work across event types.
 concurrency:
-  group: spike1-${{ github.ref }}
+  group: spike1-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -71,7 +73,7 @@ jobs:
       # Draft release = plain-file download links (no zip wrapping), so the
       # MSIX can be saved directly from a phone browser for Device Portal.
       - name: Attach to draft release
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
