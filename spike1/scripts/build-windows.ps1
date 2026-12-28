@@ -86,30 +86,29 @@ $JdkDir = Get-ChildItem $JdkExtract -Directory | Select-Object -First 1 -ExpandP
 if (-not $JdkDir) { throw "Corretto zip layout unexpected" }
 
 # ---------------------------------------------------------------------------
-# 3. C++/WinRT (cppwinrt.exe) - SDK first, then NuGet at the matching version
+# 3. C++/WinRT: NuGet cppwinrt.exe at the version matching the SDK headers
 # ---------------------------------------------------------------------------
-Write-Host "=== 3. Locating cppwinrt.exe ==="
-$CppWinRTExe = "$SdkBin\cppwinrt.exe"
-if (-not (Test-Path $CppWinRTExe)) {
-    # Read the required version from the SDK's cppwinrt base.h so the
-    # projection static_assert matches (same approach as uwp-crossbuild
-    # fetch-sdk.sh). Fall back to a known-compatible pin.
-    $BaseH = "$SdkInclude\cppwinrt\winrt\base.h"
-    $CppWinRTVersion = '2.0.250303.1'
-    if (Test-Path $BaseH) {
-        $match = Select-String -Path $BaseH -Pattern '#define CPPWINRT_VERSION "([^"]+)"' | Select-Object -First 1
-        if ($match) { $CppWinRTVersion = $match.Matches[0].Groups[1].Value }
-    }
-    Write-Host "cppwinrt.exe not in SDK; fetching NuGet $CppWinRTVersion"
-    $CppWinRTDir = Join-Path $Work 'cppwinrt'
-    $CppWinRTExe = Join-Path $CppWinRTDir 'bin' 'cppwinrt.exe'
-    if (-not (Test-Path $CppWinRTExe)) {
-        $NuGetZip = Join-Path $Work 'cppwinrt.nupkg'
-        Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Windows.CppWinRT/$CppWinRTVersion" -OutFile $NuGetZip
-        Expand-Archive -Path $NuGetZip -DestinationPath $CppWinRTDir
-    }
+# The SDK's own cppwinrt.exe has been observed to exit 0 without producing
+# App.g.h on SDK 10.0.26100. Use the NuGet cppwinrt.exe instead, pinned to
+# the CPPWINRT_VERSION read from the SDK's own base.h so the projection
+# static_assert matches (same approach as uwp-crossbuild fetch-sdk.sh).
+# Projection headers still come from the SDK's Include/cppwinrt directory.
+Write-Host "=== 3. Fetching C++/WinRT cppwinrt.exe (NuGet) ==="
+$BaseH = "$SdkInclude\cppwinrt\winrt\base.h"
+$CppWinRTVersion = '2.0.250303.1'
+if (Test-Path $BaseH) {
+    $match = Select-String -Path $BaseH -Pattern '#define CPPWINRT_VERSION "([^"]+)"' | Select-Object -First 1
+    if ($match) { $CppWinRTVersion = $match.Matches[0].Groups[1].Value }
 }
-if (-not (Test-Path $CppWinRTExe)) { throw "cppwinrt.exe not found" }
+Write-Host "SDK headers require cppwinrt $CppWinRTVersion"
+$CppWinRTDir = Join-Path $Work 'cppwinrt'
+$CppWinRTExe = Join-Path $CppWinRTDir 'bin' 'cppwinrt.exe'
+if (-not (Test-Path $CppWinRTExe)) {
+    $NuGetZip = Join-Path $Work 'cppwinrt.nupkg'
+    Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Windows.CppWinRT/$CppWinRTVersion" -OutFile $NuGetZip
+    Expand-Archive -Path $NuGetZip -DestinationPath $CppWinRTDir
+}
+if (-not (Test-Path $CppWinRTExe)) { throw "cppwinrt.exe not found after NuGet extract" }
 Write-Host "Using cppwinrt: $CppWinRTExe"
 
 # ---------------------------------------------------------------------------
@@ -140,16 +139,30 @@ if (-not (Test-Path $Winmd)) { throw "midlrt produced no $Winmd" }
 # 5. cppwinrt: SCUWPP.winmd -> projection headers + module.g.cpp
 # ---------------------------------------------------------------------------
 Write-Host "=== 5. cppwinrt ==="
+# Match uwp-crossbuild gen-projection.sh: -output is the projection dir,
+# -component is a SEPARATE dir for component stubs. Same dir for both has
+# been observed to produce no App.g.h. Run from inside $Gen so relative
+# output paths resolve correctly.
+$Stubs = Join-Path $Work 'stubs'
+New-Item -ItemType Directory -Force -Path $Stubs | Out-Null
 $CppWinRTArgs = @(
     '-input', $Winmd,
     '-reference', $SdkUnion,
-    '-output', $Gen,
-    '-component', $Gen,
+    '-output', '.',
+    '-component', $Stubs,
     '-prefix'
 )
-& $CppWinRTExe @CppWinRTArgs
-if ($LASTEXITCODE -ne 0) { throw "cppwinrt failed with exit $LASTEXITCODE" }
-if (-not (Test-Path "$Gen\App.g.h")) { throw "cppwinrt produced no App.g.h" }
+Write-Host "  cppwinrt args: $($CppWinRTArgs -join ' ')"
+Push-Location $Gen
+try {
+    & $CppWinRTExe @CppWinRTArgs 2>&1 | ForEach-Object { Write-Host "  $_" }
+    if ($LASTEXITCODE -ne 0) { throw "cppwinrt failed with exit $LASTEXITCODE" }
+} finally {
+    Pop-Location
+}
+Write-Host "  Gen contents after cppwinrt:"
+Get-ChildItem $Gen | ForEach-Object { Write-Host "    $($_.Name)" }
+if (-not (Test-Path "$Gen\App.g.h")) { throw "cppwinrt produced no App.g.h (see Gen contents above)" }
 
 # ---------------------------------------------------------------------------
 # 6. cl.exe: compile + link SCUWPP.exe
