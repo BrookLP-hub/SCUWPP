@@ -148,7 +148,7 @@ try {
 }
 Write-Host "  Gen contents after cppwinrt:"
 Get-ChildItem $Gen | ForEach-Object { Write-Host "    $($_.Name)" }
-if (-not (Test-Path "$Gen\App.g.h")) { throw "cppwinrt produced no App.g.h (see Gen contents above)" }
+if (-not (Test-Path "$Gen\scuwpp.App.g.h")) { throw "cppwinrt produced no scuwpp.App.g.h (see Gen contents above)" }
 
 # ---------------------------------------------------------------------------
 # 6. cl.exe: compile + link SCUWPP.exe
