@@ -34,20 +34,16 @@ if ! command -v wine >/dev/null || ! wine --version 2>/dev/null | grep -q "11.14
     codename="${UBUNTU_CODENAME:-resolute}"
     echo "--- WineHQ repo for $codename, pinning wine-devel $WINE_VERSION"
     $sudo mkdir -p /etc/apt/keyrings
-    curl -kLs "https://dl.winehq.org/winehq.key" \
+    curl -kLs "https://dl.winehq.org/wine-builds/winehq.key" \
         | $sudo gpg --dearmor -o /etc/apt/keyrings/winehq-archive-keyring.gpg
     echo "deb [signed-by=/etc/apt/keyrings/winehq-archive-keyring.gpg] https://dl.winehq.org/wine-builds/ubuntu/ $codename main" \
         | $sudo tee /etc/apt/sources.list.d/winehq.list >/dev/null
     $sudo apt-get update -qq
-    # winehq-devel meta pulls wine-devel (+amd64); i386 is not published for
-    # resolute - new-WoW64 handles 32-bit inside the single prefix.
+    # wine-devel is a single amd64 package on resolute (replaces the old
+    # -amd64/-i386 split); 32-bit Windows tools run via new-WoW64 in the
+    # single ~/.wine prefix.
     $sudo apt-get install -y --no-install-recommends \
-        "wine-devel=$WINE_VERSION" \
-        "wine-devel-amd64=$WINE_VERSION" \
-        winehq-devel 2>/dev/null || \
-    $sudo apt-get install -y --no-install-recommends \
-        "wine-devel=$WINE_VERSION" \
-        "wine-devel-amd64=$WINE_VERSION"
+        "wine-devel=$WINE_VERSION"
     # WineHQ binaries land in /opt/wine-devel/bin; symlink into /usr/local/bin.
     for f in /opt/wine-devel/bin/*; do
         $sudo ln -sf "$f" "/usr/local/bin/$(basename "$f")"
