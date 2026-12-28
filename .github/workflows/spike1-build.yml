@@ -1,8 +1,9 @@
-# Builds Spike 1 on GitHub Actions (MSVC + Windows SDK included on
-# windows-latest), signs with the committed dev cert, and attaches the MSIX
-# to a draft GitHub Release so it can be downloaded from any device -
-# the maintainer has no Windows box, only the Xbox Series S.
-name: spike1-build
+# Spike 1 cross-build: Linux only, no Windows machine anywhere in the loop.
+# uwp-crossbuild (clang-cl + Windows SDK under Wine) compiles the native app,
+# openappx packs and signs the MSIX. Result is attached to a draft GitHub
+# Release so it can be downloaded from a phone browser (the maintainer has no
+# Windows PC - deployment to the Xbox Series S happens via Device Portal).
+name: spike1-crossbuild
 
 on:
   push:
@@ -14,23 +15,34 @@ on:
 permissions:
   contents: write
 
+env:
+  CACHE_DIR: ~/.cache/uwp-crossbuild
+
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build + package (vcvarsall -> package.ps1)
-        shell: pwsh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Cache toolchain (SDK, xwin, wine prefix)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/uwp-crossbuild
+          key: uwp-toolchain-${{ hashFiles('spike1/scripts/setup-toolchain.sh') }}
+          restore-keys: uwp-toolchain-
+
+      - name: Setup cross-build toolchain
+        run: bash spike1/scripts/setup-toolchain.sh
+
+      - name: Build + pack + sign MSIX
         run: |
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          if (-not (Test-Path $vswhere)) { throw "vswhere not found" }
-          $vsPath = & $vswhere -latest -products * -property installationPath
-          $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvarsall.bat"
-          Write-Host "vcvars: $vcvars"
-          if (-not (Test-Path $vcvars)) { throw "vcvarsall.bat not found" }
-          cmd /c "`"$vcvars`" x64 && powershell -ExecutionPolicy Bypass -File spike1\scripts\package.ps1"
-          if ($LASTEXITCODE -ne 0) { throw "package.ps1 failed (exit $LASTEXITCODE)" }
+          bash spike1/scripts/build-linux.sh "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/spike1/build/layout"
+          ls -la spike1/build/
 
       - name: Upload MSIX as build artifact
         uses: actions/upload-artifact@v4
@@ -42,15 +54,15 @@ jobs:
           if-no-files-found: error
 
       # Draft release = plain-file download links (no zip wrapping), so the
-      # MSIX can be saved directly from a phone browser or Xbox Edge.
+      # MSIX can be saved directly from a phone browser for Device Portal.
       - name: Attach to draft release
         if: github.event_name != 'pull_request'
-        shell: pwsh
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create spike1 --draft --target $env:GITHUB_SHA `
-            --title "Spike 1 build (UWP shell + Java 25 JIT)" `
-            --notes "Auto-built from $env:GITHUB_SHA. Deploy steps: spike1/README.md. Console prep: install SCUWPP-dev.cer via Device Portal once." 2>$null
-          gh release upload spike1 --clobber `
+          gh release create spike1 --draft --target "$GITHUB_SHA" \
+            --title "Spike 1 build (UWP shell + Java 25 JIT)" \
+            --notes "Cross-built on Linux (uwp-crossbuild + openappx) from $GITHUB_SHA. Deploy steps: spike1/README.md. Console prep: install SCUWPP-dev.cer via Device Portal once." 2>/dev/null || true
+          gh release upload spike1 --clobber \
             spike1/build/SCUWPP-Spike1.msix certs/SCUWPP-dev.cer

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  EntryPoint="scuwpp.App" resolves at activation against scuwpp.winmd, which
+  gen-projection.sh produces from app.idl and build-linux.sh copies into the
+  layout. Without that file the package installs and then refuses to launch.
+
+  Identity/@Publisher equals the subject of the signing certificate
+  (certs/SCUWPP-dev.pfx, CN=SCUWPP Dev).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity
+    Name="BrookLP-hub.SCUWPPSpike1"
+    Publisher="CN=SCUWPP Dev"
+    Version="0.1.0.0"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>SCUWPP Spike 1</DisplayName>
+    <PublisherDisplayName>SCUWPP Dev</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.19041.0"
+                        MaxVersionTested="10.0.22621.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="SCUWPP.exe" EntryPoint="scuwpp.App">
+      <uap:VisualElements
+        DisplayName="SCUWPP Spike 1"
+        Description="UWP shell + embedded Java 25 JIT smoke test"
+        BackgroundColor="#202020"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#202020" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- Game Mode on Xbox Dev Mode: exclusive cores + higher memory ceiling -->
+    <rescap:Capability Name="expandedResources" />
+    <!-- Required for HotSpot C2 JIT: VirtualAllocFromApp / VirtualProtectFromApp W^X -->
+    <Capability Name="codeGeneration" />
+    <!-- LAN log sidecar listener on TCP 9001 -->
+    <Capability Name="privateNetworkClientServer" />
+  </Capabilities>
+
+</Package>

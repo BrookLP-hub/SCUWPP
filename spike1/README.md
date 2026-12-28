@@ -1,15 +1,20 @@
 # Spike 1 — UWP shell + log sidecar + embedded Corretto 25 JIT
 
-**Status: code written and inspected; build attempted only on GitHub Actions
-CI (MSVC/windows-latest); NOT run on console.** Everything below must be
-verified on a physical Xbox Series S/X in Developer Mode. Nothing here has
-passed any pass criterion yet.
+**Status: code written and inspected; compiles only via the Linux cross-build
+(uwp-crossbuild + openappx) on GitHub Actions; NOT run on console.** Everything
+below must be verified on a physical Xbox Series S/X in Developer Mode.
+Nothing here has passed any pass criterion yet.
+
+Cross-build pipeline: [uwp-crossbuild](https://github.com/gianlucamazza/uwp-crossbuild)
+(clang-cl + Windows SDK under Wine — **console-verified toolchain**, its
+hello-uwp example has run on a Series S) compiles the native app;
+[openappx](https://github.com/gianlucamazza/openappx) packs and signs the MSIX.
+No Windows machine exists anywhere in the loop.
 
 ## What this spike proves (or disproves), in isolation
 
-1. A MSVC `/APPCONTAINER` UWP app with `expandedResources` + `codeGeneration`
-   launches on Dev Mode, activates fast (no ~250 ms watchdog kill), and its
-   logs are observable.
+1. A UWP app with `expandedResources` + `codeGeneration` launches on Dev Mode,
+   activates fast (no ~250 ms watchdog kill), and its logs are observable.
 2. **W^X / JIT legality**: `VirtualAllocFromApp` (RW) → write x64 code →
    `VirtualProtectFromApp` (EXEC) → call it. This is the exact pattern HotSpot
    itself needs; if this probe fails on hardware, the whole plan stops here.
@@ -19,63 +24,80 @@ passed any pass criterion yet.
    hot method — verified via `-Xlog:jit+compilation` into `LocalState\jit.log`,
    not just by "it didn't crash".
 5. Java can write to `LocalState` from inside the AppContainer
-   (`spike1-result.txt`), including the reported available memory/processors,
-   which gives us the Game Mode memory measurement the reference set flags as
-   an open question.
+   (`spike1-result.txt`), including the reported available memory/processors —
+   the Game Mode memory measurement the reference set flags as an open question.
 
 ## Layout
 
 ```
 spike1/
-  Package.appxmanifest      expandedResources + codeGeneration + privateNetworkClientServer
-  src/App.cpp                IFrameworkView shell; activation first, work after
-  src/Logger.{h,cpp}         log sidecar: LocalState\scuwpp.log + ODS + TCP 9001
-  src/JvmHost.{h,cpp}        W^X probe + JNI_CreateJavaVM bootstrap
-  java/spike/JitTest.java    C2 workload (java.base only)
-  scripts/build.cmd          cl /ZW /APPCONTAINER, link windowsapp.lib
-  scripts/package.ps1        Corretto fetch -> jlink (java.base) -> makeappx -> sign
-  scripts/deploy-xbox.ps1    Device Portal REST sideload
+  app.idl                 the one runtimeclass (scuwpp.App); -> scuwpp.winmd
+  AppxManifest.xml        expandedResources + codeGeneration + privateNetworkClientServer
+  pch.h, App.h/.cpp       XAML-less C++/WinRT app; wWinMain -> Application::Start;
+                          work runs on a background thread AFTER activation
+  module.cpp              cppwinrt factory aggregator (answers EntryPoint)
+  Logger.h/.cpp           log sidecar: LocalState\scuwpp.log + ODS + TCP 9001
+  JvmHost.h/.cpp          W^X probe + JNI_CreateJavaVM bootstrap
+  jni/                    jni.h + jni_md.h (from the Corretto 25 Windows JDK,
+                          GPLv2+CE; the DLLs stay Corretto's own)
+  java/spike/JitTest.java C2 workload (java.base only)
+  scripts/setup-toolchain.sh  wine + clang-cl + xwin + SDK tools + openappx
+  scripts/build-linux.sh      javac -> native build -> layout -> openappx pack+sign
 ```
 
-## Build — no Windows PC needed (GitHub Actions)
+The package layout inside the MSIX:
 
-The maintainer has no Windows box: CI does the building. Push to any branch
-touching `spike1/**` and `.github/workflows/spike1-build.yml` runs the whole
-pipeline on `windows-latest` (MSVC + Windows SDK included), signs with the
-committed dev cert (`certs/SCUWPP-dev.pfx`, password `dev`, subject
-`CN=SCUWPP Dev` — matches the manifest `Publisher`), and attaches the MSIX to
-a draft GitHub Release named **`spike1`**. Release assets are plain files, so
-they can be downloaded straight from a phone browser or the Xbox's Edge.
+```
+SCUWPP.exe                compiled by clang-cl (/appcontainer, subsystem 6.02)
+scuwpp.winmd              activation metadata for EntryPoint="scuwpp.App"
+AppxManifest.xml, Assets/
+app/spike/JitTest.class   compiled by any JDK 25; the .class is portable
+jre/                      Corretto 25 Windows runtime (bin/ lib/ conf/ of the
+                          JDK, minus jmods/include/src). Corretto bundles
+                          msvcp140/vcruntime140 in bin/, which is exactly what
+                          jvm.dll needs inside the AppContainer.
+```
 
-(If you do have a Windows box: `powershell -ExecutionPolicy Bypass -File
-scripts\package.ps1` from an x64 Native Tools prompt does the same thing.)
+## Build — no Windows PC needed
 
-## Deploy + test — phone (or Xbox Edge) only, no PC
+CI does it: push to any branch touching `spike1/**` runs
+`.github/workflows/spike1-build.yml` on `ubuntu-latest` — toolchain install
+(wine, clang-cl/lld, xwin SDK splat, SDK tools under Wine, openappx), then
+`build-linux.sh` (javac via Temurin 25, native cross-compile with an extra
+`--link-arg ws2_32.lib` for the log listener, Corretto fetch, pack + sign with
+the committed dev cert). The signed MSIX + `SCUWPP-dev.cer` land on:
+- **build artifacts** (zipped) and
+- **draft Release `spike1`** (plain files — download from a phone browser).
+
+Locally on any Linux box with 32-bit support:
+`scripts/setup-toolchain.sh && scripts/build-linux.sh <repo> <out>`.
+
+## Deploy + test — phone only, no PC
 
 One-time console prep:
-1. Dev Home → *User settings* → **Device Portal: enable** (note the shown IP
-   and HTTPS port, e.g. `10.0.0.42:11443`).
-2. Dev Home → Settings → **"Treat UWP apps as games by default" ON** (raises
-   the RAM governor ceiling).
-3. On the phone (same Wi-Fi), open the GitHub Release `spike1` and download
+1. Dev Home → *User settings* → **Device Portal: enable** (note IP + HTTPS port).
+2. Dev Home → Settings → **"Treat UWP apps as games by default" ON**
+   (raises the RAM governor ceiling).
+3. On the phone (same Wi-Fi): open the GitHub Release `spike1`, download
    `SCUWPP-dev.cer` and `SCUWPP-Spike1.msix`.
 
 Then, in the phone browser:
-1. Go to `https://<console-ip>:11443`, accept the TLS warning
-   (the console uses a self-signed cert — on iPhone Safari use
-   "visit website"; on Android Chrome, "proceed anyway").
-2. **Certificates → Add** → upload `SCUWPP-dev.cer`.
-3. **Apps → Upload** (or *Add/Install*) → pick `SCUWPP-Spike1.msix` → wait for
-   install to finish → launch **SCUWPP Spike 1**.
-4. Expect a blank screen ~10–60 s (JVM boot + workload), then the app exits
-   by itself.
+1. `https://<console-ip>:<port>` — accept the self-signed TLS warning.
+2. **Certificates → Add** → `SCUWPP-dev.cer` (once; the committed cert means
+   every CI build stays trusted).
+3. **Apps → Upload** → `SCUWPP-Spike1.msix` → launch **SCUWPP Spike 1**.
+4. Blank screen ~10–60 s (JVM boot + workload); the app stays open — close it
+   with the Nexus button when `scuwpp.log` says the spike is done.
 
-Getting the results back (same Device Portal in the phone browser):
-- **File Explorer → LocalAppData → the SCUWPPSpike1 package → LocalState** →
-  download `scuwpp.log`, `jit.log`, `spike1-result.txt`.
-- Live log streaming on TCP 9001 is available if you happen to have any
-  machine with `telnet`/`nc` on the LAN; the Device Portal file browser is
-  the phone-only path.
+If you have any machine on the LAN with `openappx`/`curl`, the loop is
+scriptable end-to-end from Linux:
+`openappx deploy --device https://<ip>:<port> --user <name> --package SCUWPP-Spike1.msix`
+(and `--install-cert certs/SCUWPP-dev.cer` for the one-time step).
+
+Getting the results back:
+- **Device Portal → File Explorer → LocalAppData → ...SCUWPPSpike1... →
+  LocalState** → download `scuwpp.log`, `jit.log`, `spike1-result.txt`.
+- Live log streaming: `telnet <ip> 9001` / `nc <ip> 9001` from any LAN machine.
 
 ## Pass criteria checklist
 
@@ -91,20 +113,19 @@ Getting the results back (same Device Portal in the phone browser):
 ## What to send back after a console run
 
 `scuwpp.log`, `jit.log`, `spike1-result.txt` (all three from `LocalState`), plus
-whether the app exited on its own or hung. If nothing appears in LocalState,
-run once with the debugger attached **and report that it was debugger-attached**
-— behavior differs (see `scummvm-uwp/docs/DISCOVERIES.md` on the activation
-watchdog).
+whether the app stayed up. If nothing appears in LocalState, run once with the
+debugger attached **and report that it was debugger-attached** — behavior
+differs (activation-watchdog, see scummvm-uwp DISCOVERIES).
 
 ## Known risks / notes
 
 - `VirtualProtectFromApp(EXEC)` behavior on Series hardware is **explicitly
-  untested in the whole reference set** — this spike's purpose.
-- If the console kills the process during activation, suspect the watchdog
-  first: `CoreApplication::Run` → `Run()` does the work only *after* activation.
-- Corretto's `jvm.dll` depends on `msvcp140/vcruntime140` — packaged next to
-  the exe; AppContainer cannot rely on machine-wide installs.
-- The TCP-9001 listener needs no loopback exemption (inbound LAN is fine);
-  an outbound-localhost case would need `CheckNetIsolation` (not used here).
-- `codeGeneration` may be silently stronger/weaker on console than desktop —
-  the W^X probe is deliberately the first thing the app logs after memory.
+  untested in the reference set** — this spike exists to answer that.
+- The cross-toolchain is console-proven for its hello-uwp example (Xbox Series
+  S, observed running), but this app (winsock listener, LoadPackagedLibrary of
+  a JVM, W^X flips) is a new load for it. First CI-passing MSIX is still
+  **(2) built on Linux CI, not console-verified**.
+- Corretto's `jvm.dll` needs `msvcp140`/`vcruntime140` — bundled by Corretto in
+  `bin/`, shipped inside the package.
+- TCP-9001 is an inbound listener; no `CheckNetIsolation` loopback exemption
+  needed (that is only for outbound-to-localhost).

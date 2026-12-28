@@ -1,14 +1,14 @@
 #pragma once
 // In-process JVM bootstrap: load packaged Corretto 25 jvm.dll via
-// LoadPackagedLibrary and create the VM via JNI. No code in here may call
-// plain LoadLibrary/VirtualAlloc - those fail in the AppContainer.
+// LoadPackagedLibrary and create the VM via JNI. No plain LoadLibrary or
+// VirtualAlloc anywhere - both fail in the AppContainer.
 
 #include <string>
 
 namespace Spike1 {
 
 // Proves the codeGeneration capability end to end:
-//   VirtualAllocFromApp(RW) -> write x64 `ret` -> VirtualProtectFromApp(EXEC)
+//   VirtualAllocFromApp(RW) -> write x64 code -> VirtualProtectFromApp(EXEC)
 //   -> call it -> flip back -> free.
 // This is the exact W^X pattern the HotSpot JIT itself needs on UWP.
 bool probeCodeGeneration();
