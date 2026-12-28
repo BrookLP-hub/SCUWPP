@@ -22,7 +22,9 @@ if (-not (Test-Path "$JdkDir\bin\jlink.exe")) {
   if (-not (Test-Path $zip)) {
     Invoke-WebRequest -Uri $CorrettoUrl -OutFile $zip
   }
-  Expand-Archive -Path $zip -DestinationPath $CorrettoDir -Force
+  # tar, not Expand-Archive: PS 5.1's Expand-Archive hits a .NET overload bug
+  # on this zip (seen on CI).
+  & tar.exe -xf $zip -C $CorrettoDir
   $extracted = Get-ChildItem $CorrettoDir -Directory | Where-Object Name -like "*jdk*" | Select-Object -First 1
   Move-Item $extracted.FullName $JdkDir
 }
