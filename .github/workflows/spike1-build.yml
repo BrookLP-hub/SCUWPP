@@ -1,9 +1,8 @@
-# Spike 1 cross-build: Linux only, no Windows machine anywhere in the loop.
-# uwp-crossbuild (clang-cl + Windows SDK under Wine) compiles the native app,
-# openappx packs and signs the MSIX. Result is attached to a draft GitHub
-# Release so it can be downloaded from a phone browser (the maintainer has no
-# Windows PC - deployment to the Xbox Series S happens via Device Portal).
-name: spike1-crossbuild
+# Spike 1 native Windows build: MSVC + Windows SDK on a GitHub Actions
+# windows-latest runner. No Wine, no Linux cross-build, no Windows PC needed.
+# The signed MSIX + cert land on a draft GitHub Release for phone download ->
+# Device Portal sideload on the Xbox Series S.
+name: spike1-build
 
 on:
   push:
@@ -19,12 +18,9 @@ concurrency:
 permissions:
   contents: write
 
-env:
-  CACHE_DIR: ~/.cache/uwp-crossbuild
-
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -33,38 +29,35 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - name: Cache toolchain (SDK, xwin, wine prefix)
-        uses: actions/cache@v4
+      # MSVC environment (cl.exe, link.exe, CRT/libs on PATH).
+      - uses: ilammy/msvc-dev-cmd@v1
         with:
-          path: ~/.cache/uwp-crossbuild
-          key: uwp-toolchain-${{ hashFiles('spike1/scripts/setup-toolchain.sh') }}
-          restore-keys: uwp-toolchain-
+          arch: x64
 
-      - name: Setup cross-build toolchain
-        run: bash spike1/scripts/setup-toolchain.sh
-
-      # Preferred: the signing .pfx lives in the SCUWPP_PFX Actions secret
-      # (base64), never in the repo. TODO: the fallback to the committed
-      # certs/SCUWPP-dev.pfx should be removed once the secret is set - it is
-      # a throwaway self-signed dev cert (password "dev") but still should not
-      # be in git. The .cer (public half) is committed intentionally - it is
-      # meant to be installed on the console once via Device Portal.
+      # Optional: decode the signing .pfx from the SCUWPP_PFX Actions secret.
+      # Falls back to the committed certs/SCUWPP-dev.pfx (throwaway self-signed
+      # dev cert, password "dev"). TODO: remove the fallback once the secret
+      # is set - the .pfx should not live in git.
       - name: Decode signing cert from secret (optional)
+        shell: pwsh
         env:
           SCUWPP_PFX_B64: ${{ secrets.SCUWPP_PFX }}
         run: |
-          if [ -n "$SCUWPP_PFX_B64" ]; then
-            echo "$SCUWPP_PFX_B64" | base64 -d > "$RUNNER_TEMP/SCUWPP-dev.pfx"
-            echo "SCUWPP_PFX_PATH=$RUNNER_TEMP/SCUWPP-dev.pfx" >> "$GITHUB_ENV"
-            echo "Using SCUWPP_PFX secret for signing."
-          else
-            echo "::warning::SCUWPP_PFX secret not set; falling back to committed certs/SCUWPP-dev.pfx"
-          fi
+          if ($env:SCUWPP_PFX_B64) {
+            $bytes = [Convert]::FromBase64String($env:SCUWPP_PFX_B64)
+            $pfx = Join-Path $env:RUNNER_TEMP 'SCUWPP-dev.pfx'
+            [IO.File]::WriteAllBytes($pfx, $bytes)
+            "SCUWPP_PFX_PATH=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Append
+            Write-Host "Using SCUWPP_PFX secret for signing."
+          } else {
+            Write-Host "::warning::SCUWPP_PFX secret not set; falling back to committed certs/SCUWPP-dev.pfx"
+          }
 
       - name: Build + pack + sign MSIX
+        shell: pwsh
         run: |
-          bash spike1/scripts/build-linux.sh "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/spike1/build/layout"
-          ls -la spike1/build/
+          & spike1\scripts\build-windows.ps1 -RepoRoot $env:GITHUB_WORKSPACE -OutDir "$env:GITHUB_WORKSPACE\spike1\build\layout"
+          Get-ChildItem spike1\build
 
       - name: Upload MSIX as build artifact
         uses: actions/upload-artifact@v4
@@ -85,6 +78,6 @@ jobs:
         run: |
           gh release create spike1 --draft --target "$GITHUB_SHA" \
             --title "Spike 1 build (UWP shell + Java 25 JIT)" \
-            --notes "Cross-built on Linux (uwp-crossbuild + openappx) from $GITHUB_SHA. Deploy steps: spike1/README.md. Console prep: install SCUWPP-dev.cer via Device Portal once." 2>/dev/null || true
+            --notes "Built on windows-latest (MSVC + Windows SDK) from $GITHUB_SHA. Deploy steps: spike1/README.md. Console prep: install SCUWPP-dev.cer via Device Portal once." 2>/dev/null || true
           gh release upload spike1 --clobber \
             spike1/build/SCUWPP-Spike1.msix certs/SCUWPP-dev.cer

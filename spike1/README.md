@@ -1,15 +1,15 @@
 # Spike 1 — UWP shell + log sidecar + embedded Corretto 25 JIT
 
-**Status: code written and inspected; compiles only via the Linux cross-build
-(uwp-crossbuild + openappx) on GitHub Actions; NOT run on console.** Everything
-below must be verified on a physical Xbox Series S/X in Developer Mode.
-Nothing here has passed any pass criterion yet.
+**Status: code written and inspected; CI builds on `windows-latest` (native
+MSVC + Windows SDK); NOT run on console.** Everything below must be verified
+on a physical Xbox Series S/X in Developer Mode. Nothing here has passed any
+pass criterion yet.
 
-Cross-build pipeline: [uwp-crossbuild](https://github.com/gianlucamazza/uwp-crossbuild)
-(clang-cl + Windows SDK under Wine — **console-verified toolchain**, its
-hello-uwp example has run on a Series S) compiles the native app;
-[openappx](https://github.com/gianlucamazza/openappx) packs and signs the MSIX.
-No Windows machine exists anywhere in the loop.
+Build pipeline: GitHub Actions `windows-latest` runner with MSVC (`cl.exe` /
+`link.exe`) and the Windows SDK preinstalled. `midlrt` compiles the `.idl`,
+`cppwinrt` generates the projection, `cl.exe /APPCONTAINER` builds the app,
+`makeappx` packs and `signtool` signs. No Wine, no Linux cross-build, no
+Windows PC needed.
 
 ## What this spike proves (or disproves), in isolation
 
@@ -41,8 +41,8 @@ spike1/
   jni/                    jni.h + jni_md.h (from the Corretto 25 Windows JDK,
                           GPLv2+CE; the DLLs stay Corretto's own)
   java/spike/JitTest.java C2 workload (java.base only)
-  scripts/setup-toolchain.sh  wine + clang-cl + xwin + SDK tools + openappx
-  scripts/build-linux.sh      javac -> native build -> layout -> openappx pack+sign
+  scripts/build-windows.ps1  javac -> Corretto fetch -> midlrt -> cppwinrt ->
+                             cl.exe /APPCONTAINER -> makeappx -> signtool
 ```
 
 The package layout inside the MSIX:
@@ -61,16 +61,13 @@ jre/                      Corretto 25 Windows runtime (bin/ lib/ conf/ of the
 ## Build — no Windows PC needed
 
 CI does it: push to any branch touching `spike1/**` runs
-`.github/workflows/spike1-build.yml` on `ubuntu-latest` — toolchain install
-(wine, clang-cl/lld, xwin SDK splat, SDK tools under Wine, openappx), then
-`build-linux.sh` (javac via Temurin 25, native cross-compile with an extra
-`--link-arg ws2_32.lib` for the log listener, Corretto fetch, pack + sign with
-the committed dev cert). The signed MSIX + `SCUWPP-dev.cer` land on:
+`.github/workflows/spike1-build.yml` on `windows-latest` — MSVC environment
+(`ilammy/msvc-dev-cmd`), then `build-windows.ps1` (javac via Temurin 25,
+Corretto fetch, `midlrt` + `cppwinrt` + `cl.exe /APPCONTAINER /MT`, `makeappx`
+pack, `signtool` sign with the dev cert). The signed MSIX + `SCUWPP-dev.cer`
+land on:
 - **build artifacts** (zipped) and
 - **draft Release `spike1`** (plain files — download from a phone browser).
-
-Locally on any Linux box with 32-bit support:
-`scripts/setup-toolchain.sh && scripts/build-linux.sh <repo> <out>`.
 
 ## Deploy + test — phone only, no PC
 
@@ -121,10 +118,10 @@ differs (activation-watchdog, see scummvm-uwp DISCOVERIES).
 
 - `VirtualProtectFromApp(EXEC)` behavior on Series hardware is **explicitly
   untested in the reference set** — this spike exists to answer that.
-- The cross-toolchain is console-proven for its hello-uwp example (Xbox Series
-  S, observed running), but this app (winsock listener, LoadPackagedLibrary of
-  a JVM, W^X flips) is a new load for it. First CI-passing MSIX is still
-  **(2) built on Linux CI, not console-verified**.
+- Built with native MSVC on `windows-latest` (not the uwp-crossbuild Linux
+  toolchain). `/MT` static CRT avoids the `Microsoft.VCLibs` framework
+  dependency on the console. First CI-passing MSIX is still
+  **(2) built on Windows CI, not console-verified**.
 - Corretto's `jvm.dll` needs `msvcp140`/`vcruntime140` — bundled by Corretto in
   `bin/`, shipped inside the package.
 - TCP-9001 is an inbound listener; no `CheckNetIsolation` loopback exemption

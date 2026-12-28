@@ -1,0 +1,245 @@
+# spike1/scripts/build-windows.ps1 - native MSVC build of the Spike 1 MSIX.
+#
+#   build-windows.ps1 -RepoRoot <path> -OutDir <path>
+#
+# Runs on a GitHub Actions windows-latest runner (MSVC + Windows SDK
+# preinstalled). Steps:
+#   1. javac (JDK 25 from setup-java) -> JitTest.class
+#   2. Fetch Corretto 25 Windows x64 JDK zip -> jre/ (bin, lib, conf)
+#   3. Fetch Microsoft.Windows.CppWinRT NuGet -> cppwinrt.exe
+#   4. midlrt: app.idl -> SCUWPP.winmd
+#   5. cppwinrt: SCUWPP.winmd -> App.g.h, module.g.cpp, winrt/ projection
+#   6. cl.exe /APPCONTAINER: App.cpp Logger.cpp JvmHost.cpp module.cpp -> SCUWPP.exe
+#   7. Layout: manifest, winmd, assets, app/, jre/
+#   8. makeappx pack + signtool sign -> SCUWPP-Spike1.msix
+#
+# Signing cert: SCUWPP_PFX_PATH env var if set (CI decodes the SCUWPP_PFX
+# secret), else the committed certs/SCUWPP-dev.pfx fallback.
+param(
+    [Parameter(Mandatory=$true)][string]$RepoRoot,
+    [Parameter(Mandatory=$true)][string]$OutDir
+)
+
+$ErrorActionPreference = 'Stop'
+$PSDefaultParameterValues['*:ErrorAction'] = 'Stop'
+
+$Spike = Join-Path $RepoRoot 'spike1'
+$Work  = "$OutDir.work"
+$Gen   = Join-Path $Work 'gen'
+$Layout = $OutDir
+$Name  = 'SCUWPP'
+
+New-Item -ItemType Directory -Force -Path $Work, $Gen, $Layout | Out-Null
+
+# ---------------------------------------------------------------------------
+# Locate Windows SDK tools
+# ---------------------------------------------------------------------------
+$KitsRoot = ${env:WindowsSdkDir}
+if (-not $KitsRoot) { $KitsRoot = 'C:\Program Files (x86)\Windows Kits\10\' }
+$SdkVersion = '10.0.22621.0'
+# Fall back to whatever SDK version is actually installed.
+if (-not (Test-Path "$KitsRoot\bin\$SdkVersion")) {
+    $SdkVersion = Get-ChildItem "$KitsRoot\bin" -Directory |
+        Where-Object { $_.Name -match '^10\.0\.' } |
+        Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty Name
+}
+if (-not $SdkVersion) { throw "No Windows SDK found under $KitsRoot\bin" }
+Write-Host "Using Windows SDK $SdkVersion"
+
+$SdkBin   = "$KitsRoot\bin\$SdkVersion\x64"
+$SdkInclude = "$KitsRoot\Include\$SdkVersion"
+$SdkUnion   = "$KitsRoot\UnionMetadata\$SdkVersion"
+$SdkRefs    = "$KitsRoot\References\$SdkVersion"
+
+$Midlrt   = "$SdkBin\midlrt.exe"
+$MakeAppx = "$SdkBin\makeappx.exe"
+$SignTool = "$SdkBin\signtool.exe"
+$MakePri  = "$SdkBin\makepri.exe"
+
+foreach ($tool in @($Midlrt, $MakeAppx, $SignTool)) {
+    if (-not (Test-Path $tool)) { throw "SDK tool not found: $tool" }
+}
+
+# ---------------------------------------------------------------------------
+# 1. Java workload
+# ---------------------------------------------------------------------------
+Write-Host "=== 1. Compiling JitTest.java ==="
+$AppClasses = Join-Path $Work 'app'
+New-Item -ItemType Directory -Force -Path $AppClasses | Out-Null
+& javac --release 25 -d $AppClasses "$Spike\java\spike\JitTest.java"
+if ($LASTEXITCODE -ne 0) { throw "javac failed" }
+
+# ---------------------------------------------------------------------------
+# 2. Corretto 25 Windows runtime
+# ---------------------------------------------------------------------------
+Write-Host "=== 2. Fetching Corretto 25 ==="
+$JdkZip = Join-Path $Work 'corretto-win.zip'
+$JdkUrl = 'https://corretto.aws/downloads/resources/25.0.0.36.2/amazon-corretto-25.0.0.36.2-windows-x64-jdk.zip'
+if (-not (Test-Path $JdkZip)) {
+    Invoke-WebRequest -Uri $JdkUrl -OutFile $JdkZip
+}
+$JdkExtract = Join-Path $Work 'jdk'
+if (-not (Test-Path $JdkExtract)) {
+    Expand-Archive -Path $JdkZip -DestinationPath $JdkExtract
+}
+$JdkDir = Get-ChildItem $JdkExtract -Directory | Select-Object -First 1 -ExpandProperty FullName
+if (-not $JdkDir) { throw "Corretto zip layout unexpected" }
+
+# ---------------------------------------------------------------------------
+# 3. C++/WinRT (cppwinrt.exe) - SDK first, then NuGet at the matching version
+# ---------------------------------------------------------------------------
+Write-Host "=== 3. Locating cppwinrt.exe ==="
+$CppWinRTExe = "$SdkBin\cppwinrt.exe"
+if (-not (Test-Path $CppWinRTExe)) {
+    # Read the required version from the SDK's cppwinrt base.h so the
+    # projection static_assert matches (same approach as uwp-crossbuild
+    # fetch-sdk.sh). Fall back to a known-compatible pin.
+    $BaseH = "$SdkInclude\cppwinrt\winrt\base.h"
+    $CppWinRTVersion = '2.0.250303.1'
+    if (Test-Path $BaseH) {
+        $match = Select-String -Path $BaseH -Pattern '#define CPPWINRT_VERSION "([^"]+)"' | Select-Object -First 1
+        if ($match) { $CppWinRTVersion = $match.Matches[0].Groups[1].Value }
+    }
+    Write-Host "cppwinrt.exe not in SDK; fetching NuGet $CppWinRTVersion"
+    $CppWinRTDir = Join-Path $Work 'cppwinrt'
+    $CppWinRTExe = Join-Path $CppWinRTDir 'bin' 'cppwinrt.exe'
+    if (-not (Test-Path $CppWinRTExe)) {
+        $NuGetZip = Join-Path $Work 'cppwinrt.nupkg'
+        Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Windows.CppWinRT/$CppWinRTVersion" -OutFile $NuGetZip
+        Expand-Archive -Path $NuGetZip -DestinationPath $CppWinRTDir
+    }
+}
+if (-not (Test-Path $CppWinRTExe)) { throw "cppwinrt.exe not found" }
+Write-Host "Using cppwinrt: $CppWinRTExe"
+
+# ---------------------------------------------------------------------------
+# 4. midlrt: app.idl -> SCUWPP.winmd
+# ---------------------------------------------------------------------------
+Write-Host "=== 4. midlrt =="
+$Winmd = Join-Path $Gen "$Name.winmd"
+$Refs = @()
+foreach ($contract in @('Windows.Foundation.FoundationContract', 'Windows.Foundation.UniversalApiContract')) {
+    $refDir = "$SdkRefs\$contract"
+    if (Test-Path $refDir) {
+        Get-ChildItem $refDir -Recurse -Filter '*.winmd' | ForEach-Object { $Refs += "/reference"; $Refs += $_.FullName }
+    }
+}
+$MidlrtArgs = @(
+    '/winrt', '/nomidl', '/no_cpp',
+    "/metadata_dir", $SdkUnion,
+    "/I", "$SdkInclude\winrt",
+    "/I", "$SdkInclude\shared",
+    "/I", "$SdkInclude\um",
+    '/winmd', $Winmd
+) + $Refs + @("$Spike\app.idl")
+& $Midlrt @MidlrtArgs
+if ($LASTEXITCODE -ne 0) { throw "midlrt failed with exit $LASTEXITCODE" }
+if (-not (Test-Path $Winmd)) { throw "midlrt produced no $Winmd" }
+
+# ---------------------------------------------------------------------------
+# 5. cppwinrt: SCUWPP.winmd -> projection headers + module.g.cpp
+# ---------------------------------------------------------------------------
+Write-Host "=== 5. cppwinrt ==="
+$CppWinRTArgs = @(
+    '-input', $Winmd,
+    '-reference', $SdkUnion,
+    '-output', $Gen,
+    '-component', $Gen,
+    '-prefix'
+)
+& $CppWinRTExe @CppWinRTArgs
+if ($LASTEXITCODE -ne 0) { throw "cppwinrt failed with exit $LASTEXITCODE" }
+if (-not (Test-Path "$Gen\App.g.h")) { throw "cppwinrt produced no App.g.h" }
+
+# ---------------------------------------------------------------------------
+# 6. cl.exe: compile + link SCUWPP.exe
+# ---------------------------------------------------------------------------
+Write-Host "=== 6. cl.exe compile + link ==="
+$ObjDir = Join-Path $Work 'obj'
+New-Item -ItemType Directory -Force -Path $ObjDir | Out-Null
+
+$Sources = @(
+    "$Spike\App.cpp",
+    "$Spike\Logger.cpp",
+    "$Spike\JvmHost.cpp",
+    "$Spike\module.cpp"
+)
+
+$CommonArgs = @(
+    '/nologo', '/W3', '/EHsc', '/std:c++20',
+    '/MT',
+    '/DWINAPI_FAMILY=WINAPI_FAMILY_APP',
+    '/D__WRL_NO_DEFAULT_LIB__',
+    '/DUNICODE', '/D_UNICODE',
+    "/I$Gen",
+    "/I$Spike",
+    "/I$Spike\jni",
+    "/I$SdkInclude\um",
+    "/I$SdkInclude\shared",
+    "/I$SdkInclude\winrt",
+    "/I$SdkInclude\cppwinrt",
+    '/c'
+)
+
+$Objects = @()
+foreach ($src in $Sources) {
+    $obj = Join-Path $ObjDir ([IO.Path]::GetFileNameWithoutExtension($src) + '.obj')
+    Write-Host "  cl $src"
+    & cl.exe @CommonArgs "/Fo$obj" $src
+    if ($LASTEXITCODE -ne 0) { throw "cl.exe failed on $src" }
+    $Objects += $obj
+}
+
+$ExePath = Join-Path $Layout "$Name.exe"
+$UmLib = "$KitsRoot\Lib\$SdkVersion\um\x64"
+$UcrtLib = "$KitsRoot\Lib\$SdkVersion\ucrt\x64"
+$LinkArgs = @(
+    '/nologo',
+    "/OUT:$ExePath",
+    '/APPCONTAINER',
+    '/SUBSYSTEM:WINDOWS,6.02',
+    'WindowsApp.lib',
+    'ws2_32.lib',
+    "/LIBPATH:$UmLib",
+    "/LIBPATH:$UcrtLib"
+) + $Objects
+
+Write-Host "  link -> $ExePath"
+& link.exe @LinkArgs
+if ($LASTEXITCODE -ne 0) { throw "link.exe failed with exit $LASTEXITCODE" }
+if (-not (Test-Path $ExePath)) { throw "link produced no $ExePath" }
+
+# ---------------------------------------------------------------------------
+# 7. Assemble layout
+# ---------------------------------------------------------------------------
+Write-Host "=== 7. Assembling layout ==="
+Copy-Item "$Spike\AppxManifest.xml" $Layout
+Copy-Item $Winmd $Layout
+Copy-Item "$Spike\Assets" "$Layout\Assets" -Recurse
+Copy-Item $AppClasses "$Layout\app" -Recurse
+
+$JreDir = Join-Path $Layout 'jre'
+New-Item -ItemType Directory -Force -Path $JreDir | Out-Null
+foreach ($d in @('bin', 'lib', 'conf')) {
+    $src = Join-Path $JdkDir $d
+    if (Test-Path $src) { Copy-Item $src $JreDir -Recurse }
+}
+
+Get-ChildItem $Layout | Select-Object Name, Length
+
+# ---------------------------------------------------------------------------
+# 8. Pack + sign
+# ---------------------------------------------------------------------------
+Write-Host "=== 8. makeappx pack + signtool sign ==="
+$MsixPath = Join-Path (Split-Path $Layout -Parent) 'SCUWPP-Spike1.msix'
+& $MakeAppx pack /d $Layout /p $MsixPath
+if ($LASTEXITCODE -ne 0) { throw "makeappx failed with exit $LASTEXITCODE" }
+
+$PfxPath = $env:SCUWPP_PFX_PATH
+if (-not $PfxPath) { $PfxPath = Join-Path $RepoRoot 'certs\SCUWPP-dev.pfx' }
+if (-not (Test-Path $PfxPath)) { throw "No signing cert at $PfxPath (set SCUWPP_PFX_PATH)" }
+
+& $SignTool sign /fd SHA256 /a /f $PfxPath /p dev $MsixPath
+if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit $LASTEXITCODE" }
+
+Write-Host "=== Done: $MsixPath ==="
