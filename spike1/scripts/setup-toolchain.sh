@@ -10,11 +10,14 @@ sudo="sudo"
 [ "$(id -u)" = 0 ] && sudo=""
 
 # --- OS packages -------------------------------------------------------------
+# Deliberately NO wine32:i386 / multiarch: Wine 10's new-WoW64 mode runs the
+# 32-bit SDK tools (sdksetup, 32-bit makepri) inside the single ~/.wine
+# prefix. Installing wine32:i386 instead routes 32-bit processes to a separate
+# ~/.wine32 prefix and sdksetup /layout dies there with exit 120 - observed.
 if command -v apt-get >/dev/null; then
-    $sudo dpkg --add-architecture i386 || true
     $sudo apt-get update -qq
-    $sudo apt-get install -y -qq \
-        wine wine32:i386 clang lld llvm p7zip-full cabextract \
+    $sudo apt-get install -y --no-install-recommends \
+        wine wine64 winetricks clang lld llvm p7zip-full cabextract \
         curl python3 python3-pip unzip
 fi
 
