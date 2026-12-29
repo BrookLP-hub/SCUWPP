@@ -3,7 +3,9 @@
 #include "Logger.h"
 
 #include <jni/jni.h>
+#include <algorithm>
 #include <cstring>
+#include <vector>
 
 typedef jint(JNICALL* CreateJavaVM_t)(JavaVM**, void**, void*);
 
@@ -136,6 +138,42 @@ static void listDir(const std::wstring& dir, const char* tag) {
     ::FindClose(h);
 }
 
+static std::wstring buildExplicitClasspath(const std::wstring& packageRoot) {
+    const std::wstring libsDir = packageRoot + L"\\app\\libs";
+    WIN32_FIND_DATAW fd{};
+    HANDLE h = ::FindFirstFileExW((libsDir + L"\\*.jar").c_str(), FindExInfoBasic, &fd,
+                                  FindExSearchNameMatch, nullptr, 0);
+    if (h == INVALID_HANDLE_VALUE) {
+        LOGERR("[jvm] FindFirstFileExW(app/libs/*.jar)");
+        return {};
+    }
+
+    std::vector<std::wstring> jars;
+    do {
+        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) {
+            jars.emplace_back(fd.cFileName);
+        }
+    } while (::FindNextFileW(h, &fd));
+    ::FindClose(h);
+    std::sort(jars.begin(), jars.end());
+    if (jars.empty()) {
+        LOG("[jvm] app/libs contains no JAR files");
+        return {};
+    }
+
+    std::wstring classpath = packageRoot + L"\\app\\lod-engine.jar";
+    bool modLoaderFound = false;
+    for (const auto& jar : jars) {
+        classpath += L";" + libsDir + L"\\" + jar;
+        if (jar.rfind(L"mod-loader-", 0) == 0) modLoaderFound = true;
+    }
+    classpath += L";" + packageRoot + L"\\app";
+    LOG("[jvm] explicit classpath jars=%lu chars=%lu modLoader=%s",
+        (unsigned long)jars.size(), (unsigned long)classpath.size(),
+        modLoaderFound ? "FOUND" : "MISSING");
+    return classpath;
+}
+
 static HMODULE loadPackagedDependency(const std::wstring& packageRoot,
                                       const std::wstring& rel, const char* tag) {
     LOG("[dll] LoadPackagedLibrary(%s relative: %ls)", tag, rel.c_str());
@@ -198,7 +236,12 @@ bool runJava(const std::wstring& packageRoot, const std::wstring& localState, bo
     }
 
     const std::string optHome = "-Djava.home=" + utf16ToUtf8(packageRoot + L"\\jre");
-    const std::string optClasspath = "-Djava.class.path=" + utf16ToUtf8(packageRoot + L"\\app\\lod-engine.jar;" + packageRoot + L"\\app\\libs\\*;" + packageRoot + L"\\app");
+    const std::wstring explicitClasspath = buildExplicitClasspath(packageRoot);
+    if (explicitClasspath.empty()) {
+        LOG("[jvm] Cannot create explicit runtime classpath");
+        return false;
+    }
+    const std::string optClasspath = "-Djava.class.path=" + utf16ToUtf8(explicitClasspath);
     const std::string optJitLog = "-Xlog:jit+compilation=info:file=" + utf16ToUtf8(localState + L"\\jit.log");
     const std::string optUserDir = "-Duser.dir=" + utf16ToUtf8(localState);
     const std::string optLogDir = "-Dscuwpp.logDir=" + utf16ToUtf8(localState);

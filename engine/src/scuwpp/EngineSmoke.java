@@ -27,6 +27,7 @@ public final class EngineSmoke {
 
       DiscImageSmoke.run(localState);
       Files.writeString(result, "SCUWPP-ENGINE-START\n", StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+      writeClasspathDiagnostic(localState);
       GameEngine.start();
       Files.writeString(result, "SCUWPP-ENGINE-PASS\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     } catch(final Throwable t) {
@@ -40,5 +41,23 @@ public final class EngineSmoke {
       t.printStackTrace();
       throw new RuntimeException("SCUWPP engine smoke failed", t);
     }
+  }
+
+  private static void writeClasspathDiagnostic(final Path localState) throws java.io.IOException {
+    final StringBuilder text = new StringBuilder();
+    text.append("java.class.path=").append(System.getProperty("java.class.path")).append('\n');
+    for(final String className : new String[] {
+      "org.legendofdragoon.modloader.events.Event",
+      "org.apache.logging.log4j.LogManager",
+      "legend.core.GameEngine"
+    }) {
+      try {
+        Class.forName(className, false, ClassLoader.getSystemClassLoader());
+        text.append("class ").append(className).append("=PASS\n");
+      } catch(final Throwable t) {
+        text.append("class ").append(className).append("=FAIL ").append(t).append('\n');
+      }
+    }
+    Files.writeString(localState.resolve("engine-classpath.log"), text.toString(), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
   }
 }
