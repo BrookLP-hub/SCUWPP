@@ -46,7 +46,6 @@ public final class EngineSmoke {
   private static void writeClasspathDiagnostic(final Path localState) throws java.io.IOException {
     final StringBuilder text = new StringBuilder();
     text.append("java.class.path=").append(System.getProperty("java.class.path")).append('\n');
-    text.append("java.home=").append(System.getProperty("java.home")).append('\n');
     for(final String className : new String[] {
       "org.legendofdragoon.modloader.events.Event",
       "org.apache.logging.log4j.LogManager",
