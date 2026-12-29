@@ -9,6 +9,7 @@
 #include <SDL3/SDL_opengl.h>
 
 #include "GlProbe.h"
+#include "JvmHost.h"
 #include "Logger.h"
 
 #include <algorithm>
@@ -22,6 +23,8 @@
 #include <vector>
 
 namespace {
+
+std::wstring g_packageRoot;
 
 std::string safe(const char* value) {
     return value ? std::string(value) : std::string("(null)");
@@ -689,6 +692,10 @@ std::string presentClearStage(GlApi& gl, SDL_Window* window, Result& result, Mar
 
 }
 
+void setGlProbePackageRoot(const std::wstring& packageRoot) {
+    g_packageRoot = packageRoot;
+}
+
 int SDLCALL runGlProbe(int, char**) {
     Result result;
     result.directory = localStatePath();
@@ -1199,8 +1206,36 @@ int SDLCALL runGlProbe(int, char**) {
     result.set("FINAL_MARKER", marker);
     result.write(false);
 
-    LOG("[gl] native cleanup deferred until after Java; releasing GL context");
-    const bool contextReleased = SDL_GL_MakeCurrent(window, nullptr);
-    LOG("[gl] SDL_GL_MakeCurrent(null)=%s error=%s", contextReleased ? "PASS" : "FAIL", SDL_GetError());
-    return frames && contextReleased ? 0 : 6;
+    LOG("[gl] native cleanup before Java: start");
+    if (gamepad) SDL_CloseGamepad(gamepad);
+    if (integerTexture && gl.DeleteTextures) gl.DeleteTextures(1, &integerTexture);
+    if (uboBuffer) gl.DeleteBuffers(1, &uboBuffer);
+    if (basicVao) gl.DeleteVertexArrays(1, &basicVao);
+    if (basicVbo) gl.DeleteBuffers(1, &basicVbo);
+    if (minimalVao) gl.DeleteVertexArrays(1, &minimalVao);
+    destroyPrograms(gl, programs);
+    destroyOffscreenTarget(gl, offscreen);
+    LOG("[gl] native cleanup before Java: resources destroyed");
+    SDL_GL_DestroyContext(context);
+    LOG("[gl] native cleanup before Java: context destroyed");
+    SDL_DestroyWindow(window);
+    LOG("[gl] native cleanup before Java: window destroyed");
+    SDL_Quit();
+    LOG("[gl] native cleanup before Java: SDL_Quit returned");
+
+    activeResult = nullptr;
+    bool javaOk = false;
+    if (frames && !g_packageRoot.empty() && !result.directory.empty()) {
+        LOG("=== SCUWPP Spike 4 Java SDL host begin ===");
+        javaOk = Spike1::runJavaSdlSmoke(g_packageRoot, result.directory);
+        LOG("=== SCUWPP Spike 4 Java SDL host returned=%s ===", javaOk ? "PASS" : "FAIL");
+    } else {
+        LOG("=== SCUWPP Spike 4 Java SDL end: FAIL missing native result or package paths ===");
+    }
+    if (javaOk) {
+        LOG("=== SCUWPP Spike 4 GL end: native-complete=PASS java-sdl=PASS ===");
+    } else {
+        LOG("=== SCUWPP Spike 4 Java SDL end: FAIL ===");
+    }
+    return frames && javaOk ? 0 : 7;
 }

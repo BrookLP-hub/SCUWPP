@@ -9,7 +9,6 @@
 #include <string>
 
 #include "GlProbe.h"
-#include "JvmHost.h"
 #include "Logger.h"
 
 static LONG WINAPI logUnhandledException(EXCEPTION_POINTERS* exception) {
@@ -42,24 +41,9 @@ int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     } catch (...) {
         LOG("[app] package/LocalFolder query or stderr redirect failed");
     }
-    int exitCode = ::SDL_RunApp(0, nullptr, &runGlProbe, nullptr);
+    setGlProbePackageRoot(packageRoot);
+    const int exitCode = ::SDL_RunApp(0, nullptr, &runGlProbe, nullptr);
     LOG("=== SCUWPP Spike 4 GL SDL_RunApp returned rc=%d ===", exitCode);
-    if (exitCode == 0) {
-        if (packageRoot.empty() || localState.empty()) {
-            LOG("=== SCUWPP Spike 4 Java SDL end: FAIL missing package paths ===");
-            exitCode = 7;
-        } else {
-            LOG("=== SCUWPP Spike 4 Java SDL host begin ===");
-            const bool javaOk = Spike1::runJavaSdlSmoke(packageRoot, localState);
-            LOG("=== SCUWPP Spike 4 Java SDL host returned=%s ===", javaOk ? "PASS" : "FAIL");
-            if (javaOk) {
-                LOG("=== SCUWPP Spike 4 GL end: native-complete=PASS java-sdl=PASS ===");
-            } else {
-                LOG("=== SCUWPP Spike 4 Java SDL end: FAIL ===");
-                exitCode = 7;
-            }
-        }
-    }
     if (SUCCEEDED(hr)) ::RoUninitialize();
     return exitCode;
 }
