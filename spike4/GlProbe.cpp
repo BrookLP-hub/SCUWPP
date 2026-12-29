@@ -439,6 +439,7 @@ int SDLCALL runGlProbe(int, char**) {
     record(result, "LOGIC_OP", "NOT_TESTED");
     record(result, "SRGB", "NOT_TESTED");
     record(result, "INPUT", "NOT_TESTED");
+    record(result, "FRAME_STAGE", "NOT_TESTED");
     result.write(false);
 
     preloadMesaDlls(result);
@@ -642,6 +643,11 @@ int SDLCALL runGlProbe(int, char**) {
     Sint16 currentY = 0;
     const Uint64 started = SDL_GetTicks();
     const Uint64 duration = programs.basic ? 75000 : 5000;
+    const auto frameStage = [&result](const char* stage) {
+        record(result, "FRAME_STAGE", stage);
+        result.write(false);
+    };
+    frameStage("loop-start");
     while (running && SDL_GetTicks() - started < duration) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
@@ -672,23 +678,34 @@ int SDLCALL runGlProbe(int, char**) {
         }
 
         if (programs.basic && vao) {
+            const bool firstFrame = frames == 0;
             const float red = 0.08f + 0.35f * static_cast<float>(currentX + 32768) / 65535.0f;
             const float green = currentButtons ? 0.75f : 0.20f;
+            if (firstFrame) frameStage("clear-color-start");
             gl.ClearColor(red, green, 0.35f, 1.0f);
+            if (firstFrame) frameStage("clear-start");
             gl.Clear(GL_COLOR_BUFFER_BIT);
+            if (firstFrame) frameStage("draw-start");
             const std::string errors = drawAndCheck(gl, programs.basic, vao);
+            if (firstFrame) frameStage("draw-returned");
             if (!errors.empty()) {
                 record(result, "SHADER_BASIC", "FAIL frame " + errors);
                 gl.DeleteProgram(programs.basic);
                 programs.basic = 0;
             } else {
-                if (!SDL_GL_SwapWindow(window)) {
+                if (firstFrame) frameStage("swap-start");
+                const bool swapped = SDL_GL_SwapWindow(window);
+                if (firstFrame) frameStage("swap-returned");
+                if (!swapped) {
                     record(result, "SHADER_BASIC", "FAIL swap " + safe(SDL_GetError()));
                     gl.DeleteProgram(programs.basic);
                     programs.basic = 0;
                 } else {
                     ++frames;
-                    if (frames == 1) record(result, "SHADER_BASIC", "PASS");
+                    if (frames == 1) {
+                        record(result, "SHADER_BASIC", "PASS");
+                        frameStage("frame-1-complete");
+                    }
                 }
             }
         }

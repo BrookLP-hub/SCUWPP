@@ -1,6 +1,16 @@
 # Spike 4 — non-XAML SDL3-UWP + Mesa desktop GL probe
 
-**Status: implementation under Windows CI verification. Not console-verified.**
+**Status: physical-Xbox GL initialization and feature calls verified; first-frame completion and visible output remain unverified.**
+
+Release `spike4-b87a6b5` (package `0.1.4.0`) created a desktop OpenGL 4.6 Core
+context through Mesa 26.3.1 on D3D12, with a requested 3.3 Core SDL context and
+202 extensions. Basic/geometry/UBO shader calls, integer textures, LogicOp,
+sRGB, and gamepad discovery passed. The log then stopped immediately after the
+first input reading, before a confirmed frame or final marker. See
+[the console evidence](../docs/console/2026-12-29-spike4-b87a6b5/README.md).
+The current source adds persistent `FRAME_STAGE` diagnostics around the first
+clear, draw, and swap; that diagnostic build still requires its own CI and
+hardware result.
 
 This is a separate native MSIX. It does not contain the JVM, Severed Chains
 engine, game shaders, disc images, extracted assets, or mods. It tests the
@@ -33,8 +43,12 @@ In Device Portal, install the Microsoft VCLibs **framework package first**,
 then install the certificate if it is not already trusted, then install the
 MSIX. The framework is a separate package and is intentionally not nested
 inside the app MSIX. CI verifies its SHA-256 and Microsoft Authenticode signer.
-If the framework is already present, installation may report that a same or
-higher version exists.
+
+The normal test path is the Homedroid `sc-console` pending-job mechanism. If
+VCLibs returns `0x80073D02` because Dev Home or another shell already holds the
+framework, the job skips that framework redeploy and verifies final main-package
+registration instead. Do not kill Dev Home, Xbox.IdleScreen, the dashboard, or
+unrelated games to force a framework installation.
 
 Launch **SCUWPP GL Probe**. The render loop runs for about 75 seconds after
 successful initialization. Watch for a colored triangle and changing clear
@@ -49,6 +63,9 @@ From the app's `LocalState` (package name starts with
 - `scuwpp.log`
 - `scuwpp-gl-result.txt`
 - `scuwpp-gl-extensions.txt`
+
+New diagnostic builds also record `FRAME_STAGE` in `scuwpp-gl-result.txt` and
+write that file before and after the first clear, draw, and swap.
 
 Also send the package version, a screenshot, whether the controller changed
 the image, and whether the app stayed active. If activation fails before the
@@ -67,8 +84,10 @@ The final log marker begins with:
   contents.
 - **CI-verified:** this workflow compiles, packs, signs, and scans the MSIX on
   `windows-latest`.
-- **Console-verified:** only after the logs and visual observations above are
-  collected from physical Xbox Series S Dev Mode hardware.
+- **Console-verified:** `spike4-b87a6b5` proved context creation and the listed
+  initialization/feature calls on physical Xbox Series S Dev Mode hardware.
+  First-frame completion, visible output, deliberate controller-driven visual
+  changes, and a complete final marker remain unverified.
 
 No Tiramisu code or runtime is used. No `veroxsity/JavaUWP` code is copied.
 Third-party binaries are downloaded and SHA-256 checked by CI; applicable

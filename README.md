@@ -2,82 +2,46 @@
 
 Severed Chains (Legend of Dragoon) on Xbox Series X|S Developer Mode — UWP x64 port.
 
-Status: **Spike 1 is fully console-verified on a physical Xbox Series S in Dev
-Mode with package `0.1.28.0`.** App activation, the 5120 MB Game Mode memory
-cap, W^X, packaged CRT and `jvm.dll` loading, `JNI_CreateJavaVM`, the Java
-workload, tier-4/C2 compilation, and Java writes to `LocalState` all passed.
-See [spike1/README.md](spike1/README.md) for the milestone and verification
-state (inspected / built / console-verified).
+Status: **the embedded JVM and real headless engine bootstrap are console-verified on a physical Xbox Series S. Desktop GL initialization and the OpenAL WASAPI API path also pass on hardware; visible game rendering, audible output, commercial disc extraction, and gameplay are not yet verified.**
 
-Console-verified artifact: [spike1-22161db](https://github.com/BrookLP-hub/SCUWPP/releases/tag/spike1-22161db).
-Evidence: [scuwpp.log](spike1/docs/console/2026-12-29/scuwpp.log),
-[jit.log](spike1/docs/console/2026-12-29/jit.log), and
-[spike1-result.txt](spike1/docs/console/2026-12-29/spike1-result.txt).
+The current runtime pins **Corretto `25.0.5.1.2`** with a SHA-256 check. Its inspected `Security.java` contains the upstream [JDK-8352728 fix](https://github.com/openjdk/jdk/commit/7e1051bfcc01aad538376c86354e16e25d2eaf7a), so `SecPropLoader` no longer calls `toRealPath()` on the packaged `java.security` path.
 
-The Homedroid autoloop is **end-to-end console-verified** through package
-`0.1.38.0`. It selects new releases by date, acquires the FIFO Xbox lock,
-installs with Device Portal `Code: 0`, launches the app, and retrieves the
-result files without manual intervention.
-
-The [0.1.33.0 evidence](docs/console/2026-12-29-autoloop-4648530/README.md)
-showed the missing-`Event` class error. The
-[0.1.34.0 evidence](docs/console/2026-12-29-autoloop-00010c5/README.md)
-confirms that the explicit 58-JAR classpath fixed all three tested classes, then
-exposed an `AccessDeniedException` for `jre\conf\security\java.security`.
-
-Later physical-Xbox runs rejected three workarounds:
-
-- `af7933d` / `0.1.35.0`: changing `java.home` at runtime did not change the
-  JDK's cached startup value; the same `toRealPath()` failure remained.
-- `b010e80` / `0.1.36.0`: the recursive writable-JRE copy failed on its first
-  `CopyFile2` (`gle=0`) before Java started. The copy approach was removed.
-- [`0d1a18c` / `0.1.37.0`](docs/console/2026-12-29-autoloop-0d1a18c/README.md):
-  an extended-length `\\?\` JRE path was normalized and failed at the same
-  `WindowsLinkSupport.getRealPath()` call. This path approach was also removed.
-
-The current build pins **Corretto `25.0.5.1.2`** with a SHA-256 check. Its
-inspected `Security.java` contains the upstream
-[JDK-8352728 fix](https://github.com/openjdk/jdk/commit/7e1051bfcc01aad538376c86354e16e25d2eaf7a):
-`SecPropLoader` no longer calls `toRealPath()`.
-
-**Physical-Xbox result:** [`spike1-24154df` / package `0.1.38.0`](docs/console/2026-12-29-autoloop-24154df/README.md)
-passed the real headless engine bootstrap (`SCUWPP-ENGINE-PASS`) with the
-built-in mods and no-op renderer. The exact packaged app JARs also pass on
-Linux. This is not yet gameplay, desktop-GL rendering, audio, or commercial
-disc-extraction verification.
-
-Earlier automated-run evidence: [scuwpp.log](docs/console/2026-12-29-autoloop/scuwpp.log),
-[jit.log](docs/console/2026-12-29-autoloop/jit.log), and
-[spike1-result.txt](docs/console/2026-12-29-autoloop/spike1-result.txt).
-
-## Milestone status
+## Physical-Xbox evidence
 
 | Milestone | Current evidence | Hardware status |
 |---|---|---|
-| Spike 1: UWP shell, embedded JVM, W^X/C2 | Package `0.1.38.0` reports Corretto `25.0.5.1`, W^X PASS, Java PASS, and JIT PASS | **Console-verified** on physical Series S |
-| Spike 2: real engine headless bootstrap + disc reader | Xbox `0.1.38.0`: `SCUWPP-ENGINE-PASS`; six synthetic disc checks PASS, `userReaders=0`; exact-JAR Linux smoke also PASS | **Headless engine console-verified; commercial extraction/gameplay not verified** |
-| Spike 3: D3D11 presentation and `Windows.Gaming.Input` | Xbox `0.1.38.0`: D3D PASS, 1363 frames; stick and B-button changes observed, `INPUT=PASS`; possible B/Back ended logging before the native END marker; visual output not verified | **D3D/input changes console-verified; complete probe run and visuals pending** |
-| Spike 4: non-XAML SDL3-UWP + Mesa desktop GL | **Windows CI-verified:** release `spike4-b87a6b5`, package `0.1.4.0`; MSIX asset scan passed; see [spike4/README.md](spike4/README.md) | Not console-verified |
-| Spike 5: isolated OpenAL Soft WASAPI tone | **Windows CI-verified:** release `spike5-ab4e307`, package `0.1.6.0`; relink ZIP and imports inspected; see [spike5/README.md](spike5/README.md) | Not console-verified; no listening result |
+| Spike 1: UWP shell, embedded JVM, W^X/C2 | `spike1-a500042`, package `0.1.39.0`: Corretto `25.0.5.1`, packaged CRT/JVM load, JNI, Java and JIT PASS; 5120 MB Game Mode cap confirmed | **Console-verified** |
+| Spike 2: real engine headless bootstrap + disc reader | Packages `0.1.38.0` and `0.1.39.0`: `SCUWPP-ENGINE-PASS`; six synthetic disc checks PASS, `userReaders=0`; exact packaged JARs also pass on Linux | **Headless engine console-verified; commercial extraction/gameplay not verified** |
+| Spike 3: D3D11 presentation and `Windows.Gaming.Input` | `0.1.39.0`: D3D PASS, one gamepad, input changes, 4811 presented frames and complete native END marker | **API/input changes console-verified; visible output, deliberate visual response and rumble not verified** |
+| Spike 4: non-XAML SDL3-UWP + Mesa desktop GL | `spike4-b87a6b5`, package `0.1.4.0`: OpenGL 4.6 Core, Mesa 26.3.1 on D3D12, requested 3.3 Core context, 202 extensions; shader/UBO/integer-texture/LogicOp/sRGB calls PASS | **Initialization/feature calls console-verified; log stops before confirmed first frame; visuals not verified** |
+| Spike 5: isolated OpenAL Soft WASAPI tone | `spike5-ab4e307`, package `0.1.6.0`: device/context/tone API PASS, explicit WASAPI backend, worker-thread open, PLAYING→STOPPED | **API path console-verified; `AUDIBLE=NOT_VERIFIED` until a human hears the tone** |
 
-The renderer choice and its limits are recorded in
-[docs/renderer-direction.md](docs/renderer-direction.md). The next graphics
-probe tests actual desktop GL 3.3 Core creation and required features; it does
-not assume ANGLE can run upstream shaders.
+Evidence links:
 
-Runtime disc handling is documented in [engine/README.md](engine/README.md).
-The new reader accepts raw 2352-byte MODE1/MODE2 data, 2048-byte ISOs, and CUE
-sheets with companion BINs. User images belong in `LocalState\isos`; the smoke
-test logs their detected layout read-only and never packages images or
-extracted assets.
+- Second complete engine/native run: [`spike1-a500042`](docs/console/2026-12-29-autoloop-a500042/README.md).
+- First engine-pass run: [`spike1-24154df`](docs/console/2026-12-29-autoloop-24154df/README.md).
+- Mesa GL initialization and the unresolved first-frame stop: [`spike4-b87a6b5`](docs/console/2026-12-29-spike4-b87a6b5/README.md).
+- WASAPI/OpenAL API pass with listening still open: [`spike5-ab4e307`](docs/console/2026-12-29-spike5-ab4e307/README.md).
 
-The latest completed autoloop SHA is `24154df`; its physical-Xbox evidence is
-linked above. Manual Device Portal sideload instructions are in the spike
-READMEs. Spike 4 and Spike 5 still require separate hardware tests.
+The Homedroid `sc-console` deployment installs new releases through Device Portal, launches only the target app, captures screenshots, and retrieves logs without manual sideloading. Its FIFO Xbox lock separates probe runs. A VCLibs `0x80073D02` response is treated as an in-use framework and skipped only when final main-package registration succeeds; Dev Home and unrelated apps are never killed.
+
+## Current diagnostic step
+
+The Spike 4 log ends immediately after `INPUT=CONNECTED`, before a confirmed frame or final marker. Source inspection localizes the next operations to the first clear, draw, and `SDL_GL_SwapWindow`. The current Spike 4 source therefore records `FRAME_STAGE` and rewrites `scuwpp-gl-result.txt` around those first-frame calls. This is a diagnostic change only; it does not alter the working Corretto runtime, Mesa/SDL renderer selection, or installation logic.
+
+The renderer choice and its limits are recorded in [docs/renderer-direction.md](docs/renderer-direction.md). The working path is **Mesa desktop GL on D3D12**, not ANGLE/GLES. Compilation, `Present`, frame counts, `AL_PLAYING`, or `INPUT=CONNECTED` alone are never treated as proof of visible output, audible sound, or gameplay.
+
+## Disc images and runtime data
+
+Runtime disc handling is documented in [engine/README.md](engine/README.md). The reader accepts raw 2352-byte MODE1/MODE2 data, 2048-byte ISOs, standalone BINs, and CUE sheets with companion BINs. User images belong in `LocalState\isos`; the smoke test logs their detected layout read-only and never packages images or extracted assets. Real `.iso`, standalone `.bin`, and `.cue`+`.bin` tests remain pending.
+
+## Build and deployment
+
+Windows CI builds and signs the MSIX packages on `windows-latest`; see the spike READMEs for package-specific instructions. Spike 2–5 are directories/packages on the same feature branch, not separate branches. Manual Device Portal instructions remain available in the spike READMEs, while normal test deployment goes through `sc-console`.
 
 Hard rules for this repo:
-- No *Legend of Dragoon* ROMs, ISOs, BINs, or extracted assets ever get
-  committed or packaged. Disc images are supplied by the user at runtime.
-- No code copied from `veroxsity/JavaUWP` (custom license, reference only);
-  no `xanstomper/Tiramisu` (OpenGL excluded from its scope anyway).
-- Every "works" claim must state its verification level.
+
+- No *Legend of Dragoon* ROMs, ISOs, BINs, CUEs, or extracted assets ever get committed or packaged. Disc images are supplied by the user at runtime.
+- No code copied from `veroxsity/JavaUWP` (custom license, reference only); no Tiramisu code or runtime is used.
+- Every "works" claim states its verification level: inspected, Linux/Windows CI-tested, or physical-Xbox console-verified.
+- OpenAL Soft/SDL/Mesa license notices are retained. Public static OpenAL releases must include the corresponding relink package; the real engine integration should use dynamic OpenAL.

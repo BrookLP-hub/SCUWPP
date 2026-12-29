@@ -1,0 +1,32 @@
+2026-12-28T19:52:16,318 INFO  legend.core.font.FontManager - Loading font gfx\fonts\default.json
+2026-12-28T19:52:16,323 ERROR legend.core.font.FontManager - Failed to load font gfx\fonts\default.json
+2026-12-28T19:52:16,323 ERROR legend.core.font.FontManager -
+java.nio.file.NoSuchFileException: gfx\fonts\default.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:85)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:108)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.newByteChannel(WindowsFileSystemProvider.java:231)
+	at java.base/java.nio.file.Files.newByteChannel(Files.java:357)
+	at java.base/java.nio.file.Files.newByteChannel(Files.java:399)
+	at java.base/java.nio.file.Files.readAllBytes(Files.java:2973)
+	at java.base/java.nio.file.Files.readString(Files.java:3043)
+	at java.base/java.nio.file.Files.readString(Files.java:3006)
+	at legend.core.font.FontManager.get(FontManager.java:33)
+	at legend.core.GameEngine.<clinit>(GameEngine.java:111)
+	at scuwpp.EngineSmoke.main(EngineSmoke.java:31)
+2026-12-28T19:52:16,348 INFO  legend.core.GameEngine - SCUWPP headless engine bootstrap starting
+2026-12-28T19:52:16,349 INFO  org.legendofdragoon.modloader.ModManager - Scanning for mods...
+2026-12-28T19:52:16,796 INFO  org.legendofdragoon.modloader.ModManager - Found mod: turn_order
+2026-12-28T19:52:16,798 INFO  org.legendofdragoon.modloader.ModManager - Found mod: lod
+2026-12-28T19:52:16,803 INFO  org.legendofdragoon.modloader.ModManager - Found mod: lod_core
+2026-12-28T19:52:16,803 INFO  legend.core.GameEngine - Booting mods...
+2026-12-28T19:52:16,805 INFO  legend.core.GameEngine - Loading mods [lod, turn_order, lod_core]...
+2026-12-28T19:52:16,878 INFO  org.legendofdragoon.modloader.ModManager - Loaded mod: lod
+2026-12-28T19:52:16,887 INFO  org.legendofdragoon.modloader.ModManager - Loaded mod: turn_order
+2026-12-28T19:52:16,963 INFO  org.legendofdragoon.modloader.ModManager - Loaded mod: lod_core
+2026-12-28T19:52:16,963 INFO  org.legendofdragoon.modloader.events.EventManager - Scanning for event consumers...
+2026-12-28T19:52:17,401 INFO  legend.game.saves.ConfigStorage - Loading config GLOBAL from config.dcnf
+2026-12-28T19:52:17,423 INFO  legend.core.renderer.noop.NoopApi - No-op renderer version: 1.0
+2026-12-28T19:52:17,470 INFO  legend.core.renderer.RenderEngine - Resizing window to 960x720
+2026-12-28T19:52:19,483 INFO  legend.core.renderer.RenderEngine - Shutting down...
+2026-12-28T19:52:19,495 INFO  legend.core.GameEngine - SCUWPP headless engine bootstrap passed
