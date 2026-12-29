@@ -5,6 +5,7 @@
 #include <jni/jni.h>
 #include <algorithm>
 #include <cstring>
+#include <cwchar>
 #include <vector>
 
 typedef jint(JNICALL* CreateJavaVM_t)(JavaVM**, void**, void*);
@@ -138,6 +139,83 @@ static void listDir(const std::wstring& dir, const char* tag) {
     ::FindClose(h);
 }
 
+static bool copyJreDirectory(const std::wstring& source, const std::wstring& target,
+                             int& files, unsigned long long& bytes) {
+    if (!::CreateDirectoryFromAppW(target.c_str(), nullptr)) {
+        const DWORD error = ::GetLastError();
+        if (error != ERROR_ALREADY_EXISTS) {
+            LOGERR("[jre] CreateDirectoryFromAppW");
+            return false;
+        }
+    }
+
+    WIN32_FIND_DATAW fd{};
+    HANDLE h = ::FindFirstFileExW((source + L"\\*").c_str(), FindExInfoBasic, &fd,
+                                  FindExSearchNameMatch, nullptr, 0);
+    if (h == INVALID_HANDLE_VALUE) {
+        LOGERR("[jre] FindFirstFileExW(copy)");
+        return false;
+    }
+
+    bool ok = true;
+    do {
+        if (::wcscmp(fd.cFileName, L".") == 0 || ::wcscmp(fd.cFileName, L"..") == 0) continue;
+        const std::wstring sourcePath = source + L"\\" + fd.cFileName;
+        const std::wstring targetPath = target + L"\\" + fd.cFileName;
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            if (!copyJreDirectory(sourcePath, targetPath, files, bytes)) {
+                ok = false;
+                break;
+            }
+        } else {
+            ::DeleteFileFromAppW(targetPath.c_str());
+            if (!::CopyFile2(sourcePath.c_str(), targetPath.c_str(), nullptr)) {
+                LOGERR("[jre] CopyFile2");
+                ok = false;
+                break;
+            }
+            files++;
+            bytes += (static_cast<unsigned long long>(fd.nFileSizeHigh) << 32) | fd.nFileSizeLow;
+            if (files % 32 == 0) {
+                LOG("[jre] copied files=%d MB=%llu", files, bytes / 1048576);
+            }
+        }
+    } while (ok && ::FindNextFileW(h, &fd));
+    ::FindClose(h);
+    return ok;
+}
+
+static std::wstring prepareJreRuntime(const std::wstring& packageRoot, const std::wstring& localState) {
+    const size_t slash = packageRoot.find_last_of(L"\\/");
+    const std::wstring packageId = slash == std::wstring::npos ? packageRoot : packageRoot.substr(slash + 1);
+    const std::wstring localJre = localState + L"\\jre";
+    const std::wstring ready = localState + L"\\jre-" + packageId + L".ready";
+    if (fileExists(ready) && fileExists(localJre + L"\\lib\\modules") &&
+        fileExists(localJre + L"\\conf\\security\\java.security")) {
+        LOG("[jre] reusing writable runtime: %ls", localJre.c_str());
+        return localJre;
+    }
+
+    LOG("[jre] copying writable runtime from package to LocalState");
+    int files = 0;
+    unsigned long long bytes = 0;
+    if (!copyJreDirectory(packageRoot + L"\\jre", localJre, files, bytes)) {
+        LOG("[jre] runtime copy failed");
+        return {};
+    }
+
+    const HANDLE readyFile = ::CreateFile2(ready.c_str(), GENERIC_WRITE, FILE_SHARE_READ,
+                                           CREATE_ALWAYS, nullptr);
+    if (readyFile == INVALID_HANDLE_VALUE) {
+        LOGERR("[jre] CreateFile2(ready marker)");
+        return {};
+    }
+    ::CloseHandle(readyFile);
+    LOG("[jre] writable runtime ready files=%d MB=%llu path=%ls",
+        files, bytes / 1048576, localJre.c_str());
+    return localJre;
+}
+
 static std::wstring buildExplicitClasspath(const std::wstring& packageRoot) {
     const std::wstring libsDir = packageRoot + L"\\app\\libs";
     WIN32_FIND_DATAW fd{};
@@ -235,7 +313,12 @@ bool runJava(const std::wstring& packageRoot, const std::wstring& localState, bo
         return false;
     }
 
-    const std::string optHome = "-Djava.home=" + utf16ToUtf8(packageRoot + L"\\jre");
+    const std::wstring runtimeJre = prepareJreRuntime(packageRoot, localState);
+    if (runtimeJre.empty()) {
+        LOG("[jvm] Writable JRE runtime is unavailable");
+        return false;
+    }
+    const std::string optHome = "-Djava.home=" + utf16ToUtf8(runtimeJre);
     const std::wstring explicitClasspath = buildExplicitClasspath(packageRoot);
     if (explicitClasspath.empty()) {
         LOG("[jvm] Cannot create explicit runtime classpath");
