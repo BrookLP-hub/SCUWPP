@@ -45,11 +45,13 @@ frames, input changes, two captured screenshots, and a final marker. The user
 reported a triangle and controller-driven color changes for this minimal probe.
 The subsequent [`spike4-e1bdf4e` hardware run](console/2026-12-29-spike4-e1bdf4e/README.md)
 verified basic VBO/attribute draws, six-vertex adjacency geometry, UBO tinting,
-and R32UI integer texture sampling with exact expected pixels. It then stopped
-at `LOGIC-flush-start`; LogicOp remains `NOT_TESTED`, and the sRGB draw was not
-reached. Current source skips that known LogicOp submission and runs sRGB after
-the minimal loop. A presented frame or frame count alone is not proof of visible
-output or gameplay.
+and R32UI integer texture sampling before isolating a `LOGIC-flush-start` stop.
+[`spike4-0958e59`](console/2026-12-29-spike4-0958e59/README.md) then completed
+with all enabled features PASS, including exact sRGB pixel `188,137,225,255`,
+3993 minimal-loop frames, input PASS, and a final marker. LogicOp remains
+`NOT_TESTED` after its isolated hang. The enabled native path is ready for real
+renderer integration; a presented frame or frame count alone is still not proof
+of visible output or gameplay.
 
 ## Dependency and license boundaries
 
