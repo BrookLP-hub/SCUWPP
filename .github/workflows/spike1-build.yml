@@ -80,16 +80,27 @@ jobs:
             certs/SCUWPP-dev.cer
           if-no-files-found: error
 
-      # Draft release = plain-file download links (no zip wrapping), so the
-      # MSIX can be saved directly from a phone browser for Device Portal.
-      - name: Attach to draft release
+      # Versioned non-draft release = visible to unauthenticated GitHub API
+      # (the Homedroid sc-console autoloop watches these). Tag includes the
+      # commit short SHA so each build is uniquely versioned. Also updates
+      # the `spike1` draft for manual phone-browser downloads.
+      - name: Attach to releases
         if: github.event_name == 'push'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          SHORT_SHA=$(echo "$GITHUB_SHA" | cut -c1-7)
+          TAG="spike1-$SHORT_SHA"
+          # Versioned non-draft release for the autoloop (unauthenticated API visible)
+          gh release create "$TAG" --target "$GITHUB_SHA" \
+            --title "Spike 1 build $SHORT_SHA (UWP shell + Java 25 JIT)" \
+            --notes "Built on windows-latest (MSVC + Windows SDK) from $GITHUB_SHA. Deploy steps: spike1/README.md. Console prep: install SCUWPP-dev.cer via Device Portal once." 2>/dev/null || true
+          gh release upload "$TAG" --clobber \
+            spike1/build/SCUWPP-Spike1.msix certs/SCUWPP-dev.cer
+          # Also update the rolling `spike1` draft for manual phone downloads
           gh release create spike1 --draft --target "$GITHUB_SHA" \
             --title "Spike 1 build (UWP shell + Java 25 JIT)" \
-            --notes "Built on windows-latest (MSVC + Windows SDK) from $GITHUB_SHA. Deploy steps: spike1/README.md. Console prep: install SCUWPP-dev.cer via Device Portal once." 2>/dev/null || true
+            --notes "Cross-built from $GITHUB_SHA. Deploy steps: spike1/README.md." 2>/dev/null || true
           gh release upload spike1 --clobber \
             spike1/build/SCUWPP-Spike1.msix certs/SCUWPP-dev.cer
