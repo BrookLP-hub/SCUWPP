@@ -15,7 +15,7 @@ Evidence: [scuwpp.log](spike1/docs/console/2026-12-29/scuwpp.log),
 [spike1-result.txt](spike1/docs/console/2026-12-29/spike1-result.txt).
 
 The Homedroid autoloop is **end-to-end console-verified** through package
-`0.1.37.0`. It selects new releases by date, acquires the FIFO Xbox lock,
+`0.1.38.0`. It selects new releases by date, acquires the FIFO Xbox lock,
 installs with Device Portal `Code: 0`, launches the app, and retrieves the
 result files without manual intervention.
 
@@ -35,12 +35,16 @@ Later physical-Xbox runs rejected three workarounds:
   an extended-length `\\?\` JRE path was normalized and failed at the same
   `WindowsLinkSupport.getRealPath()` call. This path approach was also removed.
 
-The current build instead pins **Corretto `25.0.5.1.2`** with a SHA-256 check.
-Its inspected `Security.java` contains the upstream
+The current build pins **Corretto `25.0.5.1.2`** with a SHA-256 check. Its
+inspected `Security.java` contains the upstream
 [JDK-8352728 fix](https://github.com/openjdk/jdk/commit/7e1051bfcc01aad538376c86354e16e25d2eaf7a):
-`SecPropLoader` no longer calls `toRealPath()`. The exact engine JARs pass the
-headless engine and six synthetic disc checks with that runtime on Linux; the
-Xbox result is still pending.
+`SecPropLoader` no longer calls `toRealPath()`.
+
+**Physical-Xbox result:** [`spike1-24154df` / package `0.1.38.0`](docs/console/2026-12-29-autoloop-24154df/README.md)
+passed the real headless engine bootstrap (`SCUWPP-ENGINE-PASS`) with the
+built-in mods and no-op renderer. The exact packaged app JARs also pass on
+Linux. This is not yet gameplay, desktop-GL rendering, audio, or commercial
+disc-extraction verification.
 
 Earlier automated-run evidence: [scuwpp.log](docs/console/2026-12-29-autoloop/scuwpp.log),
 [jit.log](docs/console/2026-12-29-autoloop/jit.log), and
@@ -50,9 +54,9 @@ Earlier automated-run evidence: [scuwpp.log](docs/console/2026-12-29-autoloop/sc
 
 | Milestone | Current evidence | Hardware status |
 |---|---|---|
-| Spike 1: UWP shell, embedded JVM, W^X/C2 | Packages through `0.1.37.0` passed W^X/JIT whenever the JVM started | **Console-verified** on physical Series S |
-| Spike 2: real engine headless bootstrap + disc reader | Exact-JAR Linux smoke passes with Corretto `25.0.5.1.2`; Xbox classpath PASS, but the old runtime fails on `java.security`; updated-runtime Xbox result pending | **Partially console-verified; engine not yet passing on Xbox** |
-| Spike 3: D3D11 presentation and `Windows.Gaming.Input` | Xbox `0.1.37.0`: D3D PASS, 4779 frames; one gamepad `CONNECTED`; input changes and visual output not verified | **D3D console-verified; input/visuals pending** |
+| Spike 1: UWP shell, embedded JVM, W^X/C2 | Package `0.1.38.0` reports Corretto `25.0.5.1`, W^X PASS, Java PASS, and JIT PASS | **Console-verified** on physical Series S |
+| Spike 2: real engine headless bootstrap + disc reader | Xbox `0.1.38.0`: `SCUWPP-ENGINE-PASS`; six synthetic disc checks PASS, `userReaders=0`; exact-JAR Linux smoke also PASS | **Headless engine console-verified; commercial extraction/gameplay not verified** |
+| Spike 3: D3D11 presentation and `Windows.Gaming.Input` | Xbox `0.1.38.0`: D3D PASS, 1363 frames; stick and B-button changes observed, `INPUT=PASS`; possible B/Back ended logging before the native END marker; visual output not verified | **D3D/input changes console-verified; complete probe run and visuals pending** |
 | Spike 4: non-XAML SDL3-UWP + Mesa desktop GL | **Windows CI-verified:** release `spike4-b87a6b5`, package `0.1.4.0`; MSIX asset scan passed; see [spike4/README.md](spike4/README.md) | Not console-verified |
 | Spike 5: isolated OpenAL Soft WASAPI tone | **Windows CI-verified:** release `spike5-ab4e307`, package `0.1.6.0`; relink ZIP and imports inspected; see [spike5/README.md](spike5/README.md) | Not console-verified; no listening result |
 
@@ -67,9 +71,9 @@ sheets with companion BINs. User images belong in `LocalState\isos`; the smoke
 test logs their detected layout read-only and never packages images or
 extracted assets.
 
-The latest completed autoloop SHA is `0d1a18c`. The Corretto-update artifact
-remains **not deployed** until a newer console log set proves otherwise; manual
-Device Portal sideload instructions are in the spike READMEs.
+The latest completed autoloop SHA is `24154df`; its physical-Xbox evidence is
+linked above. Manual Device Portal sideload instructions are in the spike
+READMEs. Spike 4 and Spike 5 still require separate hardware tests.
 
 Hard rules for this repo:
 - No *Legend of Dragoon* ROMs, ISOs, BINs, or extracted assets ever get

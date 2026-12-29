@@ -2,22 +2,21 @@
 
 ## Current milestone: Spike 2 + Spike 3
 
-- **Spike 2, CI-verified:** release `spike1-e09f136` / package `0.1.30.0`
-  built on `windows-latest`. The exact engine JAR and 58 runtime JARs extracted
-  from that MSIX also passed the real headless engine bootstrap on Linux with
-  exit code 0 and `SCUWPP-ENGINE-PASS`. This is **not yet Xbox-verified** and
-  makes no rendering, audio, input, or disc-extraction claim.
-- **Disc reader, Linux-verified:** the new patch passed six synthetic
-  raw MODE1/MODE2, ISO, and CUE+BIN checks plus the exact-JAR headless engine
-  smoke. It logs user images in `LocalState\isos` read-only. Full extraction
-  and physical-Xbox verification are still pending.
-- **Spike 3, implementation under CI verification:** adds a native D3D11
-  `SwapChainPanel` presentation probe and `Windows.Gaming.Input` gamepad
-  polling. A moving color proves presented frames; buttons and sticks change
-  the color and are logged. This is a platform probe, not the Severed Chains
-  renderer. D3D `PASS` means a frame was presented, not that visual output was
-  seen on hardware. Input `PASS` requires an observed reading change;
-  `CONNECTED` means no input was tested.
+- **Spike 2, physical-Xbox-verified:** release `spike1-24154df` / package
+  `0.1.38.0` passed `SCUWPP-ENGINE-PASS` on a physical Series S with Corretto
+  `25.0.5.1.2`. The real headless bootstrap loaded the built-in mods and used
+  the no-op renderer. This makes no gameplay, desktop-GL, audio, or commercial
+  disc-extraction claim. See [the console evidence](../docs/console/2026-12-29-autoloop-24154df/README.md).
+- **Disc reader, Linux- and Xbox-verified for formats only:** six synthetic
+  raw MODE1/MODE2, ISO, and CUE+BIN checks passed in both environments. User
+  images in `LocalState\isos` are logged read-only; `userReaders=0` means no
+  commercial image was present. Full extraction remains pending.
+- **Spike 3, physical-Xbox input changes verified:** D3D presented 1363 frames;
+  stick movement and a B-button transition were logged and `INPUT=PASS` was
+  written. D3D `PASS` still does not prove that visual output was seen. The
+  user may have pressed B (`0x00000008`), after which logging stopped before
+  the 80-second probe's END marker; this is not claimed as a crash or a
+  complete native-probe run.
 
 After a Spike 3 console run, send `scuwpp.log`, `engine.log`, `jit.log`,
 `spike1-result.txt`, `scuwpp-engine-result.txt`, `scuwpp-disc-result.txt`, and
@@ -117,7 +116,10 @@ Then, in the phone browser:
    every CI build stays trusted).
 3. **Apps → Upload** → `SCUWPP-Spike1.msix` → launch **SCUWPP Spike 1**.
 4. Blank screen ~10–60 s (JVM boot + workload); the app stays open — close it
-   with the Nexus button when `scuwpp.log` says the spike is done.
+   with the Nexus button when `scuwpp.log` says the spike is done. During an
+   unattended 80-second native probe, do not press **B**: `GamepadButtons.B`
+   may trigger Back/Suspend/Exit and prevent the final END marker. Stick and
+   button changes are logged; a screenshot is still needed to verify visuals.
 
 If you have any machine on the LAN with `openappx`/`curl`, the loop is
 scriptable end-to-end from Linux:
