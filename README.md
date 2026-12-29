@@ -11,6 +11,10 @@ isolate packaged CRT dependency loading with per-DLL logs. See
 deploy / test instructions, and the honest verification state
 (inspected / built / console-verified).
 
+Latest testable artifact: [spike1-22161db](https://github.com/BrookLP-hub/SCUWPP/releases/tag/spike1-22161db),
+package `0.1.28.0`. Windows CI run `52417588066` passed and the packaged
+manifest was inspected; the CRT-preload build is **not console-verified**.
+
 Hard rules for this repo:
 - No *Legend of Dragoon* ROMs, ISOs, BINs, or extracted assets ever get
   committed or packaged. Disc images are supplied by the user at runtime.
