@@ -182,6 +182,7 @@ $LinkArgs = @(
     '/APPCONTAINER',
     '/SUBSYSTEM:WINDOWS,6.02',
     'WindowsApp.lib',
+    'avrt.lib',
     'ws2_32.lib',
     'ole32.lib',
     'uuid.lib',
