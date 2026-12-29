@@ -369,10 +369,28 @@ void main() {
 }
 )GLSL";
 
+const char* const minimalVertexSource = R"GLSL(#version 330 core
+void main() {
+    vec2 position = vec2(float(gl_VertexID) * 2.0 - 1.0, -1.0);
+    if (gl_VertexID == 2) position = vec2(-1.0, 3.0);
+    gl_Position = vec4(position, 0.0, 1.0);
+}
+)GLSL";
+
+const char* const minimalFragmentSource = R"GLSL(#version 330 core
+out vec4 color;
+void main() {
+    color = vec4(0.20, 0.60, 0.80, 1.0);
+}
+)GLSL";
+
 struct Programs {
+    GLuint minimal = 0;
     GLuint basic = 0;
     GLuint geometry = 0;
     GLuint ubo = 0;
+    GLuint minimalVertexShader = 0;
+    GLuint minimalFragmentShader = 0;
     GLuint vertexShader = 0;
     GLuint fragmentShader = 0;
     GLuint geometryShader = 0;
@@ -380,13 +398,21 @@ struct Programs {
     GLuint uboFragmentShader = 0;
 };
 
-Programs buildPrograms(GlApi& gl, Result& result) {
-    Programs programs;
+void buildMinimalProgram(GlApi& gl, Result& result, Programs& programs) {
+    programs.minimalVertexShader = compileShader(gl, GL_VERTEX_SHADER, minimalVertexSource, "minimal vertex");
+    programs.minimalFragmentShader = compileShader(gl, GL_FRAGMENT_SHADER, minimalFragmentSource, "minimal fragment");
+    programs.minimal = linkProgram(gl, { programs.minimalVertexShader, programs.minimalFragmentShader }, "minimal");
+    record(result, "SHADER_MINIMAL", programs.minimal ? "LINKED" : "FAIL");
+}
+
+void buildBasicProgram(GlApi& gl, Result& result, Programs& programs) {
     programs.vertexShader = compileShader(gl, GL_VERTEX_SHADER, vertexSource, "basic vertex");
     programs.fragmentShader = compileShader(gl, GL_FRAGMENT_SHADER, fragmentSource, "basic fragment");
     programs.basic = linkProgram(gl, { programs.vertexShader, programs.fragmentShader }, "basic");
     record(result, "SHADER_BASIC", programs.basic ? "LINKED" : "FAIL");
+}
 
+void buildAdditionalPrograms(GlApi& gl, Result& result, Programs& programs) {
     if (gl.CreateShader && gl.CreateProgram) {
         programs.geometryShader = compileShader(gl, GL_GEOMETRY_SHADER, geometrySource, "geometry");
         programs.geometryFragmentShader = compileShader(gl, GL_FRAGMENT_SHADER, geometryFragmentSource, "geometry fragment");
@@ -397,13 +423,15 @@ Programs buildPrograms(GlApi& gl, Result& result) {
     programs.uboFragmentShader = compileShader(gl, GL_FRAGMENT_SHADER, uboFragmentSource, "UBO fragment");
     programs.ubo = linkProgram(gl, { programs.vertexShader, programs.uboFragmentShader }, "UBO");
     record(result, "UBO_SHADER", programs.ubo ? "PASS" : "FAIL");
-    return programs;
 }
 
 void destroyPrograms(GlApi& gl, Programs& programs) {
+    if (programs.minimal) gl.DeleteProgram(programs.minimal);
     if (programs.basic) gl.DeleteProgram(programs.basic);
     if (programs.geometry) gl.DeleteProgram(programs.geometry);
     if (programs.ubo) gl.DeleteProgram(programs.ubo);
+    if (programs.minimalVertexShader) gl.DeleteShader(programs.minimalVertexShader);
+    if (programs.minimalFragmentShader) gl.DeleteShader(programs.minimalFragmentShader);
     if (programs.vertexShader) gl.DeleteShader(programs.vertexShader);
     if (programs.fragmentShader) gl.DeleteShader(programs.fragmentShader);
     if (programs.geometryShader) gl.DeleteShader(programs.geometryShader);
@@ -530,6 +558,37 @@ std::string readPixel(GlApi& gl, GLint x, GLint y) {
     return text;
 }
 
+template <typename Mark>
+std::string drawOffscreenStage(GlApi& gl, OffscreenTarget& target, GLuint program, GLuint vao,
+    Result& result, Mark mark, const std::string& prefix, const std::string& pixelKey,
+    float red, float green, float blue, const std::string& expectedPixel = {}) {
+    if (!target.framebuffer || !program || !vao) return "offscreen target, program or VAO unavailable";
+    std::string errors;
+    gl.BindFramebuffer(GL_FRAMEBUFFER, target.framebuffer);
+    gl.DrawBuffer(GL_COLOR_ATTACHMENT0);
+    appendErrors(errors, glErrors(gl));
+    gl.Viewport(0, 0, 64, 64);
+    gl.ClearColor(red, green, blue, 1.0f);
+    mark(prefix + "-clear-start");
+    gl.Clear(GL_COLOR_BUFFER_BIT);
+    mark(prefix + "-clear-returned");
+    mark(prefix + "-draw-start");
+    appendErrors(errors, drawAndCheck(gl, program, vao));
+    mark(prefix + "-draw-returned");
+    flushFinish(gl, mark, prefix);
+    appendErrors(errors, glErrors(gl));
+    mark(prefix + "-read-start");
+    const std::string pixel = readPixel(gl, 32, 32);
+    mark(prefix + "-read-returned");
+    record(result, pixelKey, pixel);
+    appendErrors(errors, glErrors(gl));
+    if (!expectedPixel.empty() && pixel != expectedPixel) appendErrors(errors, "unexpected pixel " + pixel);
+    mark(prefix + "-unbind-start");
+    gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
+    mark(prefix + "-unbind-returned");
+    return errors;
+}
+
 }
 
 int SDLCALL runGlProbe(int, char**) {
@@ -538,6 +597,7 @@ int SDLCALL runGlProbe(int, char**) {
     ResultGuard resultGuard(result);
     record(result, "SDL_INIT", "NOT_TESTED");
     record(result, "GL_CONTEXT", "NOT_TESTED");
+    record(result, "SHADER_MINIMAL", "NOT_TESTED");
     record(result, "SHADER_BASIC", "NOT_TESTED");
     record(result, "GEOMETRY_SHADER", "NOT_TESTED");
     record(result, "UBO", "NOT_TESTED");
@@ -548,7 +608,9 @@ int SDLCALL runGlProbe(int, char**) {
     record(result, "FRAME_STAGE", "NOT_TESTED");
     record(result, "STAGE_A", "NOT_TESTED");
     record(result, "STAGE_B1", "NOT_TESTED");
+    record(result, "STAGE_B2M", "NOT_TESTED");
     record(result, "STAGE_B2", "NOT_TESTED");
+    record(result, "STAGE_B2P", "NOT_TESTED");
     record(result, "STAGE_C", "NOT_TESTED");
     record(result, "STAGE_D", "NOT_TESTED");
     result.write(false);
@@ -685,10 +747,16 @@ int SDLCALL runGlProbe(int, char**) {
         frameStage("B1-clear-returned");
         flushFinish(gl, frameStage, "B1");
         appendErrors(b1Errors, glErrors(gl));
-        record(result, "B1_PIXEL", readPixel(gl, 32, 32));
+        frameStage("B1-read-start");
+        const std::string pixel = readPixel(gl, 32, 32);
+        frameStage("B1-read-returned");
+        record(result, "B1_PIXEL", pixel);
         appendErrors(b1Errors, glErrors(gl));
+        if (pixel != "25,102,178,255") appendErrors(b1Errors, "unexpected pixel " + pixel);
     }
+    frameStage("B1-unbind-start");
     gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
+    frameStage("B1-unbind-returned");
     record(result, "STAGE_B1", b1Errors.empty() ? "PASS" : "FAIL " + b1Errors);
 
     int actualMajor = 0;
@@ -701,7 +769,19 @@ int SDLCALL runGlProbe(int, char**) {
     SDL_GL_GetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, &actualSrgb);
     LOG("[gl] SDL actual context=%d.%d profile=0x%x sRGB=%d", actualMajor, actualMinor, actualProfile, actualSrgb);
 
-    Programs programs = buildPrograms(gl, result);
+    Programs programs;
+    buildMinimalProgram(gl, result, programs);
+    GLuint minimalVao = 0;
+    if (programs.minimal) {
+        gl.GenVertexArrays(1, &minimalVao);
+        gl.BindVertexArray(minimalVao);
+    }
+    const std::string b2mErrors = drawOffscreenStage(gl, offscreen, programs.minimal, minimalVao,
+        result, frameStage, "B2M", "B2M_PIXEL", 0.02f, 0.03f, 0.04f, "51,153,204,255");
+    record(result, "STAGE_B2M", b2mErrors.empty() ? "PASS" : "FAIL " + b2mErrors);
+    if (minimalVao) gl.DeleteVertexArrays(1, &minimalVao);
+
+    buildBasicProgram(gl, result, programs);
     GLuint vao = 0;
     GLuint vertexBuffer = 0;
     const float vertices[] = {
@@ -727,28 +807,14 @@ int SDLCALL runGlProbe(int, char**) {
         }
     }
 
-    std::string b2Errors;
-    if (offscreen.framebuffer && programs.basic && vao) {
-        gl.BindFramebuffer(GL_FRAMEBUFFER, offscreen.framebuffer);
-        gl.DrawBuffer(GL_COLOR_ATTACHMENT0);
-        appendErrors(b2Errors, glErrors(gl));
-        gl.Viewport(0, 0, 64, 64);
-        gl.ClearColor(0.05f, 0.20f, 0.30f, 1.0f);
-        frameStage("B2-clear-start");
-        gl.Clear(GL_COLOR_BUFFER_BIT);
-        frameStage("B2-clear-returned");
-        frameStage("B2-draw-start");
-        appendErrors(b2Errors, drawAndCheck(gl, programs.basic, vao));
-        frameStage("B2-draw-returned");
-        flushFinish(gl, frameStage, "B2");
-        appendErrors(b2Errors, glErrors(gl));
-        record(result, "B2_PIXEL", readPixel(gl, 32, 32));
-        appendErrors(b2Errors, glErrors(gl));
-    } else {
-        b2Errors = "offscreen target or basic program unavailable";
-    }
-    gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
+    const std::string b2Errors = drawOffscreenStage(gl, offscreen, programs.basic, vao,
+        result, frameStage, "B2", "B2_PIXEL", 0.05f, 0.20f, 0.30f);
     record(result, "STAGE_B2", b2Errors.empty() ? "PASS" : "FAIL " + b2Errors);
+
+    buildAdditionalPrograms(gl, result, programs);
+    const std::string b2pErrors = drawOffscreenStage(gl, offscreen, programs.basic, vao,
+        result, frameStage, "B2P", "B2P_PIXEL", 0.07f, 0.10f, 0.15f);
+    record(result, "STAGE_B2P", b2pErrors.empty() ? "PASS" : "FAIL " + b2pErrors);
 
     std::string cErrors;
     gl.DrawBuffer(GL_BACK);

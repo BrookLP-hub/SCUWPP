@@ -1,24 +1,25 @@
 # Spike 4 — non-XAML SDL3-UWP + Mesa desktop GL probe
 
-**Status: physical-Xbox GL initialization and feature calls verified; first-frame completion and visible output remain unverified.**
+**Status: physical-Xbox GL initialization and offscreen clear/submission verified; the first basic shader draw stops at `B2-flush-start`. Default-FBO presentation, first-frame completion and visible output remain unverified.**
 
 Releases `spike4-b87a6b5` and `spike4-93434dc` created a desktop OpenGL 4.6
 Core context through Mesa 26.3.1 on D3D12, with a requested 3.3 Core SDL
-context and 202 extensions. Basic/geometry/UBO shader calls, integer textures,
-LogicOp, sRGB, and gamepad discovery passed. The instrumented `93434dc` run
-then proved that clear and the first draw return, but `SDL_GL_SwapWindow` does
-not: its last persistent state is `FRAME_STAGE=swap-start`. See the
-[`b87a6b5`](../docs/console/2026-12-29-spike4-b87a6b5/README.md) and
-[`93434dc`](../docs/console/2026-12-29-spike4-93434dc/README.md) evidence.
-[`spike4-1b48d5d`](../docs/console/2026-12-29-spike4-1b48d5d/README.md)
-subsequently proved `SWAP_INTERVAL_ACTUAL=0` on hardware, but the swap still
-did not return. [`spike4-3454015`](../docs/console/2026-12-29-spike4-3454015/README.md)
-then localized the last confirmed stage to `flush-start`, without an exception
-record. The current single build runs an A/B1/B2/C/D ladder: empty flush,
-offscreen FBO clear/draw with pixel readback, default-FBO clear/draw, then
-swap. It records double-buffer/draw-buffer state, forces `GL_BACK` before
-default-FBO clears, checks `glGetError`, logs native exceptions, and captures
-unbuffered `stderr`; this diagnostic still needs CI and hardware verification.
+context and 202 extensions. [`spike4-1b48d5d`](../docs/console/2026-12-29-spike4-1b48d5d/README.md)
+proved `SWAP_INTERVAL_ACTUAL=0`, and [`spike4-3454015`](../docs/console/2026-12-29-spike4-3454015/README.md)
+localized the stop to `flush-start`.
+
+On physical hardware, [`spike4-3183a04`](../docs/console/2026-12-29-spike4-3183a04/README.md)
+then passed empty flush (A) and offscreen clear/flush/finish/readback (B1),
+including the exact expected pixel `25,102,178,255`. The first basic offscreen
+triangle stopped at `B2-flush-start`; default-FBO stages C/D were not reached.
+This isolates the stop to the first draw/shader/PSO path rather than proving a
+swapchain failure.
+
+The next single build runs **B2M** (constant color and `gl_VertexID`, no vertex
+buffer), **B2** (position/color program before geometry/UBO compilation), and
+**B2P** (the same program afterwards). It retains the A/B1/C/D ladder, records
+read/unbind markers and pixels, forces `GL_BACK` before default-FBO clears,
+checks `glGetError`, logs native exceptions, and captures unbuffered `stderr`.
 
 This is a separate native MSIX. It does not contain the JVM, Severed Chains
 engine, game shaders, disc images, extracted assets, or mods. It tests the
@@ -30,7 +31,8 @@ renderer and a presented frame is not proof of visual output.
 - non-XAML SDL/WinRT activation and window creation;
 - explicit desktop OpenGL 3.3 Core context creation through Mesa WGL;
 - actual GL/GLSL version, profile, vendor, renderer, and extension list;
-- A/B1/B2/C/D flush diagnostics with a 64×64 offscreen FBO and pixel readback;
+- A/B1/B2M/B2/B2P/C/D flush diagnostics with a 64×64 offscreen FBO and pixel readback;
+- minimal `gl_VertexID`, position/color, and post-shader-compilation draw isolation;
 - a small vertex/fragment program and repeated `SDL_GL_SwapWindow` calls;
 - geometry shader compilation, linking, and a draw;
 - UBO, integer texture, LogicOp, and sRGB calls;
@@ -77,10 +79,12 @@ From the app's `LocalState` (package name starts with
 - `stderr.log` (unbuffered Mesa/D3D12 diagnostics when redirection succeeds)
 
 Diagnostic builds record `FRAME_STAGE` and rewrite `scuwpp-gl-result.txt` at
-each step. The current build additionally records `STAGE_A` through `STAGE_D`,
-`DOUBLEBUFFER_ACTUAL`, `DRAW_BUFFER_BEFORE`/`AFTER`, `B1_PIXEL`, `B2_PIXEL`,
-and `UNHANDLED_EXCEPTION` on a native crash. The last stage distinguishes an
-empty flush, offscreen submission/draw, default-FBO work, and presentation.
+each step. The current build additionally records `STAGE_A`, `STAGE_B1`,
+`STAGE_B2M`, `STAGE_B2`, `STAGE_B2P`, `STAGE_C`, `STAGE_D`,
+`DOUBLEBUFFER_ACTUAL`, `DRAW_BUFFER_BEFORE`/`AFTER`, `B1_PIXEL`, `B2M_PIXEL`,
+`B2_PIXEL`, `B2P_PIXEL`, and `UNHANDLED_EXCEPTION` on a native crash. The last
+stage distinguishes empty flush, offscreen clear, minimal draw, vertex-input
+draw, post-compilation draw, default-FBO work, and presentation.
 
 Also send the package version, a screenshot, whether the controller changed
 the image, and whether the app stayed active. If activation fails before the
@@ -101,8 +105,11 @@ The final log marker begins with:
   `windows-latest`.
 - **Console-verified:** `spike4-b87a6b5` proved context creation and the listed
   initialization/feature calls on physical Xbox Series S Dev Mode hardware.
-  First-frame completion, visible output, deliberate controller-driven visual
-  changes, and a complete final marker remain unverified.
+  `spike4-3183a04` subsequently proved empty flush and offscreen
+  clear/flush/finish/readback with the expected pixel. The first basic shader
+  draw stopped at `B2-flush-start`; first-frame completion, default-FBO
+  presentation, visible output, deliberate controller-driven visual changes,
+  and a complete final marker remain unverified.
 
 No Tiramisu code or runtime is used. No `veroxsity/JavaUWP` code is copied.
 Third-party binaries are downloaded and SHA-256 checked by CI; applicable
