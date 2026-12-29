@@ -214,8 +214,10 @@ $BuildInfo = @(
     "openalSourceSha256=$OpenALSha",
     "openalXboxFix=$OpenALFix",
     'openalFixGuard=inspected in core/helpers.cpp',
-    'backend=WASAPI hardware backend; built-in Null backend present but disabled at runtime',
+    'backendBuild=WASAPI and Null compiled; runtime must prove Added "wasapi" for playback',
     'linkage=static OpenAL and /MT CRT',
+    'license=OpenAL Soft LGPLv2; notices in licenses/OpenAL and relink objects in separate ZIP',
+    "relinkPackage=$Name-relink.zip",
     'assetScan=PENDING',
     'verification=Windows CI build only; not console-verified'
 )
@@ -247,3 +249,31 @@ if (-not (Test-Path $PfxPath)) { throw "No signing cert at $PfxPath (set SCUWPP_
 & $SignTool sign /fd SHA256 /a /f $PfxPath /p dev $MsixPath
 if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit $LASTEXITCODE" }
 Write-Host "=== Done: $MsixPath ==="
+
+Write-Host '=== 6. Assemble LGPL relink package ==='
+$RelinkRoot = Join-Path $Work 'relink'
+$RelinkZip = Join-Path $BuildRoot "$Name-relink.zip"
+if (Test-Path $RelinkRoot) { Remove-Item $RelinkRoot -Recurse -Force }
+if (Test-Path $RelinkZip) { Remove-Item $RelinkZip -Force }
+New-Item -ItemType Directory -Force -Path $RelinkRoot | Out-Null
+Copy-Item ($OpenALLib.FullName) $RelinkRoot -Force
+Copy-Item $Objects $RelinkRoot -Force
+Copy-Item $Archive $RelinkRoot -Force
+Copy-Item (Join-Path $SourceDir 'COPYING') $RelinkRoot -Force
+Copy-Item (Join-Path $SourceDir 'LICENSE.*') $RelinkRoot -Force
+Copy-Item (Join-Path $Layout 'audio-build-info.txt') $RelinkRoot -Force
+Copy-Item (Join-Path $Spike 'RELINK.md') $RelinkRoot -Force
+Copy-Item (Join-Path $Spike 'App.cpp') $RelinkRoot -Force
+Copy-Item (Join-Path $Spike 'App.h') $RelinkRoot -Force
+Copy-Item (Join-Path $Spike 'AudioProbe.cpp') $RelinkRoot -Force
+Copy-Item (Join-Path $Spike 'AudioProbe.h') $RelinkRoot -Force
+Copy-Item (Join-Path $Spike 'module.cpp') $RelinkRoot -Force
+Copy-Item (Join-Path $Spike 'app.idl') $RelinkRoot -Force
+Copy-Item (Join-Path $Spike 'AppxManifest.xml') $RelinkRoot -Force
+Copy-Item (Join-Path $Spike 'scripts\build-windows.ps1') $RelinkRoot -Force
+Copy-Item (Join-Path $RepoRoot 'spike1\Logger.cpp') $RelinkRoot -Force
+Copy-Item (Join-Path $RepoRoot 'spike1\Logger.h') $RelinkRoot -Force
+Copy-Item (Join-Path $RepoRoot 'spike1\pch.h') $RelinkRoot -Force
+Compress-Archive -Path "$RelinkRoot\*" -DestinationPath $RelinkZip -Force
+if (-not (Test-Path $RelinkZip)) { throw 'LGPL relink package was not produced' }
+Write-Host "=== Done: $RelinkZip ==="

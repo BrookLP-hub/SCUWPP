@@ -62,6 +62,7 @@ jobs:
           name: spike5-audio-probe
           path: |
             spike5/build/SCUWPPAudioProbe.msix
+            spike5/build/SCUWPPAudioProbe-relink.zip
             spike5/build/layout/audio-build-info.txt
             certs/SCUWPP-dev.cer
           if-no-files-found: error
@@ -76,8 +77,9 @@ jobs:
           TAG="spike5-$SHORT_SHA"
           gh release create "$TAG" --target "$GITHUB_SHA" \
             --title "Spike 5 audio probe $SHORT_SHA" \
-            --notes "Windows CI build only; not console-verified. See spike5/README.md for deployment and the required listening check." 2>/dev/null || true
+            --notes "Windows CI build only; not console-verified. Includes the LGPLv2 relink ZIP. See spike5/README.md for deployment, openal-soft.log, and the required listening check." 2>/dev/null || true
           gh release upload "$TAG" --clobber \
             spike5/build/SCUWPPAudioProbe.msix \
+            spike5/build/SCUWPPAudioProbe-relink.zip \
             spike5/build/layout/audio-build-info.txt \
             certs/SCUWPP-dev.cer

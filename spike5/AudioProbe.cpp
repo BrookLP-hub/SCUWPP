@@ -10,6 +10,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <cwchar>
 #include <string>
 #include <utility>
 #include <vector>
@@ -34,6 +36,31 @@ std::string alcError(ALCdevice* device) {
     char buffer[32];
     std::snprintf(buffer, sizeof(buffer), "0x%x", static_cast<unsigned>(error));
     return buffer;
+}
+
+std::string readTextFile(const std::wstring& path) {
+    const HANDLE file = ::CreateFile2(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+        OPEN_EXISTING, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return {};
+    LARGE_INTEGER size{};
+    if (!::GetFileSizeEx(file, &size) || size.QuadPart <= 0 || size.QuadPart > 8 * 1024 * 1024) {
+        ::CloseHandle(file);
+        return {};
+    }
+    std::string text(static_cast<size_t>(size.QuadPart), '\0');
+    DWORD read = 0;
+    const BOOL ok = ::ReadFile(file, text.data(), static_cast<DWORD>(text.size()), &read, nullptr);
+    ::CloseHandle(file);
+    if (!ok) return {};
+    text.resize(read);
+    return text;
+}
+
+std::string playbackBackend(const std::wstring& logPath) {
+    const std::string log = readTextFile(logPath);
+    if (log.find("Added \"wasapi\" for playback") != std::string::npos) return "WASAPI";
+    if (log.find("Added \"null\" for playback") != std::string::npos) return "NULL";
+    return "UNVERIFIED";
 }
 
 struct Result {
@@ -104,9 +131,23 @@ void runAudioProbe(const std::wstring& localState) {
     result.set("AUDIBLE", "NOT_VERIFIED");
     result.write(false);
 
-    ::SetEnvironmentVariableW(L"ALSOFT_LOGLEVEL", L"4");
-    ::SetEnvironmentVariableW(L"ALSOFT_DRIVERS", L"wasapi");
-    result.set("DRIVER_OVERRIDE", "wasapi");
+    result.set("BACKEND", "UNVERIFIED");
+    result.set("DRIVER_OVERRIDE", "NOT_TESTED");
+    result.set("THREAD_ID", std::to_string(::GetCurrentThreadId()));
+    const std::wstring openAlLogPath = localState + L"\\openal-soft.log";
+    const int crtLogLevel = ::_wputenv_s(L"ALSOFT_LOGLEVEL", L"4");
+    const int crtDrivers = ::_wputenv_s(L"ALSOFT_DRIVERS", L"wasapi");
+    const int crtLogFile = ::_wputenv_s(L"ALSOFT_LOGFILE", openAlLogPath.c_str());
+    const BOOL winLogLevel = ::SetEnvironmentVariableW(L"ALSOFT_LOGLEVEL", L"4");
+    const BOOL winDrivers = ::SetEnvironmentVariableW(L"ALSOFT_DRIVERS", L"wasapi");
+    const BOOL winLogFile = ::SetEnvironmentVariableW(L"ALSOFT_LOGFILE", openAlLogPath.c_str());
+    const bool crtOk = crtLogLevel == 0 && crtDrivers == 0 && crtLogFile == 0;
+    const bool winOk = winLogLevel && winDrivers && winLogFile;
+    result.set("ENV_CRT", crtOk ? "PASS" : "FAIL");
+    result.set("ENV_WIN32", winOk ? "PASS" : "FAIL");
+    result.set("OPENAL_LOG", "openal-soft.log");
+    result.write(false);
+
     ALCdevice* device = nullptr;
     ALCcontext* context = nullptr;
     ALuint buffer = 0;
@@ -116,16 +157,35 @@ void runAudioProbe(const std::wstring& localState) {
     ALint lastState = AL_INITIAL;
 
     do {
+        const wchar_t* activeLogLevel = ::_wgetenv(L"ALSOFT_LOGLEVEL");
+        const wchar_t* activeDrivers = ::_wgetenv(L"ALSOFT_DRIVERS");
+        const wchar_t* activeLogFile = ::_wgetenv(L"ALSOFT_LOGFILE");
+        if (!crtOk || !winOk || !activeLogLevel || !activeDrivers || !activeLogFile
+            || ::wcscmp(activeLogLevel, L"4") != 0 || ::wcscmp(activeDrivers, L"wasapi") != 0
+            || openAlLogPath != activeLogFile) {
+            result.set("DEVICE", "FAIL environment mismatch");
+            break;
+        }
+        result.set("DRIVER_OVERRIDE", "wasapi");
+        LOG("[audio] CRT ALSOFT_DRIVERS=%ls ALSOFT_LOGFILE=%ls", activeDrivers, activeLogFile);
+
         device = alcOpenDevice(nullptr);
         if (!device) {
             result.set("DEVICE", "FAIL alcOpenDevice");
             break;
         }
         result.set("DEVICE", "PASS");
-        result.set("DEVICE_NAME", safe(alcGetString(device, ALC_DEVICE_SPECIFIER)));
+        result.set("DEVICE_NAME", safe(alcGetString(device, ALC_ALL_DEVICES_SPECIFIER)));
+        result.set("DEVICE_DEFAULT_NAME", safe(alcGetString(device, ALC_DEVICE_SPECIFIER)));
         const std::string deviceError = alcError(device);
         if (!deviceError.empty()) {
             result.set("DEVICE", "FAIL " + deviceError);
+            break;
+        }
+        const std::string backend = playbackBackend(openAlLogPath);
+        result.set("BACKEND", backend);
+        if (backend == "NULL") {
+            result.set("DEVICE", "FAIL backend NULL");
             break;
         }
         result.write(false);
@@ -216,8 +276,8 @@ void runAudioProbe(const std::wstring& localState) {
     result.set("AUDIBLE", "NOT_VERIFIED");
     char marker[512];
     std::snprintf(marker, sizeof(marker),
-        "=== SCUWPP Spike 5 audio end: device=%s context=%s api=%s audible=NOT_VERIFIED (isolated OpenAL WASAPI probe) ===",
-        result.get("DEVICE").c_str(), result.get("CONTEXT").c_str(), result.get("TONE_API").c_str());
+        "=== SCUWPP Spike 5 audio end: device=%s backend=%s context=%s api=%s audible=NOT_VERIFIED (isolated OpenAL probe) ===",
+        result.get("DEVICE").c_str(), result.get("BACKEND").c_str(), result.get("CONTEXT").c_str(), result.get("TONE_API").c_str());
     result.set("FINAL_MARKER", marker);
     result.write(true);
     LOG("%s", marker);

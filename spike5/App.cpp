@@ -29,7 +29,11 @@ void App::OnLaunched(winrt::Windows::ApplicationModel::Activation::LaunchActivat
     } catch (const winrt::hresult_error& e) {
         LOG("[audio] LocalFolder query FAILED hr=0x%08lX", static_cast<unsigned long>(e.code().value));
     }
-    std::thread([localState]() { runAudioProbe(localState); }).detach();
+    LOG("[audio] UI thread id=%lu", ::GetCurrentThreadId());
+    std::thread([localState]() {
+        LOG("[audio] worker thread id=%lu", ::GetCurrentThreadId());
+        runAudioProbe(localState);
+    }).detach();
 }
 
 }
