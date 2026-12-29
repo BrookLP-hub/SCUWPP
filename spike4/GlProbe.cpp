@@ -1199,16 +1199,8 @@ int SDLCALL runGlProbe(int, char**) {
     result.set("FINAL_MARKER", marker);
     result.write(false);
 
-    if (gamepad) SDL_CloseGamepad(gamepad);
-    if (integerTexture && gl.DeleteTextures) gl.DeleteTextures(1, &integerTexture);
-    if (uboBuffer) gl.DeleteBuffers(1, &uboBuffer);
-    if (basicVao) gl.DeleteVertexArrays(1, &basicVao);
-    if (basicVbo) gl.DeleteBuffers(1, &basicVbo);
-    if (minimalVao) gl.DeleteVertexArrays(1, &minimalVao);
-    destroyPrograms(gl, programs);
-    destroyOffscreenTarget(gl, offscreen);
-    SDL_GL_DestroyContext(context);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
-    return frames ? 0 : 6;
+    LOG("[gl] native cleanup deferred until after Java; releasing GL context");
+    const bool contextReleased = SDL_GL_MakeCurrent(window, nullptr);
+    LOG("[gl] SDL_GL_MakeCurrent(null)=%s error=%s", contextReleased ? "PASS" : "FAIL", SDL_GetError());
+    return frames && contextReleased ? 0 : 6;
 }

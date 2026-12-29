@@ -49,7 +49,9 @@ int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             LOG("=== SCUWPP Spike 4 Java SDL end: FAIL missing package paths ===");
             exitCode = 7;
         } else {
+            LOG("=== SCUWPP Spike 4 Java SDL host begin ===");
             const bool javaOk = Spike1::runJavaSdlSmoke(packageRoot, localState);
+            LOG("=== SCUWPP Spike 4 Java SDL host returned=%s ===", javaOk ? "PASS" : "FAIL");
             if (javaOk) {
                 LOG("=== SCUWPP Spike 4 GL end: native-complete=PASS java-sdl=PASS ===");
             } else {
