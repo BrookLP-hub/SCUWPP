@@ -53,6 +53,25 @@ $MesaZip = 'https://github.com/XboxEmulationHub/mesa-uwp/releases/download/26.3.
 Install-PinnedZip -Url $SdlZip -Sha256 $SDL_SHA -Destination (Join-Path $Work 'sdl')
 Install-PinnedZip -Url $MesaZip -Sha256 $MESA_SHA -Destination (Join-Path $Work 'mesa')
 
+$DXIL_SHA = '0daf173c97c81641632976de55ff6a7a5259799f34a2bc46edc9d71386f38053'
+$DXIL_LICENSE_SHA = 'd6cf034775b75d795d128680b60c6b51808d376a680a1f14713684c0c13eabbb'
+$DXIL_COMMIT = '0ec87d2406b47743772e2787654275a6f6c0e284'
+$DXIL_URL = "https://raw.githubusercontent.com/worleydl/uwp-dep/$DXIL_COMMIT/x64/bin/dxil.dll"
+$DXIL_LICENSE_URL = "https://raw.githubusercontent.com/worleydl/uwp-dep/$DXIL_COMMIT/lic/DXIL-LICENSE.txt"
+$DxilPath = Join-Path $Work 'dxil.dll'
+$DxilLicensePath = Join-Path $Work 'DXIL-LICENSE.txt'
+Invoke-WebRequest -Uri $DXIL_URL -OutFile $DxilPath
+$actual = (Get-FileHash -Algorithm SHA256 $DxilPath).Hash.ToLowerInvariant()
+if ($actual -ne $DXIL_SHA) { throw "DXIL SHA-256 mismatch: $actual" }
+$DxilSignature = Get-AuthenticodeSignature $DxilPath
+if ($DxilSignature.Status -ne 'Valid' -or $DxilSignature.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation') {
+    throw "DXIL signature verification failed: $($DxilSignature.Status) $($DxilSignature.SignerCertificate.Subject)"
+}
+Invoke-WebRequest -Uri $DXIL_LICENSE_URL -OutFile $DxilLicensePath
+$actual = (Get-FileHash -Algorithm SHA256 $DxilLicensePath).Hash.ToLowerInvariant()
+if ($actual -ne $DXIL_LICENSE_SHA) { throw "DXIL license SHA-256 mismatch: $actual" }
+Write-Host "Verified Microsoft DXIL signature and pinned license"
+
 $SdlDll = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.dll' | Select-Object -First 1
 $SdlLib = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.lib' | Select-Object -First 1
 $SdlHeader = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL.h' | Select-Object -First 1
@@ -183,7 +202,10 @@ foreach ($dll in @('opengl32.dll', 'libgallium_wgl.dll', 'z-1.dll')) {
     if (-not $file) { throw "Mesa release is missing $dll" }
     Copy-Item $file.FullName $Layout -Force
 }
+Copy-Item $DxilPath $Layout -Force
 Copy-Item "$Spike\licenses" "$Layout\licenses" -Recurse
+New-Item -ItemType Directory -Force -Path "$Layout\licenses\DXIL" | Out-Null
+Copy-Item $DxilLicensePath "$Layout\licenses\DXIL\LICENSE.txt" -Force
 if (Test-Path $WinmdPath) { Write-Host "Packaging $WinmdPath" }
 
 $BuildInfo = @(
@@ -193,6 +215,10 @@ $BuildInfo = @(
     "mesaRelease=26.3.1",
     "mesaSha256=$MESA_SHA",
     "mesaCommit=f7979bc051a6620167a6034cb279bac28aeadcb7",
+    "dxilSource=worleydl/uwp-dep@$DXIL_COMMIT",
+    "dxilSha256=$DXIL_SHA",
+    "dxilLicenseSha256=$DXIL_LICENSE_SHA",
+    "dxilSignature=Microsoft Corporation verified",
     "vclibsFramework=$($Framework.Name)",
     "vclibsMinVersion=$FrameworkVersion",
     "vclibsSource=$FrameworkSource",

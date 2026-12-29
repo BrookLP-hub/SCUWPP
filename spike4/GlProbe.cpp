@@ -442,6 +442,7 @@ void destroyPrograms(GlApi& gl, Programs& programs) {
 void preloadMesaDlls(Result& result) {
     struct Item { const wchar_t* name; const char* key; };
     const Item items[] = {
+        { L"dxil.dll", "DXIL_LOAD" },
         { L"z-1.dll", "MESA_Z_LOAD" },
         { L"libgallium_wgl.dll", "MESA_GALLIUM_LOAD" },
         { L"opengl32.dll", "MESA_OPENGL32_LOAD" }
@@ -591,7 +592,8 @@ std::string drawOffscreenStage(GlApi& gl, OffscreenTarget& target, GLuint progra
 
 template <typename Mark>
 std::string presentClearStage(GlApi& gl, SDL_Window* window, Result& result, Mark mark,
-    const std::string& prefix, int width, int height, float red, float green, float blue) {
+    const std::string& prefix, int width, int height, float red, float green, float blue,
+    GLuint program = 0, GLuint vao = 0) {
     std::string errors;
     gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
     gl.DrawBuffer(GL_BACK);
@@ -604,6 +606,11 @@ std::string presentClearStage(GlApi& gl, SDL_Window* window, Result& result, Mar
     mark(prefix + "-clear-start");
     gl.Clear(GL_COLOR_BUFFER_BIT);
     mark(prefix + "-clear-returned");
+    if (program && vao) {
+        mark(prefix + "-draw-start");
+        appendErrors(errors, drawAndCheck(gl, program, vao));
+        mark(prefix + "-draw-returned");
+    }
     flushFinish(gl, mark, prefix);
     appendErrors(errors, glErrors(gl));
     mark(prefix + "-swap-start");
@@ -630,7 +637,8 @@ int SDLCALL runGlProbe(int, char**) {
     record(result, "SRGB", "NOT_TESTED");
     record(result, "INPUT", "NOT_TESTED");
     record(result, "PRESENT", "NOT_TESTED");
-    record(result, "CLEAR_ONLY", "1");
+    record(result, "CLEAR_ONLY", "0");
+    record(result, "DRAW_LOOP", "0");
     record(result, "FRAME_STAGE", "NOT_TESTED");
     record(result, "STAGE_A", "NOT_TESTED");
     record(result, "STAGE_B1", "NOT_TESTED");
@@ -641,6 +649,7 @@ int SDLCALL runGlProbe(int, char**) {
     record(result, "STAGE_D", "NOT_TESTED");
     record(result, "STAGE_P0", "NOT_TESTED");
     record(result, "STAGE_P1", "NOT_TESTED");
+    record(result, "STAGE_P2", "NOT_TESTED");
     result.write(false);
     const auto frameStage = [&result](const std::string& stage) {
         record(result, "FRAME_STAGE", stage);
@@ -803,6 +812,30 @@ int SDLCALL runGlProbe(int, char**) {
     const std::string p1Errors = presentClearStage(gl, window, result, frameStage,
         "P1", width, height, 0.05f, 0.35f, 0.20f);
     record(result, "STAGE_P1", p1Errors.empty() ? "PASS" : "FAIL " + p1Errors);
+    const bool clearPresentOk = p0Errors.empty() && p1Errors.empty();
+    record(result, "PRESENT", clearPresentOk ? "PASS" : "FAIL clear/present");
+
+    Programs programs;
+    buildMinimalProgram(gl, result, programs);
+    GLuint minimalVao = 0;
+    if (programs.minimal) {
+        gl.GenVertexArrays(1, &minimalVao);
+        gl.BindVertexArray(minimalVao);
+    }
+    const std::string b2mErrors = drawOffscreenStage(gl, offscreen, programs.minimal, minimalVao,
+        result, frameStage, "B2M", "B2M_PIXEL", 0.02f, 0.03f, 0.04f, "51,153,204,255");
+    record(result, "STAGE_B2M", b2mErrors.empty() ? "PASS" : "FAIL " + b2mErrors);
+
+    bool drawLoop = b2mErrors.empty() && programs.minimal && minimalVao;
+    if (drawLoop) {
+        const std::string p2Errors = presentClearStage(gl, window, result, frameStage,
+            "P2", width, height, 0.08f, 0.12f, 0.18f, programs.minimal, minimalVao);
+        record(result, "STAGE_P2", p2Errors.empty() ? "PASS" : "FAIL " + p2Errors);
+        drawLoop = p2Errors.empty();
+        if (!p2Errors.empty()) record(result, "PRESENT", "FAIL draw/present " + p2Errors);
+    }
+    record(result, "CLEAR_ONLY", drawLoop ? "0" : "1");
+    record(result, "DRAW_LOOP", drawLoop ? "1" : "0");
 
     SDL_Gamepad* gamepad = nullptr;
     int gamepadCount = 0;
@@ -868,6 +901,11 @@ int SDLCALL runGlProbe(int, char**) {
         if (firstFrame) frameStage("clear-start");
         gl.Clear(GL_COLOR_BUFFER_BIT);
         appendErrors(errors, glErrors(gl));
+        if (drawLoop) {
+            if (firstFrame) frameStage("draw-start");
+            appendErrors(errors, drawAndCheck(gl, programs.minimal, minimalVao));
+            if (firstFrame) frameStage("draw-returned");
+        }
         if (firstFrame) {
             frameStage("flush-start");
             gl.Flush();
@@ -891,6 +929,7 @@ int SDLCALL runGlProbe(int, char**) {
                 ++frames;
                 if (frames == 1) {
                     record(result, "PRESENT", "PASS");
+                    if (drawLoop) record(result, "SHADER_MINIMAL", "PASS");
                     frameStage("frame-1-complete");
                 }
             }
@@ -913,17 +952,22 @@ int SDLCALL runGlProbe(int, char**) {
     const std::string srgbStatus = result.get("SRGB");
     const std::string inputStatus = result.get("INPUT");
     const std::string presentStatus = result.get("PRESENT");
+    const std::string clearOnlyStatus = result.get("CLEAR_ONLY");
+    const std::string drawLoopStatus = result.get("DRAW_LOOP");
     char marker[1024];
     std::snprintf(marker, sizeof(marker),
-        "=== SCUWPP Spike 4 GL end: context=%s present=%s clear-only=1 basic=%s geometry=%s ubo=%s integer=%s logicop=%s srgb=%s input=%s frames=%llu (native probe; not engine rendering) ===",
-        contextStatus.c_str(), presentStatus.c_str(), basicStatus.c_str(), geometryStatus.c_str(), uboStatus.c_str(),
-        integerStatus.c_str(), logicOpStatus.c_str(), srgbStatus.c_str(), inputStatus.c_str(),
+        "=== SCUWPP Spike 4 GL end: context=%s present=%s clear-only=%s draw-loop=%s basic=%s geometry=%s ubo=%s integer=%s logicop=%s srgb=%s input=%s frames=%llu (native probe; not engine rendering) ===",
+        contextStatus.c_str(), presentStatus.c_str(), clearOnlyStatus.c_str(), drawLoopStatus.c_str(),
+        basicStatus.c_str(), geometryStatus.c_str(), uboStatus.c_str(), integerStatus.c_str(),
+        logicOpStatus.c_str(), srgbStatus.c_str(), inputStatus.c_str(),
         static_cast<unsigned long long>(frames));
     result.set("FINAL_MARKER", marker);
     result.write(true);
     LOG("%s", marker);
 
     if (gamepad) SDL_CloseGamepad(gamepad);
+    if (minimalVao) gl.DeleteVertexArrays(1, &minimalVao);
+    destroyPrograms(gl, programs);
     destroyOffscreenTarget(gl, offscreen);
     SDL_GL_DestroyContext(context);
     SDL_DestroyWindow(window);
