@@ -1,0 +1,290 @@
+01:07:02.660 === SCUWPP Spike 4 GL start: non-XAML SDL3 + Mesa WGL probe ===
+01:07:02.663 [app] RoInitialize hr=0x00000000
+01:07:02.667 [app] stderr redirected to LocalState\stderr.log (unbuffered)
+01:07:02.828 [gl] SDL_INIT=NOT_TESTED
+01:07:02.829 [gl] GL_CONTEXT=NOT_TESTED
+01:07:02.830 [gl] SHADER_MINIMAL=NOT_TESTED
+01:07:02.831 [gl] SHADER_BASIC=NOT_TESTED
+01:07:02.832 [gl] GEOMETRY_SHADER=NOT_TESTED
+01:07:02.833 [gl] UBO_SHADER=NOT_TESTED
+01:07:02.834 [gl] UBO=NOT_TESTED
+01:07:02.836 [gl] INTEGER_SHADER=NOT_TESTED
+01:07:02.836 [gl] INTEGER_TEXTURE=NOT_TESTED
+01:07:02.837 [gl] LOGIC_OP=NOT_TESTED
+01:07:02.838 [gl] SRGB_SHADER=NOT_TESTED
+01:07:02.839 [gl] SRGB_DEFAULT=NOT_TESTED
+01:07:02.840 [gl] SRGB_OFFSCREEN=NOT_TESTED
+01:07:02.841 [gl] SRGB=NOT_TESTED
+01:07:02.842 [gl] BASIC_VBO=NOT_TESTED
+01:07:02.843 [gl] INPUT=NOT_TESTED
+01:07:02.843 [gl] PRESENT=NOT_TESTED
+01:07:02.844 [gl] CLEAR_ONLY=0
+01:07:02.845 [gl] DRAW_LOOP=0
+01:07:02.846 [gl] FRAME_STAGE=NOT_TESTED
+01:07:02.846 [gl] STAGE_A=NOT_TESTED
+01:07:02.847 [gl] STAGE_B1=NOT_TESTED
+01:07:02.848 [gl] STAGE_B2M=NOT_TESTED
+01:07:02.848 [gl] STAGE_B2=NOT_TESTED
+01:07:02.849 [gl] STAGE_B2P=NOT_TESTED
+01:07:02.850 [gl] STAGE_C=NOT_TESTED
+01:07:02.850 [gl] STAGE_D=NOT_TESTED
+01:07:02.851 [gl] STAGE_INTEGER=NOT_TESTED
+01:07:02.852 [gl] STAGE_LOGIC_OP=NOT_TESTED
+01:07:02.852 [gl] STAGE_SRGB=NOT_TESTED
+01:07:02.853 [gl] STAGE_P0=NOT_TESTED
+01:07:02.854 [gl] STAGE_P1=NOT_TESTED
+01:07:02.854 [gl] STAGE_P2=NOT_TESTED
+01:07:02.868 [gl] DXIL_LOAD=PASS gle=0
+01:07:02.871 [gl] MESA_Z_LOAD=PASS gle=0
+01:07:02.881 [gl] MESA_GALLIUM_LOAD=PASS gle=203
+01:07:02.884 [gl] MESA_OPENGL32_LOAD=PASS gle=0
+01:07:02.885 [gl] MESA_PRELOAD=PASS
+01:07:02.935 [gl] SDL_INIT=PASS
+01:07:03.059 [gl] WINDOW=PASS
+01:07:03.127 [gl] GL_CONTEXT=PASS
+01:07:03.128 [gl] SWAP_INTERVAL=PASS
+01:07:03.129 [gl] SWAP_INTERVAL_ACTUAL=0
+01:07:03.130 [gl] GL_VERSION=4.6 (Core Profile) Mesa 26.3.1 (git-f7979bc051)
+01:07:03.130 [gl] GL_SHADING_LANGUAGE_VERSION=4.60
+01:07:03.131 [gl] GL_VENDOR=Microsoft Corporation
+01:07:03.132 [gl] GL_RENDERER=D3D12 (SraKmd_arden)
+01:07:03.132 [gl] GL_MAJOR_VERSION=4
+01:07:03.133 [gl] GL_MINOR_VERSION=6
+01:07:03.134 [gl] GL_PROFILE=CORE
+01:07:03.134 [gl] GL_EXTENSION_COUNT=202
+01:07:03.136 [gl] extensions written to scuwpp-gl-extensions.txt
+01:07:03.136 [gl] DOUBLEBUFFER_ACTUAL=1
+01:07:03.137 [gl] DRAW_BUFFER_BEFORE=0x0405
+01:07:03.138 [gl] DRAW_BUFFER_BEFORE_ERRORS=
+01:07:03.139 [gl] FRAME_STAGE=A-flush-start
+01:07:03.141 [gl] FRAME_STAGE=A-flush-returned
+01:07:03.143 [gl] STAGE_A=PASS
+01:07:03.144 [gl] DRAW_BUFFER_AFTER=0x0405
+01:07:03.144 [gl] DRAW_BUFFER_BACK_ERRORS=
+01:07:03.145 [gl] WINDOW_PIXELS=2560x1440
+01:07:03.145 [gl] FRAME_STAGE=B1-setup-start
+01:07:03.149 [gl] FRAME_STAGE=B1-setup-returned
+01:07:03.151 [gl] B1_SETUP=PASS
+01:07:03.152 [gl] FRAME_STAGE=B1-clear-start
+01:07:03.155 [gl] FRAME_STAGE=B1-clear-returned
+01:07:03.157 [gl] FRAME_STAGE=B1-flush-start
+01:07:03.160 [gl] FRAME_STAGE=B1-flush-returned
+01:07:03.163 [gl] FRAME_STAGE=B1-finish-start
+01:07:03.165 [gl] FRAME_STAGE=B1-finish-returned
+01:07:03.166 [gl] FRAME_STAGE=B1-read-start
+01:07:03.183 [gl] FRAME_STAGE=B1-read-returned
+01:07:03.185 [gl] B1_PIXEL=25,102,178,255
+01:07:03.186 [gl] FRAME_STAGE=B1-unbind-start
+01:07:03.188 [gl] FRAME_STAGE=B1-unbind-returned
+01:07:03.190 [gl] STAGE_B1=PASS
+01:07:03.190 [gl] SRGB_DEFAULT=1
+01:07:03.191 [gl] SDL actual context=3.3 profile=0x1 sRGB=1
+01:07:03.192 [gl] P0_DRAW_BUFFER=0x0405
+01:07:03.192 [gl] FRAME_STAGE=P0-clear-start
+01:07:03.194 [gl] FRAME_STAGE=P0-clear-returned
+01:07:03.196 [gl] FRAME_STAGE=P0-flush-start
+01:07:03.199 [gl] FRAME_STAGE=P0-flush-returned
+01:07:03.201 [gl] FRAME_STAGE=P0-finish-start
+01:07:03.203 [gl] FRAME_STAGE=P0-finish-returned
+01:07:03.205 [gl] FRAME_STAGE=P0-swap-start
+01:07:03.207 [gl] FRAME_STAGE=P0-swap-returned
+01:07:03.210 [gl] STAGE_P0=PASS
+01:07:03.210 [gl] P1_DRAW_BUFFER=0x0405
+01:07:03.211 [gl] FRAME_STAGE=P1-clear-start
+01:07:03.213 [gl] FRAME_STAGE=P1-clear-returned
+01:07:03.215 [gl] FRAME_STAGE=P1-flush-start
+01:07:03.217 [gl] FRAME_STAGE=P1-flush-returned
+01:07:03.219 [gl] FRAME_STAGE=P1-finish-start
+01:07:03.221 [gl] FRAME_STAGE=P1-finish-returned
+01:07:03.223 [gl] FRAME_STAGE=P1-swap-start
+01:07:03.225 [gl] FRAME_STAGE=P1-swap-returned
+01:07:03.227 [gl] STAGE_P1=PASS
+01:07:03.228 [gl] PRESENT=PASS
+01:07:03.250 [gl] SHADER_MINIMAL=LINKED
+01:07:03.251 [gl] FRAME_STAGE=B2M-clear-start
+01:07:03.253 [gl] FRAME_STAGE=B2M-clear-returned
+01:07:03.255 [gl] FRAME_STAGE=B2M-draw-start
+01:07:03.258 [gl] FRAME_STAGE=B2M-draw-returned
+01:07:03.260 [gl] FRAME_STAGE=B2M-flush-start
+01:07:03.302 [gl] FRAME_STAGE=B2M-flush-returned
+01:07:03.304 [gl] FRAME_STAGE=B2M-finish-start
+01:07:03.306 [gl] FRAME_STAGE=B2M-finish-returned
+01:07:03.308 [gl] FRAME_STAGE=B2M-read-start
+01:07:03.310 [gl] FRAME_STAGE=B2M-read-returned
+01:07:03.312 [gl] B2M_PIXEL=51,153,204,255
+01:07:03.313 [gl] FRAME_STAGE=B2M-unbind-start
+01:07:03.315 [gl] FRAME_STAGE=B2M-unbind-returned
+01:07:03.316 [gl] STAGE_B2M=PASS
+01:07:03.317 [gl] P2_DRAW_BUFFER=0x0405
+01:07:03.318 [gl] FRAME_STAGE=P2-clear-start
+01:07:03.319 [gl] FRAME_STAGE=P2-clear-returned
+01:07:03.321 [gl] FRAME_STAGE=P2-draw-start
+01:07:03.323 [gl] FRAME_STAGE=P2-draw-returned
+01:07:03.325 [gl] FRAME_STAGE=P2-flush-start
+01:07:03.327 [gl] FRAME_STAGE=P2-flush-returned
+01:07:03.330 [gl] FRAME_STAGE=P2-finish-start
+01:07:03.536 [gl] FRAME_STAGE=P2-finish-returned
+01:07:03.538 [gl] FRAME_STAGE=P2-swap-start
+01:07:03.540 [gl] FRAME_STAGE=P2-swap-returned
+01:07:03.542 [gl] STAGE_P2=PASS
+01:07:03.543 [gl] CLEAR_ONLY=0
+01:07:03.544 [gl] DRAW_LOOP=1
+01:07:03.544 [gl] FRAME_STAGE=FEATURE-basic-compile-start
+01:07:03.548 [gl] SHADER_BASIC=LINKED
+01:07:03.548 [gl] FRAME_STAGE=FEATURE-basic-compile-returned
+01:07:03.551 [gl] BASIC_VBO=PASS
+01:07:03.552 [gl] FRAME_STAGE=B2-clear-start
+01:07:03.554 [gl] FRAME_STAGE=B2-clear-returned
+01:07:03.556 [gl] FRAME_STAGE=B2-draw-start
+01:07:03.558 [gl] FRAME_STAGE=B2-draw-returned
+01:07:03.559 [gl] FRAME_STAGE=B2-flush-start
+01:07:03.583 [gl] FRAME_STAGE=B2-flush-returned
+01:07:03.585 [gl] FRAME_STAGE=B2-finish-start
+01:07:03.587 [gl] FRAME_STAGE=B2-finish-returned
+01:07:03.589 [gl] FRAME_STAGE=B2-read-start
+01:07:03.591 [gl] FRAME_STAGE=B2-read-returned
+01:07:03.593 [gl] B2_PIXEL=255,255,255,255
+01:07:03.594 [gl] FRAME_STAGE=B2-unbind-start
+01:07:03.596 [gl] FRAME_STAGE=B2-unbind-returned
+01:07:03.598 [gl] STAGE_B2=PASS
+01:07:03.599 [gl] B2P_DRAW_BUFFER=0x0405
+01:07:03.599 [gl] FRAME_STAGE=B2P-clear-start
+01:07:03.603 [gl] FRAME_STAGE=B2P-clear-returned
+01:07:03.605 [gl] FRAME_STAGE=B2P-draw-start
+01:07:03.607 [gl] FRAME_STAGE=B2P-draw-returned
+01:07:03.609 [gl] FRAME_STAGE=B2P-flush-start
+01:07:03.611 [gl] FRAME_STAGE=B2P-flush-returned
+01:07:03.613 [gl] FRAME_STAGE=B2P-finish-start
+01:07:03.615 [gl] FRAME_STAGE=B2P-finish-returned
+01:07:03.616 [gl] FRAME_STAGE=B2P-swap-start
+01:07:03.619 [gl] FRAME_STAGE=B2P-swap-returned
+01:07:03.621 [gl] STAGE_B2P=PASS
+01:07:03.621 [gl] SHADER_BASIC=PASS
+01:07:03.622 [gl] FRAME_STAGE=FEATURE-geometry-compile-start
+01:07:03.626 [gl] GEOMETRY_SHADER=LINKED
+01:07:03.627 [gl] FRAME_STAGE=FEATURE-geometry-compile-returned
+01:07:03.629 [gl] FRAME_STAGE=C-clear-start
+01:07:03.631 [gl] FRAME_STAGE=C-clear-returned
+01:07:03.633 [gl] FRAME_STAGE=C-draw-start
+01:07:03.635 [gl] FRAME_STAGE=C-draw-returned
+01:07:03.637 [gl] FRAME_STAGE=C-flush-start
+01:07:03.680 [gl] FRAME_STAGE=C-flush-returned
+01:07:03.682 [gl] FRAME_STAGE=C-finish-start
+01:07:03.684 [gl] FRAME_STAGE=C-finish-returned
+01:07:03.686 [gl] FRAME_STAGE=C-read-start
+01:07:03.688 [gl] FRAME_STAGE=C-read-returned
+01:07:03.690 [gl] GEOMETRY_PIXEL=255,255,255,255
+01:07:03.691 [gl] FRAME_STAGE=C-unbind-start
+01:07:03.693 [gl] FRAME_STAGE=C-unbind-returned
+01:07:03.694 [gl] STAGE_C=PASS
+01:07:03.695 [gl] GEOMETRY_SHADER=PASS
+01:07:03.696 [gl] FRAME_STAGE=FEATURE-ubo-compile-start
+01:07:03.699 [gl] UBO_SHADER=LINKED
+01:07:03.699 [gl] UBO=LINKED
+01:07:03.700 [gl] FRAME_STAGE=FEATURE-ubo-compile-returned
+01:07:03.702 [gl] UBO_INDEX=0
+01:07:03.703 [gl] FRAME_STAGE=D-clear-start
+01:07:03.705 [gl] FRAME_STAGE=D-clear-returned
+01:07:03.707 [gl] FRAME_STAGE=D-draw-start
+01:07:03.709 [gl] FRAME_STAGE=D-draw-returned
+01:07:03.711 [gl] FRAME_STAGE=D-flush-start
+01:07:03.734 [gl] FRAME_STAGE=D-flush-returned
+01:07:03.736 [gl] FRAME_STAGE=D-finish-start
+01:07:03.738 [gl] FRAME_STAGE=D-finish-returned
+01:07:03.740 [gl] FRAME_STAGE=D-read-start
+01:07:03.742 [gl] FRAME_STAGE=D-read-returned
+01:07:03.744 [gl] UBO_PIXEL=51,153,204,255
+01:07:03.745 [gl] FRAME_STAGE=D-unbind-start
+01:07:03.746 [gl] FRAME_STAGE=D-unbind-returned
+01:07:03.748 [gl] STAGE_D=PASS
+01:07:03.749 [gl] UBO=PASS
+01:07:03.750 [gl] FRAME_STAGE=FEATURE-integer-compile-start
+01:07:03.753 [gl] INTEGER_SHADER=LINKED
+01:07:03.753 [gl] FRAME_STAGE=FEATURE-integer-compile-returned
+01:07:03.755 [gl] INTEGER_FORMAT=R32UI
+01:07:03.757 [gl] INTEGER_UNIFORM=0
+01:07:03.758 [gl] FRAME_STAGE=INTEGER-clear-start
+01:07:03.759 [gl] FRAME_STAGE=INTEGER-clear-returned
+01:07:03.761 [gl] FRAME_STAGE=INTEGER-draw-start
+01:07:03.763 [gl] FRAME_STAGE=INTEGER-draw-returned
+01:07:03.765 [gl] FRAME_STAGE=INTEGER-flush-start
+01:07:03.792 [gl] FRAME_STAGE=INTEGER-flush-returned
+01:07:03.795 [gl] FRAME_STAGE=INTEGER-finish-start
+01:07:03.796 [gl] FRAME_STAGE=INTEGER-finish-returned
+01:07:03.798 [gl] FRAME_STAGE=INTEGER-read-start
+01:07:03.800 [gl] FRAME_STAGE=INTEGER-read-returned
+01:07:03.802 [gl] INTEGER_PIXEL=17,0,0,255
+01:07:03.803 [gl] FRAME_STAGE=INTEGER-unbind-start
+01:07:03.805 [gl] FRAME_STAGE=INTEGER-unbind-returned
+01:07:03.806 [gl] STAGE_INTEGER=PASS
+01:07:03.807 [gl] INTEGER_TEXTURE=PASS
+01:07:03.808 [gl] STAGE_LOGIC_OP=SKIPPED known LOGIC-flush-start hang in spike4-e1bdf4e
+01:07:03.808 [gl] LOGIC_OP=NOT_TESTED
+01:07:03.809 [gl] GAMEPADS=1
+01:07:03.809 [gl] gamepad id=2 name=Xbox One Game Controller
+01:07:03.810 [gl] FRAME_STAGE=loop-start
+01:07:03.814 [gl] INPUT=CONNECTED
+01:07:03.815 [gl] input buttons=0x0 left=(0,-1)
+01:07:03.816 [gl] FRAME_STAGE=clear-color-start
+01:07:03.819 [gl] FRAME_STAGE=clear-start
+01:07:03.820 [gl] FRAME_STAGE=draw-start
+01:07:03.822 [gl] FRAME_STAGE=draw-returned
+01:07:03.824 [gl] FRAME_STAGE=flush-start
+01:07:03.826 [gl] FRAME_STAGE=flush-returned
+01:07:03.828 [gl] FRAME_STAGE=finish-start
+01:07:03.829 [gl] FRAME_STAGE=finish-returned
+01:07:03.831 [gl] FRAME_STAGE=swap-start
+01:07:03.833 [gl] FRAME_STAGE=swap-returned
+01:07:03.835 [gl] PRESENT=PASS
+01:07:03.835 [gl] SHADER_MINIMAL=PASS
+01:07:03.836 [gl] FRAME_STAGE=frame-1-complete
+01:07:06.812 [gl] FRAMES=223
+01:07:06.812 [gl] FRAME_STAGE=MINIMAL-loop-complete
+01:07:06.814 [gl] FRAME_STAGE=FEATURE-srgb-compile-start
+01:07:06.817 [gl] SRGB_SHADER=LINKED
+01:07:06.818 [gl] FRAME_STAGE=FEATURE-srgb-compile-returned
+01:07:06.820 [gl] SRGB_SETUP=PASS
+01:07:06.821 [gl] FRAME_STAGE=SRGB-clear-start
+01:07:06.822 [gl] FRAME_STAGE=SRGB-clear-returned
+01:07:06.826 [gl] SRGB_ENABLED=1
+01:07:06.827 [gl] FRAME_STAGE=SRGB-draw-start
+01:07:06.828 [gl] FRAME_STAGE=SRGB-draw-returned
+01:07:06.830 [gl] FRAME_STAGE=SRGB-flush-start
+01:07:06.842 [gl] FRAME_STAGE=SRGB-flush-returned
+01:07:06.844 [gl] FRAME_STAGE=SRGB-finish-start
+01:07:06.846 [gl] FRAME_STAGE=SRGB-finish-returned
+01:07:06.847 [gl] FRAME_STAGE=SRGB-read-start
+01:07:06.850 [gl] FRAME_STAGE=SRGB-read-returned
+01:07:06.852 [gl] SRGB_PIXEL=188,137,225,255
+01:07:06.852 [gl] FRAME_STAGE=SRGB-unbind-start
+01:07:06.854 [gl] FRAME_STAGE=SRGB-unbind-returned
+01:07:06.856 [gl] SRGB_OFFSCREEN=PASS
+01:07:06.856 [gl] STAGE_SRGB=PASS
+01:07:06.857 [gl] SRGB=PASS
+01:07:06.857 [gl] FRAME_STAGE=complete
+01:07:06.860 [gl] native cleanup before Java: start
+01:07:06.861 [gl] native cleanup before Java: resources destroyed
+01:07:06.876 [gl] native cleanup before Java: context destroyed
+01:07:06.877 [gl] native cleanup before Java: window destroyed
+01:07:06.880 [gl] native cleanup before Java: SDL_Quit returned
+01:07:06.881 === SCUWPP Spike 4 Java SDL host begin ===
+01:07:06.887 [dll] LoadPackagedLibrary(VCRUNTIME140 relative: vcruntime140.dll)
+01:07:06.890 [dll] VCRUNTIME140 loaded OK
+01:07:06.894 [dll] LoadPackagedLibrary(VCRUNTIME140_1 relative: vcruntime140_1.dll)
+01:07:06.897 [dll] VCRUNTIME140_1 loaded OK
+01:07:06.901 [dll] LoadPackagedLibrary(MSVCP140 relative: msvcp140.dll)
+01:07:06.908 [dll] MSVCP140 loaded OK
+01:07:06.912 [dll] LoadPackagedLibrary(jvm.dll relative: jre\bin\server\jvm.dll)
+01:07:06.938 [dll] jvm.dll loaded OK
+01:07:06.943 [dll] LoadPackagedLibrary(lwjgl.dll relative: lwjgl.dll)
+01:07:06.951 [dll] lwjgl.dll loaded OK
+01:07:06.957 [dll] LoadPackagedLibrary(lwjgl_opengl.dll relative: lwjgl_opengl.dll)
+01:07:06.961 [dll] lwjgl_opengl.dll loaded OK
+01:07:06.967 [dll] LoadPackagedLibrary(mimalloc.dll relative: mimalloc.dll)
+01:07:06.974 [dll] mimalloc.dll loaded OK
+01:07:06.979 [dll] LoadPackagedLibrary(lwjgl_stb.dll relative: lwjgl_stb.dll)
+01:07:06.985 [dll] lwjgl_stb.dll loaded OK
+01:07:06.990 [dll] LoadPackagedLibrary(opus.dll relative: opus.dll)
+01:07:06.997 [dll] opus.dll loaded OK
+01:07:07.014 [jvm] explicit classpath jars=59 chars=7020 modLoader=FOUND
+01:07:07.460 [jvm] invoking scuwpp.EngineSdlSmoke.main
