@@ -1,0 +1,533 @@
+From 4f84a9993bc9236579a446c99467e61f4d8add59 Mon Sep 17 00:00:00 2001
+From: Vibe Agent <vibe@mistral.ai>
+Date: Tue, 29 Dec 2026 00:21:21 +0000
+Subject: [PATCH] Add SCUWPP autoloop: watch SCUWPP releases, deploy MSIX to
+ Xbox via WDP
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+New scuwpp-autoloop.js module (independent from the Tiramisu autoloop):
+- Watches BrookLP-hub/SCUWPP releases with spike1-<shortsha> tags
+- Downloads SCUWPP-Spike1.msix + SCUWPP-dev.cer from GitHub
+- Installs via Xbox Device Portal (reuses xbox.js WDP client)
+- Launches app (workload runs automatically, no game-server needed)
+- Pulls scuwpp.log / jit.log / spike1-result.txt from LocalState
+- Sends Telegram summary with W^X probe + JVM result
+
+API endpoints:
+- GET  /api/scuwpp/status
+- POST /api/scuwpp/run
+- POST /api/scuwpp/settings
+
+Disabled by default (enabled=false) — opt-in after Xbox creds are configured.
+Auto-stops after 3 consecutive failures.
+
+77/77 tests pass (70 existing + 7 new).
+
+Co-authored-by: BrookLP-hub <347175586+BrookLP-hub@users.noreply.github.com>
+---
+ sc-console/scuwpp-autoloop.js           | 330 ++++++++++++++++++++++++
+ sc-console/server.js                    |  40 ++-
+ sc-console/test/scuwpp-autoloop.test.js |  75 ++++++
+ 3 files changed, 444 insertions(+), 1 deletion(-)
+ create mode 100644 sc-console/scuwpp-autoloop.js
+ create mode 100644 sc-console/test/scuwpp-autoloop.test.js
+
+diff --git a/sc-console/scuwpp-autoloop.js b/sc-console/scuwpp-autoloop.js
+new file mode 100644
+index 0000000..9513ce1
+--- /dev/null
++++ b/sc-console/scuwpp-autoloop.js
+@@ -0,0 +1,330 @@
++#!/usr/bin/env node
++'use strict';
++
++// scuwpp-autoloop.js — Vollautomatischer SCUWPP-Deploy-Rundencyklus.
++//
++// Watcht BrookLP-hub/SCUWPP Releases (Tags: spike1-<shortsha>) ->
++// SCUWPP-Spike1.msix + SCUWPP-dev.cer laden -> per Xbox-WDP installieren ->
++// App starten (Workload laeuft automatisch an, kein Spielstart noetig) ->
++// warten -> scuwpp.log / jit.log / spike1-result.txt aus LocalState ziehen ->
++// Kurzfassung per Telegram.
++//
++// Bewusst einfach gegenueber dem Tiramisu-Autoloop: kein HTTP-Game-Server,
++// keine Startdateien, kein Mods-Push. SCUWPP ist ein nativer UWP-Host mit
++// eingebettetem JVM; der Spike-Workload laeuft bei App-Start automatisch.
++//
++// Keine Abhaengigkeiten, Node >= 18.
++
++const fs = require('fs');
++const http = require('http');
++const https = require('https');
++const path = require('path');
++
++function log(msg) { console.log(new Date().toISOString(), '[scuwpp-autoloop]', msg); }
++function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
++
++function httpJson(url, headers, depth) {
++  depth = depth || 0;
++  return new Promise(function (resolve, reject) {
++    if (depth > 4) return reject(new Error('zu viele Redirects'));
++    const mod = url.indexOf('https:') === 0 ? https : http;
++    const req = mod.get(url, { headers: Object.assign({ 'User-Agent': 'scuwpp-autoloop' }, headers || {}) }, function (res) {
++      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
++        res.resume();
++        return resolve(httpJson(res.headers.location, headers, depth + 1));
++      }
++      let data = '';
++      res.on('data', function (c) { data += c; });
++      res.on('end', function () {
++        if (res.statusCode !== 200) return reject(new Error('HTTP ' + res.statusCode + ' von ' + url));
++        try { resolve(JSON.parse(data)); } catch (e) { reject(e); }
++      });
++    });
++    req.on('error', reject);
++    req.setTimeout(30000, function () { req.destroy(new Error('Timeout')); });
++  });
++}
++
++function httpDownload(url, outFile, depth) {
++  depth = depth || 0;
++  return new Promise(function (resolve, reject) {
++    if (depth > 4) return reject(new Error('zu viele Redirects'));
++    const mod = url.indexOf('https:') === 0 ? https : http;
++    const req = mod.get(url, { headers: { 'User-Agent': 'scuwpp-autoloop' } }, function (res) {
++      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
++        res.resume();
++        return resolve(httpDownload(res.headers.location, outFile, depth + 1));
++      }
++      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
++      const ws = fs.createWriteStream(outFile);
++      res.pipe(ws);
++      ws.on('finish', function () { resolve({ file: outFile, size: fs.statSync(outFile).size }); });
++      ws.on('error', reject);
++    });
++    req.on('error', reject);
++    req.setTimeout(300000, function () { req.destroy(new Error('Timeout im Download')); });
++  });
++}
++
++// SCUWPP-Paket auf der Konsole finden. Matcht auf den Family-Namen
++// (BrookLP-hub.SCUWPPSpike1_...), da der FullName die Version enthaelt.
++function selectScuwppApp(apps) {
++  let best = null;
++  for (const app of (apps || [])) {
++    if (!app) continue;
++    const fn = String(app.fullName || '');
++    const fam = String(app.familyName || '');
++    if (!/^BrookLP-hub\.SCUWPP/i.test(fn) && !/^BrookLP-hub\.SCUWPP/i.test(fam)) continue;
++    // Bei mehreren installierten Versionen: die mit dem lexicographisch
++    // groessten FullName nehmen (Version ist im Namen, neuere Builds haben
++    // hoehere Version). Fuer Spike 1 ist die Version konstant 0.1.0.0, also
++    // ist das primaer ein Fallback auf den einzigen Eintrag.
++    if (!best || fn > String(best.fullName || '')) best = app;
++  }
++  return best;
++}
++
++// Extrahiert den Short-SHA aus einem spike1-<sha> Tag.
++function shaFromTag(tag) {
++  const m = /^spike1-([0-9a-f]{7,})$/i.exec(String(tag || ''));
++  return m ? m[1].toLowerCase() : '';
++}
++
++module.exports = function createScuwppAutoloop(ctx) {
++  const persistDir = ctx.persistDir || __dirname;
++  const xbox = ctx.xboxApi;
++  const statePath = path.join(persistDir, 'scuwpp-autoloop.json');
++  const dlDir = path.join(persistDir, 'scuwpp-autoloop-downloads');
++
++  const defaults = {
++    enabled: false,                          // opt-in: erst nach Setup aktivieren
++    repo: 'BrookLP-hub/SCUWPP',
++    tagPrefix: 'spike1-',
++    familyFallback: 'BrookLP-hub.SCUWPPSpike1_khq91b3d51dba',
++    runSeconds: 90,                          // JVM-Boot + JIT-Workload
++    bootSeconds: 5,
++    pollMinutes: 5,
++    saveRoot: '/storage/emulated/0/XboxLogs',
++    installedSha: '',
++    maxRetries: 3
++  };
++
++  function readState() {
++    try { return Object.assign({}, defaults, JSON.parse(fs.readFileSync(statePath, 'utf8'))); }
++    catch (e) { return Object.assign({}, defaults); }
++  }
++  function writeState(s) {
++    try { fs.writeFileSync(statePath, JSON.stringify(s, null, 2)); }
++    catch (e) { log('Status schreiben fehlgeschlagen: ' + ((e && e.message) || e)); }
++  }
++
++  function notify(text) {
++    const cfg = ctx.botCfg || {};
++    if (!cfg.token || !cfg.chatId) { log('(kein Telegram) ' + text.replace(/\n/g, ' | ')); return Promise.resolve(); }
++    return fetch('https://api.telegram.org/bot' + cfg.token + '/sendMessage', {
++      method: 'POST', headers: { 'Content-Type': 'application/json' },
++      body: JSON.stringify({ chat_id: cfg.chatId, text: text })
++    }).then(function () { log('Telegram-Kurzfassung gesendet.'); }).catch(function (err) { log('Telegram fehlgeschlagen: ' + ((err && err.message) || err)); });
++  }
++
++  function xboxCfg() { return ctx.xboxCfg || {}; }
++
++  async function findScuwppApp() {
++    const res = await xbox.listApps(xboxCfg());
++    const apps = (res && res.apps) || [];
++    return selectScuwppApp(apps);
++  }
++
++  // Neuestes spike1-<sha> Release mit MSIX-Asset finden.
++  async function latestRelease(repo, tagPrefix) {
++    const rels = await httpJson('https://api.github.com/repos/' + repo + '/releases?per_page=30');
++    let best = null;
++    for (const r of (rels || [])) {
++      if (r.draft) continue;                  // Drafts sind fuer unauth. API unsichtbar
++      const tag = String(r.tag_name || '');
++      if (tag.indexOf(tagPrefix) !== 0) continue;
++      const sha = shaFromTag(tag);
++      if (!sha) continue;
++      const assets = (r.assets || []).filter(function (a) { return /\.msix$/i.test(a.name || '') || /\.cer$/i.test(a.name || ''); });
++      if (!assets.some(function (a) { return /\.msix$/i.test(a.name || ''); })) continue;
++      // Neuestes Release = zuerst in der Liste (GitHub sortiert nach created_at desc)
++      if (!best) best = { tag: tag, sha: sha, assets: assets, publishedAt: r.published_at || '' };
++    }
++    return best;
++  }
++
++  async function downloadAssets(rel) {
++    fs.mkdirSync(dlDir, { recursive: true });
++    const out = [];
++    for (const a of rel.assets) {
++      const local = path.join(dlDir, rel.tag + '__' + a.name);
++      if (!fs.existsSync(local) || fs.statSync(local).size !== a.size) {
++        log('Lade ' + a.name + ' (' + Math.round((a.size || 0) / 1048576) + ' MiB)...');
++        await httpDownload(a.browser_download_url, local);
++      }
++      out.push(local);
++    }
++    return out;
++  }
++
++  let running = false;
++  async function runRound(reason) {
++    if (running) return { ok: false, error: 'Es laeuft bereits eine Runde' };
++    running = true;
++    const t0 = Date.now();
++    let state = readState();
++    const lines = ['SCUWPP-Runde ' + reason + ':'];
++    try {
++      if (!state.enabled) throw new Error('SCUWPP-Autoloop ist deaktiviert (enabled=false)');
++
++      const rel = await latestRelease(state.repo, state.tagPrefix);
++      if (!rel) throw new Error('kein spike1-* Release mit MSIX im Repo ' + state.repo + ' gefunden');
++      lines.push('Release: ' + rel.tag + ' (SHA ' + rel.sha + ')');
++
++      // Gleicher SHA wie zuletzt installiert? -> kein Redeploy.
++      if (state.installedSha === rel.sha) {
++        lines.push('SHA ' + rel.sha + ' bereits installiert - kein Redeploy.');
++        return { ok: true, skipped: true, lines: lines };
++      }
++
++      // Download + Install
++      const files = await downloadAssets(rel);
++      const msix = files.find(function (f) { return /\.msix$/i.test(f); });
++      const cer = files.filter(function (f) { return /\.cer$/i.test(f); });
++
++      const appBefore = await findScuwppApp();
++      let pfn = (appBefore && appBefore.fullName) || state.familyFallback;
++      const family = (appBefore && appBefore.familyName) || state.familyFallback.split('_')[0];
++      const rid = (appBefore && appBefore.rid) || (family + '!App');
++
++      try { await xbox.killApp(xboxCfg(), pfn); } catch (e) { /* lief evtl. nicht */ }
++      await sleep(3000);
++
++      lines.push('Installiere ' + path.basename(msix) + '...');
++      const res = await xbox.installAppx(xboxCfg(), [msix].concat(cer));
++      let installed = Boolean(res && res.ok);
++      if (!installed && /already installed|reinstallation/i.test(String((res && res.message) || ''))) {
++        lines.push('Install: bereits vorhanden (WDP 0x80073D06) - uebersprungen.');
++        installed = true;
++      }
++      lines.push('Install: ' + (installed ? 'ok' : 'FEHLGESCHLAGEN - ' + String((res && res.message) || '').slice(0, 160)));
++      if (!installed) throw new Error('Installation fehlgeschlagen: ' + String((res && res.message) || 'unbekannt'));
++
++      state.installedSha = rel.sha;
++      state.retries = 0;
++      writeState(state);
++
++      // Paket-Vollname nach Install frisch aufloesen (kann sich geaendert haben)
++      const appNow = await findScuwppApp();
++      if (appNow && appNow.fullName) pfn = appNow.fullName;
++      lines.push('Paket: ' + pfn);
++
++      // App starten — der Spike-Workload laeuft automatisch an.
++      await xbox.launchApp(xboxCfg(), rid, family, pfn);
++      lines.push('App gestartet. Warte ' + state.runSeconds + 's auf Workload...');
++
++      await sleep((state.runSeconds || 90) * 1000);
++
++      // App vor dem Pull beenden (offene Log-Handles blockieren WDP-Lesen)
++      try { await xbox.killApp(xboxCfg(), pfn); } catch (e) { /* egal */ }
++      await sleep(5000);
++
++      // Logs ziehen: pullLogs scannt LocalState per BFS nach .log-Dateien.
++      // zusaetzlich spike1-result.txt explizit lesen (kein .log-Suffix).
++      let pulled = null;
++      try {
++        pulled = await xbox.pullLogs(xboxCfg(), pfn, state.saveRoot);
++        lines.push('Logs: ' + (pulled && pulled.message));
++      } catch (e) {
++        lines.push('Log-Pull fehlgeschlagen: ' + ((e && e.message) || e));
++      }
++
++      // spike1-result.txt explizit nachziehen (kein .log-Suffix, wird von
++      // pullLogs nicht erfasst)
++      if (pulled && pulled.dir) {
++        try {
++          const resultLocal = path.join(pulled.dir, 'spike1-result.txt');
++          await xbox.readFileFull(xboxCfg(), 'LocalAppData', pfn, '', 'spike1-result.txt', resultLocal);
++          lines.push('spike1-result.txt gesichert.');
++          if (pulled.files) pulled.files.push({ name: 'spike1-result.txt', sub: 'LocalState', local: resultLocal, ok: true });
++        } catch (e) {
++          lines.push('spike1-result.txt nicht gefunden (JVM evtl. nicht gestartet): ' + String((e && e.message) || e).slice(0, 120));
++        }
++      }
++
++      // Kurze Analyse der scuwpp.log fuer die Telegram-Zusammenfassung
++      let wxResult = '';
++      let jvmResult = '';
++      const scuwppLog = pulled && pulled.files && pulled.files.find(function (f) { return f.ok && /scuwpp\.log/i.test(f.name); });
++      if (scuwppLog && scuwppLog.local) {
++        try {
++          const t = fs.readFileSync(scuwppLog.local, 'utf8');
++          const wx = /\[wx\] probe result: (PASS|FAIL)/.exec(t);
++          if (wx) wxResult = 'W^X: ' + wx[1];
++          const jvm = /\[jvm\] (JitTest\.main returned cleanly|LoadPackagedLibrary FAILED[^\r\n]*|JNI_CreateJavaVM FAILED[^\r\n]*)/.exec(t);
++          if (jvm) jvmResult = jvm[1].slice(0, 120);
++          const end = /=== SCUWPP Spike 1 end: (.+) ===/.exec(t);
++          if (end) lines.push('Ergebnis: ' + end[1]);
++        } catch (e) { /* Analyse optional */ }
++      }
++
++      state.lastRun = { at: new Date().toISOString(), tag: rel.tag, sha: rel.sha, ok: true };
++      writeState(state);
++
++      const elapsed = Math.round((Date.now() - t0) / 1000);
++      lines.push('Runde fertig in ' + elapsed + 's.');
++      const summary = lines.join('\n') + (wxResult ? '\n' + wxResult : '') + (jvmResult ? '\nJVM: ' + jvmResult : '');
++      return { ok: true, lines: lines, summary: summary, pulled: pulled };
++    } catch (err) {
++      const msg = String((err && err.message) || err);
++      lines.push('FEHLER: ' + msg);
++      state.retries = (state.retries || 0) + 1;
++      state.lastRun = { at: new Date().toISOString(), ok: false, error: msg };
++      writeState(state);
++      if (state.retries >= (state.maxRetries || 3)) {
++        state.enabled = false;
++        writeState(state);
++        lines.push('Autostop nach ' + state.retries + ' Fehlversuchen.');
++      }
++      return { ok: false, error: msg, lines: lines };
++    } finally {
++      running = false;
++    }
++  }
++
++  async function notifyRound(reason, res) {
++    const text = (res && res.summary) || (res && res.lines ? res.lines.join('\n') : '') || ('SCUWPP-Runde ' + reason + ': ' + ((res && res.error) || 'unbekannt'));
++    await notify(text);
++  }
++
++  const api = {
++    runRound: runRound,
++    runAndNotify: async function (reason) {
++      const res = await runRound(reason || 'manuell');
++      await notifyRound(reason || 'manuell', res);
++      return res;
++    },
++    status: function () {
++      const s = readState();
++      return {
++        enabled: s.enabled, repo: s.repo, tagPrefix: s.tagPrefix,
++        runSeconds: s.runSeconds, pollMinutes: s.pollMinutes,
++        installedSha: s.installedSha, running: running,
++        lastRun: s.lastRun || null, retries: s.retries || 0
++      };
++    },
++    setEnabled: function (on) { const s = readState(); s.enabled = Boolean(on); if (s.enabled) s.retries = 0; writeState(s); return this.status(); },
++    setSettings: function (patch) {
++      const s = readState();
++      for (const k of ['repo', 'tagPrefix', 'runSeconds', 'pollMinutes', 'saveRoot', 'bootSeconds', 'familyFallback']) {
++        if (patch && patch[k] !== undefined) s[k] = patch[k];
++      }
++      writeState(s);
++      return this.status();
++    }
++  };
++  return api;
++};
++
++module.exports.selectScuwppApp = selectScuwppApp;
++module.exports.shaFromTag = shaFromTag;
+diff --git a/sc-console/server.js b/sc-console/server.js
+index 76afeb7..522f490 100644
+--- a/sc-console/server.js
++++ b/sc-console/server.js
+@@ -88,12 +88,15 @@ const server = http.createServer(async function (req, res) {
+     if (req.method === 'GET' && url.pathname === '/api/status') {
+       let autoloop = null;
+       try { autoloop = autoloopApi ? autoloopApi.status() : null; } catch (e) {}
++      let scuwppAutoloop = null;
++      try { scuwppAutoloop = scuwppAutoloopApi ? scuwppAutoloopApi.status() : null; } catch (e) {}
+       json({
+         service: 'sc-console',
+         xboxConfigured: Boolean(XBOX_CFG.host),
+         romDir: XBOX_CFG.romDir,
+         tgSendConfigured: Boolean(BOT_CFG.token && BOT_CFG.chatId),
+-        autoloop: autoloop
++        autoloop: autoloop,
++        scuwppAutoloop: scuwppAutoloop
+       });
+       return;
+     }
+@@ -338,6 +341,29 @@ const server = http.createServer(async function (req, res) {
+       json(autoloopApi.status());
+       return;
+     }
++    // ---- SCUWPP-Autoloop (nativer UWP-Host, unabhaengig vom Tiramisu-Loop) ----
++    if (req.method === 'GET' && url.pathname === '/api/scuwpp/status') {
++      json(scuwppAutoloopApi ? scuwppAutoloopApi.status() : { error: 'SCUWPP-Autoloop nicht initialisiert' });
++      return;
++    }
++    if (req.method === 'POST' && url.pathname === '/api/scuwpp/run') {
++      if (!scuwppAutoloopApi) return json({ error: 'SCUWPP-Autoloop nicht initialisiert' }, 500);
++      const st = scuwppAutoloopApi.status();
++      if (st.running) return json({ error: 'Es laeuft bereits eine SCUWPP-Runde' }, 409);
++      scuwppAutoloopApi.runAndNotify('manuell').catch(function (e) { log('SCUWPP-Runde fehlgeschlagen: ' + ((e && e.message) || e)); });
++      json({ ok: true, message: 'SCUWPP-Runde gestartet (Ergebnis per Telegram und unter /api/scuwpp/status)', status: st });
++      return;
++    }
++    if (req.method === 'POST' && url.pathname === '/api/scuwpp/settings') {
++      const body = await readBody(req);
++      let data;
++      try { data = JSON.parse(body || '{}'); } catch (err) { data = {}; }
++      if (!scuwppAutoloopApi) return json({ error: 'SCUWPP-Autoloop nicht initialisiert' }, 500);
++      if (data && data.enabled !== undefined) { scuwppAutoloopApi.setEnabled(Boolean(data.enabled)); delete data.enabled; }
++      if (data && Object.keys(data).length) scuwppAutoloopApi.setSettings(data);
++      json(scuwppAutoloopApi.status());
++      return;
++    }
+     if (req.method === 'GET' && url.pathname === '/api/settings') {
+       json({
+         tgTokenSet: Boolean(BOT_CFG.token),
+@@ -381,6 +407,7 @@ const server = http.createServer(async function (req, res) {
+ 
+ // ---------------- Autoloop (SC-Runde vollautomatisch) ----------------
+ let autoloopApi = null;
++let scuwppAutoloopApi = null;
+ function startAutoloop() {
+   try {
+     autoloopApi = require('./autoloop')({
+@@ -392,6 +419,17 @@ function startAutoloop() {
+   } catch (err) {
+     log('Autoloop konnte nicht gestartet werden: ' + ((err && err.message) || err));
+   }
++  try {
++    scuwppAutoloopApi = require('./scuwpp-autoloop')({
++      persistDir: path.dirname(CONFIG_PATH),
++      xboxApi: xboxApi,
++      xboxCfg: XBOX_CFG,
++      botCfg: BOT_CFG
++    });
++    log('SCUWPP-Autoloop initialisiert (standardmaessig deaktiviert).');
++  } catch (err) {
++    log('SCUWPP-Autoloop konnte nicht gestartet werden: ' + ((err && err.message) || err));
++  }
+ }
+ if (fs.existsSync(path.join(__dirname, 'jobs', 'pending.json'))) {
+   log('Einmal-Job vorhanden: Autoloop erst nach Job-Ende (pending.json -> done)');
+diff --git a/sc-console/test/scuwpp-autoloop.test.js b/sc-console/test/scuwpp-autoloop.test.js
+new file mode 100644
+index 0000000..757ec87
+--- /dev/null
++++ b/sc-console/test/scuwpp-autoloop.test.js
+@@ -0,0 +1,75 @@
++'use strict';
++
++const test = require('node:test');
++const assert = require('node:assert');
++const path = require('path');
++
++const mod = require(path.join(__dirname, '..', 'scuwpp-autoloop.js'));
++
++test('shaFromTag extrahiert Short-SHA aus spike1-<sha> Tags', () => {
++  assert.strictEqual(mod.shaFromTag('spike1-89ea590'), '89ea590');
++  assert.strictEqual(mod.shaFromTag('spike1-3a0e804'), '3a0e804');
++  assert.strictEqual(mod.shaFromTag('spike1-ABC1234'), 'abc1234');
++});
++
++test('shaFromTag lehnt ungueltige Tags ab', () => {
++  assert.strictEqual(mod.shaFromTag('spike1'), '');
++  assert.strictEqual(mod.shaFromTag('v0.2.71.0'), '');
++  assert.strictEqual(mod.shaFromTag('spike1-'), '');
++  assert.strictEqual(mod.shaFromTag(''), '');
++  assert.strictEqual(mod.shaFromTag(null), '');
++  assert.strictEqual(mod.shaFromTag('spike1-xyz'), '');
++});
++
++test('selectScuwppApp findet SCUWPP-Paket per Family-Prefix', () => {
++  const apps = [
++    { fullName: 'Xan.Tiramisu_0.2.71.0_x64__x81jywntpvgne', familyName: 'Xan.Tiramisu_x81jywntpvgne', rid: 'App' },
++    { fullName: 'BrookLP-hub.SCUWPPSpike1_0.1.0.0_x64__khq91b3d51dba', familyName: 'BrookLP-hub.SCUWPPSpike1_khq91b3d51dba', rid: 'App' },
++    { fullName: 'Microsoft.MinecraftUWP_1.0.0.0_x64__8wekyb3d8bbwe', familyName: 'Microsoft.MinecraftUWP_8wekyb3d8bbwe', rid: 'App' }
++  ];
++  const found = mod.selectScuwppApp(apps);
++  assert.ok(found);
++  assert.strictEqual(found.familyName, 'BrookLP-hub.SCUWPPSpike1_khq91b3d51dba');
++});
++
++test('selectScuwppApp liefert null ohne SCUWPP-Paket', () => {
++  const apps = [
++    { fullName: 'Xan.Tiramisu_0.2.71.0_x64__x81jywntpvgne', familyName: 'Xan.Tiramisu_x81jywntpvgne', rid: 'App' }
++  ];
++  assert.strictEqual(mod.selectScuwppApp(apps), null);
++  assert.strictEqual(mod.selectScuwppApp([]), null);
++  assert.strictEqual(mod.selectScuwppApp(null), null);
++});
++
++test('selectScuwppApp matcht auch auf fullName allein', () => {
++  const apps = [
++    { fullName: 'BrookLP-hub.SCUWPPSpike1_0.1.0.0_x64__khq91b3d51dba', familyName: '', rid: 'App' }
++  ];
++  const found = mod.selectScuwppApp(apps);
++  assert.ok(found);
++  assert.strictEqual(found.rid, 'App');
++});
++
++test('Modul exportiert Factory-Funktion', () => {
++  assert.strictEqual(typeof mod, 'function');
++  const api = mod({ persistDir: '/tmp/scuwpp-test', xboxApi: {}, xboxCfg: {}, botCfg: {} });
++  assert.ok(api);
++  assert.strictEqual(typeof api.runRound, 'function');
++  assert.strictEqual(typeof api.runAndNotify, 'function');
++  assert.strictEqual(typeof api.status, 'function');
++  assert.strictEqual(typeof api.setEnabled, 'function');
++  assert.strictEqual(typeof api.setSettings, 'function');
++});
++
++test('Status liefert Defaults (enabled=false)', () => {
++  const os = require('os');
++  const dir = fs => fs;
++  const tmpDir = require('fs').mkdtempSync(path.join(os.tmpdir(), 'scuwpp-test-'));
++  const api = mod({ persistDir: tmpDir, xboxApi: {}, xboxCfg: {}, botCfg: {} });
++  const st = api.status();
++  assert.strictEqual(st.enabled, false);
++  assert.strictEqual(st.repo, 'BrookLP-hub/SCUWPP');
++  assert.strictEqual(st.tagPrefix, 'spike1-');
++  assert.strictEqual(st.installedSha, '');
++  assert.strictEqual(st.running, false);
++});
+-- 
+2.47.3
+
