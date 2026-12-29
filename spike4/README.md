@@ -10,9 +10,12 @@ then proved that clear and the first draw return, but `SDL_GL_SwapWindow` does
 not: its last persistent state is `FRAME_STAGE=swap-start`. See the
 [`b87a6b5`](../docs/console/2026-12-29-spike4-b87a6b5/README.md) and
 [`93434dc`](../docs/console/2026-12-29-spike4-93434dc/README.md) evidence.
-The current source tests swap interval 0 instead of 1 and records the actual
-interval returned by SDL; that change still requires its own CI and hardware
-result before it can be called a fix.
+[`spike4-1b48d5d`](../docs/console/2026-12-29-spike4-1b48d5d/README.md)
+subsequently proved `SWAP_INTERVAL_ACTUAL=0` on hardware, but the swap still
+did not return. The current source adds first-frame `glFlush`/`glFinish`
+stages and an unhandled-exception log to separate GPU synchronization,
+presentation, hangs, and crashes; this diagnostic still needs CI and hardware
+verification.
 
 This is a separate native MSIX. It does not contain the JVM, Severed Chains
 engine, game shaders, disc images, extracted assets, or mods. It tests the
@@ -70,7 +73,9 @@ From the app's `LocalState` (package name starts with
 
 Diagnostic builds also record `FRAME_STAGE` in `scuwpp-gl-result.txt` and
 write that file before and after the first clear, draw, and swap. Builds after
-`93434dc` additionally record `SWAP_INTERVAL_ACTUAL`.
+`93434dc` additionally record `SWAP_INTERVAL_ACTUAL`; newer diagnostics add
+`flush-start`, `finish-start`, and `finish-returned` stages plus
+`UNHANDLED_EXCEPTION` logs for native crashes.
 
 Also send the package version, a screenshot, whether the controller changed
 the image, and whether the app stayed active. If activation fails before the

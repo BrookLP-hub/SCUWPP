@@ -91,6 +91,32 @@ void record(Result& result, const std::string& key, const std::string& value, bo
     if (log) LOG("[gl] %s=%s", key.c_str(), value.c_str());
 }
 
+Result* activeResult = nullptr;
+
+LONG WINAPI probeExceptionFilter(EXCEPTION_POINTERS* exception) {
+    const DWORD code = exception && exception->ExceptionRecord ? exception->ExceptionRecord->ExceptionCode : 0;
+    const void* address = exception && exception->ExceptionRecord ? exception->ExceptionRecord->ExceptionAddress : nullptr;
+    LOG("[gl] UNHANDLED_EXCEPTION code=0x%08lX address=%p", static_cast<unsigned long>(code), address);
+    if (activeResult) {
+        char stage[64];
+        std::snprintf(stage, sizeof(stage), "crash-0x%08lX", static_cast<unsigned long>(code));
+        record(*activeResult, "FRAME_STAGE", stage);
+        activeResult->write(true);
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+struct ResultGuard {
+    explicit ResultGuard(Result& result) {
+        activeResult = &result;
+        ::SetUnhandledExceptionFilter(probeExceptionFilter);
+    }
+    ~ResultGuard() {
+        activeResult = nullptr;
+        ::SetUnhandledExceptionFilter(nullptr);
+    }
+};
+
 struct GlApi {
     decltype(&::glGetString) GetString{};
     decltype(&::glGetStringi) GetStringi{};
@@ -98,6 +124,8 @@ struct GlApi {
     decltype(&::glGetError) GetError{};
     decltype(&::glClearColor) ClearColor{};
     decltype(&::glClear) Clear{};
+    decltype(&::glFlush) Flush{};
+    decltype(&::glFinish) Finish{};
     decltype(&::glViewport) Viewport{};
     decltype(&::glEnable) Enable{};
     decltype(&::glDisable) Disable{};
@@ -150,6 +178,8 @@ std::vector<std::string> loadBaseGl(GlApi& gl) {
     loadGl(gl.GetError, "glGetError", missing);
     loadGl(gl.ClearColor, "glClearColor", missing);
     loadGl(gl.Clear, "glClear", missing);
+    loadGl(gl.Flush, "glFlush", missing);
+    loadGl(gl.Finish, "glFinish", missing);
     loadGl(gl.Viewport, "glViewport", missing);
     loadGl(gl.Enable, "glEnable", missing);
     loadGl(gl.Disable, "glDisable", missing);
@@ -430,6 +460,7 @@ std::string drawAndCheck(GlApi& gl, GLuint program, GLuint vao) {
 int SDLCALL runGlProbe(int, char**) {
     Result result;
     result.directory = localStatePath();
+    ResultGuard resultGuard(result);
     record(result, "SDL_INIT", "NOT_TESTED");
     record(result, "GL_CONTEXT", "NOT_TESTED");
     record(result, "SHADER_BASIC", "NOT_TESTED");
@@ -689,8 +720,20 @@ int SDLCALL runGlProbe(int, char**) {
             if (firstFrame) frameStage("clear-start");
             gl.Clear(GL_COLOR_BUFFER_BIT);
             if (firstFrame) frameStage("draw-start");
-            const std::string errors = drawAndCheck(gl, programs.basic, vao);
+            std::string errors = drawAndCheck(gl, programs.basic, vao);
             if (firstFrame) frameStage("draw-returned");
+            if (firstFrame) {
+                frameStage("flush-start");
+                gl.Flush();
+                frameStage("finish-start");
+                gl.Finish();
+                frameStage("finish-returned");
+                const std::string syncErrors = glErrors(gl);
+                if (!syncErrors.empty()) {
+                    if (!errors.empty()) errors += ",";
+                    errors += syncErrors;
+                }
+            }
             if (!errors.empty()) {
                 record(result, "SHADER_BASIC", "FAIL frame " + errors);
                 gl.DeleteProgram(programs.basic);
