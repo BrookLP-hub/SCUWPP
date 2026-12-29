@@ -1,6 +1,7 @@
 package scuwpp;
 
 import legend.core.GameEngine;
+import legend.core.audio.AudioThread;
 import legend.core.platform.SdlPlatformManager;
 import legend.core.platform.Window;
 import legend.core.renderer.RenderApi;
@@ -19,8 +20,10 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class EngineSdlSmoke {
   private static final String[] REQUIRED_RUNTIME_FILES = {
@@ -257,6 +260,11 @@ public final class EngineSdlSmoke {
     }
   }
 
+  private static void verifyOpenal() {
+    final List<String> devices = AudioThread.getDevices();
+    record("SCUWPP-BOOT-OPENAL-ENUM-PASS devices=" + devices.size() + " names=" + devices);
+  }
+
   private static long readBootTimeout(final Path localState, final long defaultValue) {
     try {
       final Path file = localState.resolve("scuwpp-boot-timeout-ms.txt");
@@ -273,12 +281,31 @@ public final class EngineSdlSmoke {
     return defaultValue;
   }
 
+  private static long readAudioListenMs(final Path localState) {
+    try {
+      final Path file = localState.resolve("scuwpp-audio-listen-ms.txt");
+      if(Files.exists(file)) {
+        final long value = Long.parseLong(Files.readString(file).trim());
+        if(value < 0 || value > 120_000) {
+          throw new IllegalArgumentException("Audio listen window outside 0..120000 ms: " + value);
+        }
+        return value;
+      }
+    } catch(final Throwable t) {
+      record("SCUWPP-BOOT-AUDIO-LISTEN-FAIL " + t);
+    }
+    return 60_000;
+  }
+
   private static void runBootProbe(final Path localState) {
     try {
       record("SCUWPP-BOOT-START");
       System.setProperty("scuwpp.headless", "false");
       System.setProperty("scuwpp.bootProbe", "true");
-      System.setProperty("scuwpp.audioDisabled", "true");
+      final boolean audioEnabled = !Files.exists(localState.resolve("scuwpp-audio-disabled.txt"));
+      System.setProperty("scuwpp.bootAudio", Boolean.toString(audioEnabled));
+      System.setProperty("scuwpp.audioDisabled", Boolean.toString(!audioEnabled));
+      record("SCUWPP-BOOT-AUDIO-MODE=" + (audioEnabled ? "enabled" : "disabled"));
       System.setProperty("log4j.skipJansi", "true");
       System.setProperty("user.dir", localState.toString());
       System.setProperty("scuwpp.logDir", localState.toString());
@@ -324,8 +351,15 @@ public final class EngineSdlSmoke {
       }
 
       final int bootDiscCount = discCount;
+      if(audioEnabled) {
+        verifyOpenal();
+      }
       verifyOpus();
 
+      final long audioListenMs = audioEnabled ? readAudioListenMs(localState) : 0;
+      final AtomicLong audioListenStart = new AtomicLong(-1);
+      final AtomicBoolean bootPassRecorded = new AtomicBoolean();
+      record("SCUWPP-BOOT-AUDIO-LISTEN-MS=" + audioListenMs);
       final AtomicInteger frames = new AtomicInteger();
       final AtomicInteger titleFrames = new AtomicInteger();
       final AtomicBoolean titleStateLogged = new AtomicBoolean();
@@ -361,7 +395,25 @@ public final class EngineSdlSmoke {
         }
         if(titleCount == 120) {
           record("SCUWPP-BOOT-TITLE-FRAMES=120");
-          record("SCUWPP-BOOT-PASS discs=" + bootDiscCount + " frames=" + frames.get() + " titleFrames=" + titleCount);
+        }
+        if(titleCount >= 120 && !bootPassRecorded.get()) {
+          if(audioListenMs > 0) {
+            final long started = audioListenStart.get();
+            if(started < 0) {
+              if(audioListenStart.compareAndSet(-1, System.nanoTime())) {
+                record("SCUWPP-BOOT-AUDIO-LISTEN-BEGIN ms=" + audioListenMs);
+              }
+              return;
+            }
+            final long elapsedMs = (System.nanoTime() - started) / 1_000_000;
+            if(elapsedMs < audioListenMs) {
+              return;
+            }
+            record("SCUWPP-BOOT-AUDIO-LISTEN-END elapsedMs=" + elapsedMs);
+          }
+          if(bootPassRecorded.compareAndSet(false, true)) {
+            record("SCUWPP-BOOT-PASS discs=" + bootDiscCount + " frames=" + frames.get() + " titleFrames=" + titleCount);
+          }
         }
       };
 
@@ -394,6 +446,9 @@ public final class EngineSdlSmoke {
       record("SCUWPP-BOOT-FRAMES-TOTAL=" + frames.get() + " titleFrames=" + titleFrames.get());
       if(titleFrames.get() < 120) {
         throw new IllegalStateException("Boot ended before 120 ready title frames: frames=" + frames.get() + " titleFrames=" + titleFrames.get());
+      }
+      if(!bootPassRecorded.get()) {
+        throw new IllegalStateException("Boot ended before BOOT-PASS/audio listen completion: frames=" + frames.get() + " titleFrames=" + titleFrames.get());
       }
       record("SCUWPP-BOOT-COMPLETE discs=" + discCount + " frames=" + frames.get() + " titleFrames=" + titleFrames.get());
     } catch(final Throwable t) {

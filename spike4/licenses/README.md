@@ -29,6 +29,11 @@
   `fc0e9d025c768912326799f0c3735cfd17ee0626507dbbb0e72bb6131e2baecc`;
   its `opus.dll` has SHA-256
   `bc1240dfd016ad78be063973de87eb3e82ef9bbe0a05205685300df778ff8acb`.
+- `OpenAL/` contains the LGPLv2 and dependency notices from OpenAL Soft commit
+  `f27113ef16e91bb384e0bd68b1ff87717f85b334`. The UWP DLL is linked dynamically;
+  each release includes the exact corresponding source as
+  `openal-soft-source.tar.gz` and the DLL import/export report. See
+  `OpenAL/README.md` for the inspected LWJGL loader boundary and stock-DLL rejection.
 - `Corretto/` and `Corretto/legal/` are copied at build time from the pinned
   Corretto `25.0.5.1.2` Windows x64 archive, SHA-256
   `7536e55e8cd5f43ad2f91ece72255afb55cd1d467406c3019c49f518675ce24f`.

@@ -8,6 +8,10 @@ $ErrorActionPreference = 'Stop'
 $PSDefaultParameterValues['*:ErrorAction'] = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
+$OpenALCommit = 'f27113ef16e91bb384e0bd68b1ff87717f85b334'
+$OpenALFix = 'c14554f4afaadf6e551026297c1905d9aa3ae3fd'
+$OpenALSha = '7c3eec8ab7c18b7b5c02dc33f3ec7dedd86fc491b66b6ca1fcdf3822636fe0b3'
+
 $Spike = Join-Path $RepoRoot 'spike4'
 $Work = "$OutDir.work"
 $ObjDir = Join-Path $Work 'obj'
@@ -96,6 +100,7 @@ $LwjglSha = '46eeca5471833c3cf5da3c1da015b41e3bb3eb16dd3da03f366886da10096751'
 $LwjglSdlSha = 'dcb33abcbd946553176bb668be80d7adc60cb9d919ab5c71fb01fc51cacc4c8f'
 $LwjglOpenglSha = 'a92cf30f25b6fb6066f3508511f83c5c4fe2a0cff14fc2e7373bc1f6c726374f'
 $LwjglOpusSha = '11d1975a613b14374d157d698adf43a93f2ee618a3d526d3c0e1e9df697a0663'
+$LwjglOpenalSha = '4a0049c8554d6890718fee76507572f2f9f8f3f6144d25d7d2ea76bccc2d9605'
 $LwjglNativeSha = '19949bca7b780f55e5d2db12ac061a7657a4c1b7c860c30607f5406e7017aa2b'
 $LwjglOpenglNativeSha = '0e082b9203ca4112c740735789cc4dd9dcaf2032212b64ba9089ac7dca035a40'
 $LwjglMimallocNativeSha = 'cdd7741c3e9716bb4a1f6516da5a8e68e857bd9b52afe99fdd9bd91ee7566710'
@@ -128,6 +133,7 @@ Assert-EngineJarHash -Name "lwjgl-$LwjglVersion.jar" -Expected $LwjglSha
 Assert-EngineJarHash -Name "lwjgl-sdl-$LwjglVersion.jar" -Expected $LwjglSdlSha
 Assert-EngineJarHash -Name "lwjgl-opengl-$LwjglVersion.jar" -Expected $LwjglOpenglSha
 Assert-EngineJarHash -Name "lwjgl-opus-$LwjglVersion.jar" -Expected $LwjglOpusSha
+Assert-EngineJarHash -Name "lwjgl-openal-$LwjglVersion.jar" -Expected $LwjglOpenalSha
 
 $SdlDll = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.dll' | Select-Object -First 1
 $SdlLib = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.lib' | Select-Object -First 1
@@ -181,7 +187,90 @@ $FrameworkOut = Join-Path $BuildRoot $Framework.Name
 Copy-Item $Framework.FullName $FrameworkOut -Force
 Write-Host "Using Microsoft VCLibs $FrameworkVersion`: $($Framework.Name)"
 
-Write-Host '=== 4. Compile Java SDL smoke and non-XAML probe ==='
+Write-Host '=== 4. Build pinned dynamic OpenAL Soft for UWP x64 ==='
+$OpenALArchive = Join-Path $Work 'openal-soft.tar.gz'
+Install-PinnedFile -Url "https://github.com/kcat/openal-soft/archive/$OpenALCommit.tar.gz" -Sha256 $OpenALSha -Destination $OpenALArchive
+$OpenALSource = Join-Path $Work "openal-soft-$OpenALCommit"
+if (Test-Path $OpenALSource) { Remove-Item $OpenALSource -Recurse -Force }
+& tar.exe -xzf $OpenALArchive -C $Work
+if ($LASTEXITCODE -ne 0) { throw 'OpenAL source extraction failed' }
+$Helpers = Get-Content (Join-Path $OpenALSource 'core\helpers.cpp') -Raw
+if (-not $Helpers.Contains('__argc') -or -not $Helpers.Contains('__wargv')) {
+    throw 'OpenAL __wargv guard is missing from the pinned source'
+}
+$OpenALBuild = Join-Path $Work 'openal-build'
+if (Test-Path $OpenALBuild) { Remove-Item $OpenALBuild -Recurse -Force }
+$ConfigureLog = Join-Path $Work 'openal-configure.log'
+$CMakeArgs = @(
+    '-S', $OpenALSource,
+    '-B', $OpenALBuild,
+    '-G', 'Ninja',
+    '-DCMAKE_SYSTEM_NAME=WindowsStore',
+    '-DCMAKE_SYSTEM_VERSION=10.0',
+    '-DCMAKE_BUILD_TYPE=Release',
+    '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL',
+    '-DCMAKE_SHARED_LINKER_FLAGS=/APPCONTAINER',
+    '-DLIBTYPE=SHARED',
+    '-DFORCE_STATIC_VCRT=OFF',
+    '-DALSOFT_BUILD_ROUTER=OFF',
+    '-DALSOFT_UPDATE_BUILD_VERSION=OFF',
+    '-DALSOFT_ENABLE_MODULES=OFF',
+    '-DALSOFT_INSTALL=OFF',
+    '-DALSOFT_UTILS=OFF',
+    '-DALSOFT_EXAMPLES=OFF',
+    '-DALSOFT_TESTS=OFF',
+    '-DALSOFT_INSTALL_EXAMPLES=OFF',
+    '-DALSOFT_INSTALL_UTILS=OFF',
+    '-DALSOFT_INSTALL_CONFIG=OFF',
+    '-DALSOFT_INSTALL_HRTF_DATA=OFF',
+    '-DALSOFT_INSTALL_AMBDEC_PRESETS=OFF',
+    '-DALSOFT_EMBED_HRTF_DATA=ON',
+    '-DALSOFT_EAX=OFF',
+    '-DALSOFT_BACKEND_WASAPI=ON',
+    '-DALSOFT_REQUIRE_WASAPI=ON',
+    '-DALSOFT_BACKEND_DSOUND=OFF',
+    '-DALSOFT_BACKEND_WINMM=OFF',
+    '-DALSOFT_BACKEND_WAVE=OFF',
+    '-DALSOFT_BACKEND_ALSA=OFF',
+    '-DALSOFT_BACKEND_OSS=OFF',
+    '-DALSOFT_BACKEND_SOLARIS=OFF',
+    '-DALSOFT_BACKEND_SNDIO=OFF',
+    '-DALSOFT_BACKEND_JACK=OFF',
+    '-DALSOFT_BACKEND_PIPEWIRE=OFF',
+    '-DALSOFT_BACKEND_PULSEAUDIO=OFF',
+    '-DALSOFT_BACKEND_COREAUDIO=OFF',
+    '-DALSOFT_BACKEND_OBOE=OFF',
+    '-DALSOFT_BACKEND_OPENSL=OFF',
+    '-DALSOFT_BACKEND_PORTAUDIO=OFF',
+    '-DALSOFT_BACKEND_SDL2=OFF',
+    '-DALSOFT_BACKEND_SDL3=OFF'
+)
+& cmake.exe @CMakeArgs > $ConfigureLog 2>&1
+Get-Content $ConfigureLog | Write-Host
+if ($LASTEXITCODE -ne 0) { throw 'OpenAL CMake configure failed' }
+$ConfigureText = Get-Content $ConfigureLog -Raw
+if ($ConfigureText -notmatch 'WASAPI' -or $ConfigureText -notmatch 'Building with UWP support') {
+    throw 'OpenAL configure did not confirm WASAPI and UWP support'
+}
+& cmake.exe --build $OpenALBuild --config Release --parallel 4
+if ($LASTEXITCODE -ne 0) { throw 'OpenAL dynamic build failed' }
+$OpenALDll = Get-ChildItem $OpenALBuild -Recurse -File -Filter 'OpenAL32.dll' | Select-Object -First 1
+if (-not $OpenALDll) { throw 'OpenAL dynamic library was not produced' }
+$OpenALImports = & dumpbin.exe /nologo /imports $OpenALDll.FullName | Out-String
+if ($LASTEXITCODE -ne 0) { throw 'OpenAL import inspection failed' }
+$OpenALExports = & dumpbin.exe /nologo /exports $OpenALDll.FullName | Out-String
+if ($LASTEXITCODE -ne 0) { throw 'OpenAL export inspection failed' }
+if ($OpenALImports -match '(?i)WINMM\.dll') { throw 'OpenAL UWP DLL unexpectedly imports WINMM.dll' }
+if ($OpenALImports -notmatch '(?i)VCRUNTIME140\.dll|api-ms-win-crt') { throw 'OpenAL dynamic CRT imports were not found' }
+foreach ($export in @('alcOpenDevice', 'alcCreateContext', 'alGenSources', 'alSourcePlay')) {
+    if ($OpenALExports -notmatch [regex]::Escape($export)) { throw "OpenAL export missing: $export" }
+}
+$OpenALDllSha = (Get-FileHash -Algorithm SHA256 $OpenALDll.FullName).Hash.ToLowerInvariant()
+Set-Content -Path (Join-Path $BuildRoot 'openal-dll-inspection.txt') -Value (@('=== IMPORTS ===', $OpenALImports, '=== EXPORTS ===', $OpenALExports) -join "`n")
+Copy-Item $OpenALArchive (Join-Path $BuildRoot 'openal-soft-source.tar.gz') -Force
+Write-Host "Verified dynamic UWP OpenAL DLL SHA-256 $OpenALDllSha"
+
+Write-Host '=== 5. Compile Java SDL smoke and non-XAML probe ==='
 $JavaClasses = Join-Path $Work 'java-classes'
 New-Item -ItemType Directory -Force -Path $JavaClasses | Out-Null
 $JavaClasspath = (@((Join-Path $EngineOut 'lod-engine.jar')) + @(Get-ChildItem (Join-Path $EngineOut 'libs') -Filter '*.jar' | ForEach-Object { $_.FullName })) -join ';'
@@ -255,7 +344,7 @@ if ($LASTEXITCODE -ne 0) { throw "link.exe failed with exit $LASTEXITCODE" }
 if (-not (Test-Path $ExePath)) { throw 'link produced no executable' }
 if (-not (Test-Path $WinmdPath)) { Write-Host '::warning::link produced no WinMD; CoreApplication entry point will be tested on hardware' }
 
-Write-Host '=== 5. Assemble minimal package layout ==='
+Write-Host '=== 6. Assemble minimal package layout ==='
 $PackageVersion = "0.1.$PackageBuild.0"
 $ManifestText = Get-Content "$Spike\AppxManifest.xml" -Raw
 if (-not $ManifestText.Contains('Version="0.1.0.0"')) { throw 'Expected manifest version was not found' }
@@ -287,6 +376,7 @@ $OpusDll = Join-Path $Work 'lwjgl-opus-native\windows\x64\org\lwjgl\opus\opus.dl
 $actual = (Get-FileHash -Algorithm SHA256 $OpusDll).Hash.ToLowerInvariant()
 if ($actual -ne $OpusDllSha) { throw "Opus DLL SHA-256 mismatch: $actual" }
 Copy-Item $OpusDll $Layout -Force
+Copy-Item $OpenALDll.FullName (Join-Path $Layout 'OpenAL.dll') -Force
 
 $JreDir = Join-Path $Layout 'jre'
 New-Item -ItemType Directory -Force -Path $JreDir | Out-Null
@@ -324,12 +414,20 @@ $BuildInfo = @(
     "lwjglSdlSha256=$LwjglSdlSha",
     "lwjglOpenglSha256=$LwjglOpenglSha",
     "lwjglOpusSha256=$LwjglOpusSha",
+    "lwjglOpenalSha256=$LwjglOpenalSha",
     "lwjglNativeSha256=$LwjglNativeSha",
     "lwjglOpenglNativeSha256=$LwjglOpenglNativeSha",
     "lwjglMimallocNativeSha256=$LwjglMimallocNativeSha",
     "lwjglStbNativeSha256=$LwjglStbNativeSha",
     "lwjglOpusNativeSha256=$LwjglOpusNativeSha",
     "opusDllSha256=$OpusDllSha",
+    "openalCommit=$OpenALCommit",
+    "openalSourceSha256=$OpenALSha",
+    "openalXboxFix=$OpenALFix",
+    "openalDllSha256=$OpenALDllSha",
+    "openalLinkage=dynamic UWP x64 WASAPI; LWJGL loads OpenAL.dll function pointers",
+    "openalInspection=openal-dll-inspection.txt",
+    "openalCorrespondingSource=openal-soft-source.tar.gz",
     "javaSdlSmoke=scuwpp.EngineSdlSmoke",
     "engineUpstreamCommit=$EngineCommit",
     "engineBuildInfo=engine-build-info.txt",
@@ -380,7 +478,7 @@ $BuildInfo = $BuildInfo | ForEach-Object { if ($_ -eq 'assetScan=PENDING') { 'as
 Set-Content -Path "$Layout\probe-build-info.txt" -Value $BuildInfo
 Get-ChildItem $Layout | Select-Object Name, Length
 
-Write-Host '=== 6. Pack and sign ==='
+Write-Host '=== 7. Pack and sign ==='
 $MsixPath = Join-Path $BuildRoot "$Name.msix"
 & $MakeAppx pack /d $Layout /p $MsixPath
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed with exit $LASTEXITCODE" }

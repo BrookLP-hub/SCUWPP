@@ -22,9 +22,10 @@ port.
 - `patches/scuwpp-boot-probe.patch` (applied last) adds the opt-in
   `scuwpp.bootProbe` path through the real `GameEngine.start()`, Unpacker,
   ScriptPatcher and title state, with stage markers and explicit probe-only
-  updater/Discord/OpenAL/intro/FMV switches. It also adds the opt-in
-  `scuwpp.audioDisabled` source initialization and title-ready markers. Desktop
-  defaults remain unchanged when those properties are absent.
+  updater/Discord/intro/FMV switches. It also adds `scuwpp.bootAudio` and
+  `scuwpp.audioDisabled` source initialization plus title-ready markers. The
+  probe enables engine audio by default unless its LocalState disable file is
+  present. Desktop defaults remain unchanged when those properties are absent.
 
 No upstream `gfx`, `patches`, `files`, `isos`, mods, ROMs, ISOs, BINs, videos,
 images, or extracted game assets are copied into the MSIX. The engine JAR
@@ -69,13 +70,14 @@ and `SCUWPP-ENGINE-PASS`. Both patches also applied cleanly to a fresh checkout
 of `f69e89944bf299c98938e96949c3c6f362853d94`. These are Linux/source-check
 results only; Windows CI and physical Xbox results must be recorded separately.
 
-The renderer and boot patches were additionally verified on Linux (2026-12-29,
-Corretto 25.0.5.1.2, Xvfb + Mesa llvmpipe): all four patches applied cleanly in
-build order, `gradlew classes copyLibs` and `javac --release 25` succeeded, and
-the real `RenderEngine.init()` compiled and linked all six upstream shader
-programs before 4198 frames ended in `SCUWPP-RENDER-PASS`. Legacy `sdl` mode
-passed 122 frames. The boot probe encoded a real Opus frame and reached its
-controlled timeout with an invalid synthetic disc and complete stage markers;
-this is not a commercial-disc or title-screen test. Runtime files used for these
-local tests were never committed or packaged. Physical-Xbox results are recorded
-separately in `docs/console/`; provisioning alone is not extraction proof.
+The renderer, boot and audio patches were additionally verified on Linux
+(2026-12-29, Corretto 25.0.5.1.2, Xvfb + Mesa llvmpipe): all four patches applied
+cleanly in build order, Gradle and `javac --release 25` succeeded, and the real
+`RenderEngine.init()` compiled and linked all six upstream shader programs before
+4197 frames ended in `SCUWPP-RENDER-PASS`. Legacy `sdl` mode passed 122 frames.
+The audio-enabled boot enumerated the OpenAL null backend, created a context,
+started the real engine OpenAL thread, encoded Opus and reached its controlled
+synthetic-disc timeout; the disable file preserved the silent path. These are not
+commercial-disc, WASAPI or audible-output tests. Runtime files used for local
+tests were never committed or packaged. Physical-Xbox results, including the
+`0f701b9` four-disc boot, are recorded separately in `docs/console/`.

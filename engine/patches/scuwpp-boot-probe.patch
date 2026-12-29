@@ -1,19 +1,20 @@
 diff --git a/src/main/java/legend/core/GameEngine.java b/src/main/java/legend/core/GameEngine.java
-index d85bc1dd..fcdce2a9 100644
+index d85bc1dd..2fec5216 100644
 --- a/src/main/java/legend/core/GameEngine.java
 +++ b/src/main/java/legend/core/GameEngine.java
-@@ -89,6 +89,10 @@ public final class GameEngine {
+@@ -89,6 +89,11 @@ public final class GameEngine {
  
    public static final boolean IS_WINDOWS = System.getProperty("os.name").startsWith("Windows");
    public static final boolean HEADLESS = Boolean.getBoolean("scuwpp.headless");
 +  public static final boolean BOOT_PROBE = Boolean.getBoolean("scuwpp.bootProbe");
++  public static final boolean BOOT_AUDIO = Boolean.getBoolean("scuwpp.bootAudio");
 +  public static Consumer<String> BOOT_STAGE = message -> { };
 +  public static Runnable BOOT_FRAME = () -> { };
 +  public static volatile boolean BOOT_TITLE_READY;
  
    private static ModManager.Access MOD_ACCESS;
    private static LangManager.Access LANG_ACCESS;
-@@ -171,6 +175,30 @@ public final class GameEngine {
+@@ -171,6 +176,30 @@ public final class GameEngine {
  
    private static boolean engineLoading = true;
    private static boolean unpackerLoading = true;
@@ -44,7 +45,7 @@ index d85bc1dd..fcdce2a9 100644
  
    public static boolean isLoading() {
      return engineLoading || unpackerLoading;
-@@ -188,44 +216,61 @@ public final class GameEngine {
+@@ -188,44 +217,61 @@ public final class GameEngine {
        return;
      }
  
@@ -116,7 +117,7 @@ index d85bc1dd..fcdce2a9 100644
              statusText = I18n.translate("unpacker.patching_failed");
              throw e;
            }
-@@ -239,43 +284,69 @@ public final class GameEngine {
+@@ -239,43 +285,75 @@ public final class GameEngine {
            }
  
            unpackerLoading = false;
@@ -171,7 +172,13 @@ index d85bc1dd..fcdce2a9 100644
 +
 +    if(BOOT_PROBE) {
 +      bootStage("discord-skipped");
-+      bootStage("openal-thread-skipped");
++      if(BOOT_AUDIO) {
++        bootStage("openal-thread-start");
++        openalThread.start();
++        bootStage("openal-thread-started");
++      } else {
++        bootStage("openal-thread-skipped");
++      }
 +      RENDERER.window().events().onDraw(() -> BOOT_FRAME.run());
 +    } else {
 +      DISCORD.init();
@@ -189,7 +196,7 @@ index d85bc1dd..fcdce2a9 100644
        DISCORD.destroy();
        AUDIO_THREAD.destroy();
        RENDERER.delete();
-@@ -476,6 +547,7 @@ public final class GameEngine {
+@@ -476,6 +554,7 @@ public final class GameEngine {
    }
  
    private static void transitionToGame() {
@@ -197,7 +204,7 @@ index d85bc1dd..fcdce2a9 100644
      RENDERER.api().translucency(null);
  
      if(eyeTexture != null) {
-@@ -519,23 +591,37 @@ public final class GameEngine {
+@@ -519,23 +598,39 @@ public final class GameEngine {
      }
  
      synchronized(INIT_LOCK) {
@@ -216,10 +223,12 @@ index d85bc1dd..fcdce2a9 100644
        battleUiParts.init();
 -      startSound();
 +      bootStage("menu-assets-complete");
-+      if(BOOT_PROBE) {
++      if(BOOT_PROBE && !BOOT_AUDIO) {
 +        bootStage("sound-thread-skipped");
 +      } else {
++        bootStage("sound-thread-start");
 +        startSound();
++        bootStage("sound-thread-started");
 +      }
        bindRendererEvents();
 -      Fmv.playCurrentFmv(0, CoreEngineStateTypes.TITLE.get());
@@ -237,7 +246,7 @@ index d85bc1dd..fcdce2a9 100644
      RENDERER.api().translucency(Translucency.HALF_B_PLUS_HALF_F);
  
      UI_TEXTURE = Texture.png("UI", Path.of("gfx", "ui", "ui.png"));
-@@ -550,14 +636,20 @@ public final class GameEngine {
+@@ -550,14 +645,20 @@ public final class GameEngine {
        .uvSize(1.0f, 1.0f)
        .build();
  
@@ -265,7 +274,7 @@ index d85bc1dd..fcdce2a9 100644
      }
  
      onKeyPressed = RENDERER.events().onKeyPress((window, key, scancode, mods, repeat) -> {
-@@ -610,6 +702,7 @@ public final class GameEngine {
+@@ -610,6 +711,7 @@ public final class GameEngine {
        } else {
          synchronized(UPDATER_LOCK) {
            if(UPDATE_CHECK_FINISHED) {

@@ -4,6 +4,7 @@
 
 #include <jni/jni.h>
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -312,6 +313,23 @@ bool runJava(const std::wstring& packageRoot, const std::wstring& localState, bo
 bool runJavaSdlSmoke(const std::wstring& packageRoot, const std::wstring& localState) {
     appendResult(localState, "SCUWPP-SDL-HOST-START\n");
     appendResult(localState, "SCUWPP-SDL-HOST-FIRST-APPEND-RETURNED\n");
+    const std::wstring openAlLogPath = localState + L"\\openal-soft.log";
+    ::SetLastError(ERROR_SUCCESS);
+    const BOOL openAlLogDeleted = ::DeleteFileW(openAlLogPath.c_str());
+    const DWORD openAlLogDeleteError = ::GetLastError();
+    appendResult(localState, std::string("SCUWPP-OPENAL-LOG-CLEAR=") +
+        (openAlLogDeleted || openAlLogDeleteError == ERROR_FILE_NOT_FOUND ? "PASS" : "FAIL") +
+        " gle=" + std::to_string(openAlLogDeleteError) + "\n");
+    const int crtLogLevel = ::_wputenv_s(L"ALSOFT_LOGLEVEL", L"4");
+    const int crtDrivers = ::_wputenv_s(L"ALSOFT_DRIVERS", L"wasapi");
+    const int crtLogFile = ::_wputenv_s(L"ALSOFT_LOGFILE", openAlLogPath.c_str());
+    const BOOL winLogLevel = ::SetEnvironmentVariableW(L"ALSOFT_LOGLEVEL", L"4");
+    const BOOL winDrivers = ::SetEnvironmentVariableW(L"ALSOFT_DRIVERS", L"wasapi");
+    const BOOL winLogFile = ::SetEnvironmentVariableW(L"ALSOFT_LOGFILE", openAlLogPath.c_str());
+    const bool crtEnvOk = crtLogLevel == 0 && crtDrivers == 0 && crtLogFile == 0;
+    const bool winEnvOk = winLogLevel && winDrivers && winLogFile;
+    appendResult(localState, std::string("SCUWPP-OPENAL-ENV CRT=") + (crtEnvOk ? "PASS" : "FAIL") +
+        " WIN32=" + (winEnvOk ? "PASS" : "FAIL") + " DRIVERS=wasapi LOG=" + utf16ToUtf8(openAlLogPath) + "\n");
     const auto loadStep = [&](const std::wstring& rel, const char* tag) {
         appendResult(localState, std::string("SCUWPP-SDL-HOST-LOAD-BEGIN ") + tag + "\n");
         HMODULE module = loadPackagedDependency(packageRoot, rel, tag);
@@ -339,6 +357,8 @@ bool runJavaSdlSmoke(const std::wstring& packageRoot, const std::wstring& localS
     appendResult(localState, std::string("LWJGL_STB_NATIVE_LOAD=") + (stbDll ? "PASS" : "FAIL") + "\n");
     const HMODULE opusDll = loadStep(L"opus.dll", "opus.dll");
     appendResult(localState, std::string("OPUS_NATIVE_LOAD=") + (opusDll ? "PASS" : "FAIL") + "\n");
+    const HMODULE openAlDll = loadStep(L"OpenAL.dll", "OpenAL.dll");
+    appendResult(localState, std::string("OPENAL_NATIVE_LOAD=") + (openAlDll ? "PASS" : "FAIL") + "\n");
 
     appendResult(localState, "SCUWPP-SDL-HOST-GETPROC-BEGIN\n");
     const CreateJavaVM_t createJavaVM = (CreateJavaVM_t)::GetProcAddress(jvmDll, "JNI_CreateJavaVM");

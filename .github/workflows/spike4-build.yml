@@ -71,6 +71,8 @@ jobs:
           path: |
             spike4/build/SCUWPPGLProbe.msix
             spike4/build/layout/probe-build-info.txt
+            spike4/build/openal-dll-inspection.txt
+            spike4/build/openal-soft-source.tar.gz
             spike4/build/Microsoft.VCLibs.*
             certs/SCUWPP-dev.cer
           if-no-files-found: error
@@ -91,5 +93,7 @@ jobs:
           gh release upload "$TAG" --clobber \
             spike4/build/SCUWPPGLProbe.msix \
             spike4/build/layout/probe-build-info.txt \
+            spike4/build/openal-dll-inspection.txt \
+            spike4/build/openal-soft-source.tar.gz \
             "$FRAMEWORK" \
             certs/SCUWPP-dev.cer
