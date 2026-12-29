@@ -13,6 +13,12 @@ port.
 - `patches/scuwpp-headless.patch` is SCUWPP's modification to that pinned
   source. The upstream source and this patch are the corresponding source for
   the engine classes produced by the build.
+- `patches/scuwpp-renderer-probe.patch` (applied after the two patches above)
+  adds `GameEngine.startRendererProbe(stage, frameCallback, afterInit)`, which
+  runs the real `RenderEngine.init()` + `GPU.init()` on the real platform with
+  stage markers, a per-frame callback, and a post-init hook, and adds
+  `SCUWPP-SHADER-LOAD/COMPILE/LINK` diagnostics to `GlShader` (compile/link
+  status and info logs to `stderr`). It changes no rendering behavior.
 
 No upstream `gfx`, `patches`, `files`, `isos`, mods, ROMs, ISOs, BINs, videos,
 images, or extracted game assets are copied into the MSIX. The engine JAR
@@ -56,3 +62,13 @@ Noop renderer, executed frames, and wrote both `SCUWPP-DISC-PASS synthetic=6`
 and `SCUWPP-ENGINE-PASS`. Both patches also applied cleanly to a fresh checkout
 of `f69e89944bf299c98938e96949c3c6f362853d94`. These are Linux/source-check
 results only; Windows CI and physical Xbox results must be recorded separately.
+
+The renderer-probe patch was additionally verified on Linux (2026-12-29,
+Corretto 25.0.5.1.2, Xvfb + Mesa llvmpipe): all three patches applied cleanly in
+build order, `gradlew classes copyLibs` succeeded, and the real
+`RenderEngine.init()` compiled and linked all six upstream shader programs,
+initialized the GPU, and rendered 4173 frames with `SCUWPP-RENDER-PASS` when the
+user-provisioned `gfx/fonts` + `gfx/shaders` runtime files were present in the
+runtime directory (local test only; never committed or packaged). Without those
+files the probe fails cleanly at `gfx/shaders/simple.vsh` with full markers.
+Physical-Xbox verification of this mode is still pending.

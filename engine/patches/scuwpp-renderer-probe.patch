@@ -1,0 +1,103 @@
+diff --git a/src/main/java/legend/core/GameEngine.java b/src/main/java/legend/core/GameEngine.java
+index c2f03d34..d85bc1dd 100644
+--- a/src/main/java/legend/core/GameEngine.java
++++ b/src/main/java/legend/core/GameEngine.java
+@@ -69,6 +69,7 @@ import java.util.List;
+ import java.util.Locale;
+ import java.util.Map;
+ import java.util.Set;
++import java.util.function.Consumer;
+ 
+ import static legend.game.SItem.UI_WHITE;
+ import static legend.game.SItem.loadMenuAssets;
+@@ -314,6 +315,55 @@ public final class GameEngine {
+     LOGGER.info("SCUWPP headless engine bootstrap passed");
+   }
+ 
++  public static void startRendererProbe(final Consumer<String> stage, final Runnable frameCallback, final Runnable afterInit) throws IOException {
++    LOGGER.info("SCUWPP renderer probe bootstrap starting");
++    stage.accept("SCUWPP-RENDER-STAGE platform-init");
++    PLATFORM.init();
++    try {
++      stage.accept("SCUWPP-RENDER-STAGE mods");
++      Files.createDirectories(Path.of("mods"));
++      MOD_ACCESS.findMods(Path.of("./mods"), Version.VERSION);
++      bootMods(MODS.getAllModIds());
++      ConfigStorage.loadConfig(CONFIG, ConfigStorageLocation.GLOBAL, Path.of("config.dcnf"));
++
++      RENDERER.setRenderCallback(() -> {
++        engineLoading = false;
++        unpackerLoading = false;
++        frameCallback.run();
++      });
++
++      stage.accept("SCUWPP-RENDER-STAGE renderer-init");
++      RENDERER.init();
++
++      stage.accept("SCUWPP-RENDER-STAGE gpu-init");
++      GPU.init();
++
++      if(afterInit != null) {
++        afterInit.run();
++      }
++
++      stage.accept("SCUWPP-RENDER-STAGE run");
++      final Thread stopper = new Thread(() -> {
++        DebugHelper.sleep(70000);
++        PLATFORM.stop();
++      });
++      stopper.setName("SCUWPP-renderer-probe-stop");
++      stopper.setDaemon(true);
++      stopper.start();
++
++      try {
++        RENDERER.run();
++      } finally {
++        RENDERER.delete();
++      }
++    } finally {
++      PLATFORM.destroy();
++    }
++
++    stage.accept("SCUWPP-RENDER-STAGE complete");
++    LOGGER.info("SCUWPP renderer probe bootstrap passed");
++  }
++
+   public static TextureAtlas getTextureAtlas() {
+     return TEXTURE_ATLAS;
+   }
+diff --git a/src/main/java/legend/core/renderer/opengl/GlShader.java b/src/main/java/legend/core/renderer/opengl/GlShader.java
+index d81a4138..5dc63538 100644
+--- a/src/main/java/legend/core/renderer/opengl/GlShader.java
++++ b/src/main/java/legend/core/renderer/opengl/GlShader.java
+@@ -143,13 +143,16 @@ public class GlShader<Options extends ShaderOptions> implements Shader<Options>
+   }
+ 
+   private int compileShader(final Path file, final int type) throws IOException {
++    System.err.println("SCUWPP-SHADER-LOAD " + file + " type=" + type);
+     final int shader = glCreateShader(type);
+     glShaderSource(shader, Files.readString(file));
+     glCompileShader(shader);
+ 
+-    if(glGetShaderi(shader, GL_COMPILE_STATUS) == 0) {
++    final int status = glGetShaderi(shader, GL_COMPILE_STATUS);
++    if(status == 0) {
+       LOGGER.error("Shader compile error %s: %s", file, glGetShaderInfoLog(shader));
+     }
++    System.err.println("SCUWPP-SHADER-COMPILE " + file + " type=" + type + " status=" + status + (status == 0 ? " log=" + glGetShaderInfoLog(shader) : ""));
+ 
+     return shader;
+   }
+@@ -163,9 +166,11 @@ public class GlShader<Options extends ShaderOptions> implements Shader<Options>
+ 
+     glLinkProgram(shader);
+ 
+-    if(glGetProgrami(shader, GL_LINK_STATUS) == 0) {
++    final int status = glGetProgrami(shader, GL_LINK_STATUS);
++    if(status == 0) {
+       LOGGER.error("Program link error: %s", glGetProgramInfoLog(shader));
+     }
++    System.err.println("SCUWPP-SHADER-LINK " + this.name + " status=" + status + (status == 0 ? " log=" + glGetProgramInfoLog(shader) : ""));
+ 
+     if(RENDERER.api().debugEnabled()) {
+       glObjectLabel(GL_PROGRAM, shader, this.name);

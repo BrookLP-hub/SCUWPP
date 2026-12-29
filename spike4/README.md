@@ -39,6 +39,46 @@ Java stages and full exception stack traces are appended to `scuwpp-gl-result.tx
 
 All probe shaders, geometry, and Java smoke code are original minimal test code. The package now contains the pinned Severed Chains engine classes and allowlisted runtime JARs under AGPLv3, with the corresponding upstream commit, SCUWPP patches, and license notices under `licenses/Engine`; it contains no game shaders, disc images, extracted assets, or mods. LWJGL and Corretto legal notices are included under `licenses/`.
 
+## Renderer probe mode (current default)
+
+`scuwpp.EngineSdlSmoke` now selects its mode from `LocalState\scuwpp-probe-mode.txt` **before** the `GameEngine` class initializes (the platform manager is a static final chosen at class init, so the mode cannot be changed later in the same JVM):
+
+- No file (default): `render` mode — real upstream `RenderEngine.init()` + `GPU.init()` on the real SDL window via the new `GameEngine.startRendererProbe()` hook (`engine/patches/scuwpp-renderer-probe.patch`).
+- File content `sdl`: the previous `850ef80` flow (headless `GameEngine.start()` plus separate real `SdlPlatformManager`/`SdlWindow`/`GlApi` clear loop) is preserved unchanged as a fallback.
+
+`render` mode writes these markers to `scuwpp-gl-result.txt` and `stderr.log`:
+
+- `SCUWPP-PATH-*` — path canary: what NIO actually resolves `gfx/fonts/default.json`, `isos`, etc. against (validates `-Duser.dir` handling on Windows/UWP).
+- `SCUWPP-ASSET EXISTS/MISSING <file> -> <absolute path>` and `SCUWPP-ASSET-SCAN missing=N total=14` — provisioning scan before engine start.
+- `SCUWPP-RENDER-STAGE platform-init/mods/renderer-init/gpu-init/run/complete` — bootstrap stages.
+- `SCUWPP-SHADER-LOAD/COMPILE/LINK ...` (from the patched `GlShader`, also in `stderr.log`) — per-file compile status and info log, per-program link status and info log.
+- `SCUWPP-RENDER-INIT-PASS`, `SCUWPP-RENDER-FIRST-FRAME-CALLBACK`, `SCUWPP-RENDER-FRAMES=<n>` every 120 frames, `SCUWPP-RENDER-READBACK pixel=r,g,b,a glError=n` (first-frame backbuffer readback after the upstream frame handler), `SCUWPP-RENDER-FRAMES-TOTAL=<n>`, `SCUWPP-RENDER-PASS` / `SCUWPP-RENDER-FAIL <throwable + stack>`.
+
+The probe keeps the window up for ~70 seconds so the autoloop screenshots at 20 s and 60 s capture it.
+
+### Required user-provisioned runtime files
+
+`RenderEngine.init()` loads upstream runtime files by relative path. They are **not** in the repo or MSIX (project rule); the user must copy them from their own Severed Chains checkout (`f69e899`) into the package `LocalState` (e.g. via Device Portal file explorer), preserving relative paths:
+
+```text
+gfx\fonts\default.json
+gfx\fonts\default.png
+gfx\shaders\simple.vsh      gfx\shaders\simple.fsh
+gfx\shaders\copy.vsh        gfx\shaders\copy.fsh
+gfx\shaders\post.vsh        gfx\shaders\screen.fsh
+gfx\shaders\standard.vsh    gfx\shaders\standard.fsh
+gfx\shaders\tmd.vsh         gfx\shaders\tmd.gsh   gfx\shaders\tmd.fsh
+gfx\shaders\battle_tmd.vsh  gfx\shaders\battle_tmd.fsh
+```
+
+Without them the probe still runs and reports every missing file plus the exact first failure (`SCUWPP-SHADER-LOAD gfx/shaders/simple.vsh` → `NoSuchFileException`), which is the intended R0/R1 hardware data point. With them, acceptance requires `SCUWPP-RENDER-INIT-PASS` + first-frame callback + readback + screenshots; until a human confirms visible output, the run is not claimed as visible game rendering.
+
+### Verification status of this mode
+
+- **Linux-verified** (Xvfb + Mesa llvmpipe OpenGL 4.5 Core, Corretto 25.0.5.1.2, host-equivalent JVM flags `--add-opens java.base/java.util` etc.): all six upstream shader programs compile and link (Simple, Copy, Post, Standard, TMD with geometry shader, Battle TMD), `SCUWPP-RENDER-INIT-PASS`, 4173 frames in 70 s, readback `pixel=0,0,0,255 glError=0` (black is expected with no game content loaded), `SCUWPP-RENDER-PASS`, clean shutdown. Missing-asset run fails cleanly at `simple.vsh` with the full marker set. Legacy `sdl` mode re-verified PASS. The Linux rehearsal also confirmed the host's existing `--add-opens=java.base/java.util=ALL-UNNAMED` flag is required (`legend.core.Sort` reflects on `java.util.TimSort`) — the host already passes it.
+- **Windows CI:** build/javac/pack/sign + asset scans (see below).
+- **Physical Xbox:** pending for this mode; `850ef80` remains the latest console-verified Java slice.
+
 ## Deploy and run
 
 The normal path is the Homedroid `sc-console` Spike-4 autoloop. It watches non-draft `spike4-<shortsha>` releases, verifies asset digests, installs the framework/MSIX, launches only the target app, captures screenshots, and retrieves logs. Screenshot RPC errors are recorded without aborting the remaining schedule or log pull; installation, launch, log-pull, missing-result, and missing-final-marker errors remain fatal.
