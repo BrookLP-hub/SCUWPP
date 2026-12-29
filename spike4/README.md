@@ -12,10 +12,13 @@ not: its last persistent state is `FRAME_STAGE=swap-start`. See the
 [`93434dc`](../docs/console/2026-12-29-spike4-93434dc/README.md) evidence.
 [`spike4-1b48d5d`](../docs/console/2026-12-29-spike4-1b48d5d/README.md)
 subsequently proved `SWAP_INTERVAL_ACTUAL=0` on hardware, but the swap still
-did not return. The current source adds first-frame `glFlush`/`glFinish`
-stages and an unhandled-exception log to separate GPU synchronization,
-presentation, hangs, and crashes; this diagnostic still needs CI and hardware
-verification.
+did not return. [`spike4-3454015`](../docs/console/2026-12-29-spike4-3454015/README.md)
+then localized the last confirmed stage to `flush-start`, without an exception
+record. The current single build runs an A/B1/B2/C/D ladder: empty flush,
+offscreen FBO clear/draw with pixel readback, default-FBO clear/draw, then
+swap. It records double-buffer/draw-buffer state, forces `GL_BACK` before
+default-FBO clears, checks `glGetError`, logs native exceptions, and captures
+unbuffered `stderr`; this diagnostic still needs CI and hardware verification.
 
 This is a separate native MSIX. It does not contain the JVM, Severed Chains
 engine, game shaders, disc images, extracted assets, or mods. It tests the
@@ -27,6 +30,7 @@ renderer and a presented frame is not proof of visual output.
 - non-XAML SDL/WinRT activation and window creation;
 - explicit desktop OpenGL 3.3 Core context creation through Mesa WGL;
 - actual GL/GLSL version, profile, vendor, renderer, and extension list;
+- A/B1/B2/C/D flush diagnostics with a 64×64 offscreen FBO and pixel readback;
 - a small vertex/fragment program and repeated `SDL_GL_SwapWindow` calls;
 - geometry shader compilation, linking, and a draw;
 - UBO, integer texture, LogicOp, and sRGB calls;
@@ -70,12 +74,13 @@ From the app's `LocalState` (package name starts with
 - `scuwpp.log`
 - `scuwpp-gl-result.txt`
 - `scuwpp-gl-extensions.txt`
+- `stderr.log` (unbuffered Mesa/D3D12 diagnostics when redirection succeeds)
 
-Diagnostic builds also record `FRAME_STAGE` in `scuwpp-gl-result.txt` and
-write that file before and after the first clear, draw, and swap. Builds after
-`93434dc` additionally record `SWAP_INTERVAL_ACTUAL`; newer diagnostics add
-`flush-start`, `finish-start`, and `finish-returned` stages plus
-`UNHANDLED_EXCEPTION` logs for native crashes.
+Diagnostic builds record `FRAME_STAGE` and rewrite `scuwpp-gl-result.txt` at
+each step. The current build additionally records `STAGE_A` through `STAGE_D`,
+`DOUBLEBUFFER_ACTUAL`, `DRAW_BUFFER_BEFORE`/`AFTER`, `B1_PIXEL`, `B2_PIXEL`,
+and `UNHANDLED_EXCEPTION` on a native crash. The last stage distinguishes an
+empty flush, offscreen submission/draw, default-FBO work, and presentation.
 
 Also send the package version, a screenshot, whether the controller changed
 the image, and whether the app stayed active. If activation fails before the

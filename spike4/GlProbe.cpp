@@ -124,6 +124,7 @@ struct GlApi {
     decltype(&::glGetError) GetError{};
     decltype(&::glClearColor) ClearColor{};
     decltype(&::glClear) Clear{};
+    decltype(&::glDrawBuffer) DrawBuffer{};
     decltype(&::glFlush) Flush{};
     decltype(&::glFinish) Finish{};
     decltype(&::glViewport) Viewport{};
@@ -158,6 +159,12 @@ struct GlApi {
     decltype(&::glTexImage2D) TexImage2D{};
     decltype(&::glTexParameteri) TexParameteri{};
     decltype(&::glDeleteTextures) DeleteTextures{};
+    decltype(&::glGenFramebuffers) GenFramebuffers{};
+    decltype(&::glBindFramebuffer) BindFramebuffer{};
+    decltype(&::glDeleteFramebuffers) DeleteFramebuffers{};
+    decltype(&::glFramebufferTexture2D) FramebufferTexture2D{};
+    decltype(&::glCheckFramebufferStatus) CheckFramebufferStatus{};
+    decltype(&::glReadPixels) ReadPixels{};
     decltype(&::glGetUniformBlockIndex) GetUniformBlockIndex{};
     decltype(&::glUniformBlockBinding) UniformBlockBinding{};
     decltype(&::glBindBufferBase) BindBufferBase{};
@@ -178,6 +185,7 @@ std::vector<std::string> loadBaseGl(GlApi& gl) {
     loadGl(gl.GetError, "glGetError", missing);
     loadGl(gl.ClearColor, "glClearColor", missing);
     loadGl(gl.Clear, "glClear", missing);
+    loadGl(gl.DrawBuffer, "glDrawBuffer", missing);
     loadGl(gl.Flush, "glFlush", missing);
     loadGl(gl.Finish, "glFinish", missing);
     loadGl(gl.Viewport, "glViewport", missing);
@@ -207,6 +215,12 @@ std::vector<std::string> loadBaseGl(GlApi& gl) {
     loadGl(gl.EnableVertexAttribArray, "glEnableVertexAttribArray", missing);
     loadGl(gl.VertexAttribPointer, "glVertexAttribPointer", missing);
     loadGl(gl.DrawArrays, "glDrawArrays", missing);
+    loadGl(gl.GenFramebuffers, "glGenFramebuffers", missing);
+    loadGl(gl.BindFramebuffer, "glBindFramebuffer", missing);
+    loadGl(gl.DeleteFramebuffers, "glDeleteFramebuffers", missing);
+    loadGl(gl.FramebufferTexture2D, "glFramebufferTexture2D", missing);
+    loadGl(gl.CheckFramebufferStatus, "glCheckFramebufferStatus", missing);
+    loadGl(gl.ReadPixels, "glReadPixels", missing);
     return missing;
 }
 
@@ -455,6 +469,67 @@ std::string drawAndCheck(GlApi& gl, GLuint program, GLuint vao) {
     return glErrors(gl);
 }
 
+void appendErrors(std::string& target, const std::string& errors) {
+    if (errors.empty()) return;
+    if (!target.empty()) target += ",";
+    target += errors;
+}
+
+std::string enumText(GLint value) {
+    char text[32];
+    std::snprintf(text, sizeof(text), "0x%04x", static_cast<unsigned>(value));
+    return text;
+}
+
+struct OffscreenTarget {
+    GLuint framebuffer = 0;
+    GLuint texture = 0;
+};
+
+std::string createOffscreenTarget(GlApi& gl, OffscreenTarget& target) {
+    gl.GenTextures(1, &target.texture);
+    gl.BindTexture(GL_TEXTURE_2D, target.texture);
+    gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    gl.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 64, 64, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    gl.GenFramebuffers(1, &target.framebuffer);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, target.framebuffer);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target.texture, 0);
+    const GLenum status = gl.CheckFramebufferStatus(GL_FRAMEBUFFER);
+    std::string errors = glErrors(gl);
+    if (status != GL_FRAMEBUFFER_COMPLETE) {
+        appendErrors(errors, "framebuffer status " + enumText(static_cast<GLint>(status)));
+    }
+    return errors;
+}
+
+void destroyOffscreenTarget(GlApi& gl, OffscreenTarget& target) {
+    if (target.framebuffer) gl.DeleteFramebuffers(1, &target.framebuffer);
+    if (target.texture) gl.DeleteTextures(1, &target.texture);
+    target.framebuffer = 0;
+    target.texture = 0;
+}
+
+template <typename Mark>
+void flushFinish(GlApi& gl, Mark mark, const std::string& prefix) {
+    mark(prefix + "-flush-start");
+    gl.Flush();
+    mark(prefix + "-flush-returned");
+    mark(prefix + "-finish-start");
+    gl.Finish();
+    mark(prefix + "-finish-returned");
+}
+
+std::string readPixel(GlApi& gl, GLint x, GLint y) {
+    GLubyte pixel[4] = {};
+    gl.ReadPixels(x, y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+    char text[96];
+    std::snprintf(text, sizeof(text), "%u,%u,%u,%u",
+        static_cast<unsigned>(pixel[0]), static_cast<unsigned>(pixel[1]),
+        static_cast<unsigned>(pixel[2]), static_cast<unsigned>(pixel[3]));
+    return text;
+}
+
 }
 
 int SDLCALL runGlProbe(int, char**) {
@@ -471,7 +546,16 @@ int SDLCALL runGlProbe(int, char**) {
     record(result, "SRGB", "NOT_TESTED");
     record(result, "INPUT", "NOT_TESTED");
     record(result, "FRAME_STAGE", "NOT_TESTED");
+    record(result, "STAGE_A", "NOT_TESTED");
+    record(result, "STAGE_B1", "NOT_TESTED");
+    record(result, "STAGE_B2", "NOT_TESTED");
+    record(result, "STAGE_C", "NOT_TESTED");
+    record(result, "STAGE_D", "NOT_TESTED");
     result.write(false);
+    const auto frameStage = [&result](const std::string& stage) {
+        record(result, "FRAME_STAGE", stage);
+        result.write(false);
+    };
 
     preloadMesaDlls(result);
     ::SetEnvironmentVariableW(L"GALLIUM_DRIVER", L"d3d12");
@@ -555,6 +639,58 @@ int SDLCALL runGlProbe(int, char**) {
         return 7;
     }
 
+    int actualDoubleBuffer = 0;
+    SDL_GL_GetAttribute(SDL_GL_DOUBLEBUFFER, &actualDoubleBuffer);
+    record(result, "DOUBLEBUFFER_ACTUAL", std::to_string(actualDoubleBuffer));
+    GLint initialDrawBuffer = 0;
+    gl.GetIntegerv(GL_DRAW_BUFFER, &initialDrawBuffer);
+    record(result, "DRAW_BUFFER_BEFORE", enumText(initialDrawBuffer));
+    record(result, "DRAW_BUFFER_BEFORE_ERRORS", glErrors(gl));
+
+    frameStage("A-flush-start");
+    gl.Flush();
+    frameStage("A-flush-returned");
+    const std::string stageAErrors = glErrors(gl);
+    record(result, "STAGE_A", stageAErrors.empty() ? "PASS" : "FAIL " + stageAErrors);
+
+    gl.DrawBuffer(GL_BACK);
+    const std::string backErrors = glErrors(gl);
+    GLint actualDrawBuffer = 0;
+    gl.GetIntegerv(GL_DRAW_BUFFER, &actualDrawBuffer);
+    record(result, "DRAW_BUFFER_AFTER", enumText(actualDrawBuffer));
+    record(result, "DRAW_BUFFER_BACK_ERRORS", backErrors);
+
+    int width = 1;
+    int height = 1;
+    SDL_GetWindowSizeInPixels(window, &width, &height);
+    record(result, "WINDOW_PIXELS", std::to_string(width) + "x" + std::to_string(height));
+
+    OffscreenTarget offscreen;
+    std::string b1Errors;
+    frameStage("B1-setup-start");
+    if (available(gl.GenTextures, gl.BindTexture, gl.TexImage2D, gl.TexParameteri, gl.DeleteTextures)) {
+        b1Errors = createOffscreenTarget(gl, offscreen);
+    } else {
+        b1Errors = "texture entry points missing";
+    }
+    frameStage("B1-setup-returned");
+    record(result, "B1_SETUP", b1Errors.empty() ? "PASS" : "FAIL " + b1Errors);
+    if (b1Errors.empty()) {
+        gl.DrawBuffer(GL_COLOR_ATTACHMENT0);
+        appendErrors(b1Errors, glErrors(gl));
+        gl.Viewport(0, 0, 64, 64);
+        gl.ClearColor(0.10f, 0.40f, 0.70f, 1.0f);
+        frameStage("B1-clear-start");
+        gl.Clear(GL_COLOR_BUFFER_BIT);
+        frameStage("B1-clear-returned");
+        flushFinish(gl, frameStage, "B1");
+        appendErrors(b1Errors, glErrors(gl));
+        record(result, "B1_PIXEL", readPixel(gl, 32, 32));
+        appendErrors(b1Errors, glErrors(gl));
+    }
+    gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
+    record(result, "STAGE_B1", b1Errors.empty() ? "PASS" : "FAIL " + b1Errors);
+
     int actualMajor = 0;
     int actualMinor = 0;
     int actualProfile = 0;
@@ -564,12 +700,6 @@ int SDLCALL runGlProbe(int, char**) {
     SDL_GL_GetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, &actualProfile);
     SDL_GL_GetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, &actualSrgb);
     LOG("[gl] SDL actual context=%d.%d profile=0x%x sRGB=%d", actualMajor, actualMinor, actualProfile, actualSrgb);
-
-    int width = 1;
-    int height = 1;
-    SDL_GetWindowSizeInPixels(window, &width, &height);
-    gl.Viewport(0, 0, width, height);
-    record(result, "WINDOW_PIXELS", std::to_string(width) + "x" + std::to_string(height));
 
     Programs programs = buildPrograms(gl, result);
     GLuint vao = 0;
@@ -596,6 +726,62 @@ int SDLCALL runGlProbe(int, char**) {
             programs.basic = 0;
         }
     }
+
+    std::string b2Errors;
+    if (offscreen.framebuffer && programs.basic && vao) {
+        gl.BindFramebuffer(GL_FRAMEBUFFER, offscreen.framebuffer);
+        gl.DrawBuffer(GL_COLOR_ATTACHMENT0);
+        appendErrors(b2Errors, glErrors(gl));
+        gl.Viewport(0, 0, 64, 64);
+        gl.ClearColor(0.05f, 0.20f, 0.30f, 1.0f);
+        frameStage("B2-clear-start");
+        gl.Clear(GL_COLOR_BUFFER_BIT);
+        frameStage("B2-clear-returned");
+        frameStage("B2-draw-start");
+        appendErrors(b2Errors, drawAndCheck(gl, programs.basic, vao));
+        frameStage("B2-draw-returned");
+        flushFinish(gl, frameStage, "B2");
+        appendErrors(b2Errors, glErrors(gl));
+        record(result, "B2_PIXEL", readPixel(gl, 32, 32));
+        appendErrors(b2Errors, glErrors(gl));
+    } else {
+        b2Errors = "offscreen target or basic program unavailable";
+    }
+    gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
+    record(result, "STAGE_B2", b2Errors.empty() ? "PASS" : "FAIL " + b2Errors);
+
+    std::string cErrors;
+    gl.DrawBuffer(GL_BACK);
+    appendErrors(cErrors, glErrors(gl));
+    GLint cDrawBuffer = 0;
+    gl.GetIntegerv(GL_DRAW_BUFFER, &cDrawBuffer);
+    record(result, "C_DRAW_BUFFER", enumText(cDrawBuffer));
+    gl.Viewport(0, 0, width, height);
+    gl.ClearColor(0.20f, 0.10f, 0.35f, 1.0f);
+    frameStage("C-clear-start");
+    gl.Clear(GL_COLOR_BUFFER_BIT);
+    frameStage("C-clear-returned");
+    flushFinish(gl, frameStage, "C");
+    appendErrors(cErrors, glErrors(gl));
+    record(result, "STAGE_C", cErrors.empty() ? "PASS" : "FAIL " + cErrors);
+
+    std::string dErrors;
+    if (programs.basic && vao) {
+        gl.DrawBuffer(GL_BACK);
+        appendErrors(dErrors, glErrors(gl));
+        frameStage("D-draw-start");
+        appendErrors(dErrors, drawAndCheck(gl, programs.basic, vao));
+        frameStage("D-draw-returned");
+        flushFinish(gl, frameStage, "D");
+        appendErrors(dErrors, glErrors(gl));
+        frameStage("D-swap-start");
+        const bool stageDSwapped = SDL_GL_SwapWindow(window);
+        frameStage("D-swap-returned");
+        if (!stageDSwapped) appendErrors(dErrors, safe(SDL_GetError()));
+    } else {
+        dErrors = "basic program or VAO unavailable";
+    }
+    record(result, "STAGE_D", dErrors.empty() ? "PASS" : "FAIL " + dErrors);
 
     if (programs.geometry && vao) {
         const std::string errors = drawAndCheck(gl, programs.geometry, vao);
@@ -677,10 +863,6 @@ int SDLCALL runGlProbe(int, char**) {
     Sint16 currentY = 0;
     const Uint64 started = SDL_GetTicks();
     const Uint64 duration = programs.basic ? 75000 : 5000;
-    const auto frameStage = [&result](const char* stage) {
-        record(result, "FRAME_STAGE", stage);
-        result.write(false);
-    };
     frameStage("loop-start");
     while (running && SDL_GetTicks() - started < duration) {
         SDL_Event event;
@@ -715,12 +897,14 @@ int SDLCALL runGlProbe(int, char**) {
             const bool firstFrame = frames == 0;
             const float red = 0.08f + 0.35f * static_cast<float>(currentX + 32768) / 65535.0f;
             const float green = currentButtons ? 0.75f : 0.20f;
+            gl.DrawBuffer(GL_BACK);
+            std::string errors = glErrors(gl);
             if (firstFrame) frameStage("clear-color-start");
             gl.ClearColor(red, green, 0.35f, 1.0f);
             if (firstFrame) frameStage("clear-start");
             gl.Clear(GL_COLOR_BUFFER_BIT);
             if (firstFrame) frameStage("draw-start");
-            std::string errors = drawAndCheck(gl, programs.basic, vao);
+            appendErrors(errors, drawAndCheck(gl, programs.basic, vao));
             if (firstFrame) frameStage("draw-returned");
             if (firstFrame) {
                 frameStage("flush-start");
@@ -786,6 +970,7 @@ int SDLCALL runGlProbe(int, char**) {
     if (ubo) gl.DeleteBuffers(1, &ubo);
     if (vertexBuffer) gl.DeleteBuffers(1, &vertexBuffer);
     if (vao) gl.DeleteVertexArrays(1, &vao);
+    destroyOffscreenTarget(gl, offscreen);
     destroyPrograms(gl, programs);
     SDL_GL_DestroyContext(context);
     SDL_DestroyWindow(window);

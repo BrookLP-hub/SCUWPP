@@ -13,7 +13,7 @@ The current runtime pins **Corretto `25.0.5.1.2`** with a SHA-256 check. Its ins
 | Spike 1: UWP shell, embedded JVM, W^X/C2 | `spike1-a500042`, package `0.1.39.0`: Corretto `25.0.5.1`, packaged CRT/JVM load, JNI, Java and JIT PASS; 5120 MB Game Mode cap confirmed | **Console-verified** |
 | Spike 2: real engine headless bootstrap + disc reader | Packages `0.1.38.0` and `0.1.39.0`: `SCUWPP-ENGINE-PASS`; six synthetic disc checks PASS, `userReaders=0`; exact packaged JARs also pass on Linux | **Headless engine console-verified; commercial extraction/gameplay not verified** |
 | Spike 3: D3D11 presentation and `Windows.Gaming.Input` | `0.1.39.0`: D3D PASS, one gamepad, input changes, 4811 presented frames and complete native END marker | **API/input changes console-verified; visible output, deliberate visual response and rumble not verified** |
-| Spike 4: non-XAML SDL3-UWP + Mesa desktop GL | `spike4-1b48d5d`: OpenGL 4.6 Core, Mesa 26.3.1 on D3D12, 202 extensions; feature calls and first clear/draw PASS; `SWAP_INTERVAL_ACTUAL=0`, but last state remains `FRAME_STAGE=swap-start` | **Initialization/feature calls console-verified; swap still stops before confirmed first frame; visuals not verified** |
+| Spike 4: non-XAML SDL3-UWP + Mesa desktop GL | `spike4-3454015`: OpenGL 4.6 Core, Mesa 26.3.1 on D3D12, 202 extensions; feature calls and first draw PASS; `SWAP_INTERVAL_ACTUAL=0`, last state `FRAME_STAGE=flush-start`, no exception log | **Initialization/feature calls console-verified; explicit flush stops before confirmed presentation; visuals not verified** |
 | Spike 5: isolated OpenAL Soft WASAPI tone | `spike5-ab4e307`, package `0.1.6.0`: device/context/tone API PASS, explicit WASAPI backend, worker-thread open, PLAYING→STOPPED | **API path console-verified; `AUDIBLE=NOT_VERIFIED` until a human hears the tone** |
 
 Evidence links:
@@ -23,13 +23,14 @@ Evidence links:
 - Mesa GL initialization: [`spike4-b87a6b5`](docs/console/2026-12-29-spike4-b87a6b5/README.md).
 - Precise first-swap stop: [`spike4-93434dc`](docs/console/2026-12-29-spike4-93434dc/README.md).
 - Interval-0 hardware result and automatic deployment: [`spike4-1b48d5d`](docs/console/2026-12-29-spike4-1b48d5d/README.md).
+- Flush-stage localization: [`spike4-3454015`](docs/console/2026-12-29-spike4-3454015/README.md).
 - WASAPI/OpenAL API pass with listening still open: [`spike5-ab4e307`](docs/console/2026-12-29-spike5-ab4e307/README.md).
 
 The Homedroid `sc-console` deployment installs new releases through Device Portal, launches only the target app, captures screenshots, and retrieves logs without manual sideloading. Its FIFO Xbox lock separates probe runs. A VCLibs `0x80073D02` response is treated as an in-use framework and skipped only when final main-package registration succeeds; Dev Home and unrelated apps are never killed.
 
 ## Current diagnostic step
 
-The instrumented hardware runs localized the Spike 4 stop to the first `SDL_GL_SwapWindow`: clear and draw return, then the last persistent state is `FRAME_STAGE=swap-start`. `spike4-1b48d5d` proved `SWAP_INTERVAL_ACTUAL=0`, so Vsync is not the cause. The current source adds first-frame `glFlush`/`glFinish` stages and an unhandled-exception log to distinguish GPU synchronization, presentation, hangs, and crashes. These are focused diagnostics, not a claimed fix; the Corretto runtime, Mesa/SDL renderer selection, and installation logic remain unchanged.
+The instrumented hardware runs first localized the stop to `SDL_GL_SwapWindow`; `spike4-1b48d5d` then proved `SWAP_INTERVAL_ACTUAL=0`, ruling out Vsync. `spike4-3454015` moved the last confirmed stage earlier to `FRAME_STAGE=flush-start`, with no exception record. Because Mesa `glFlush` can also present a frontbuffer, the current single build runs an A/B1/B2/C/D ladder: empty flush, offscreen FBO clear/draw with pixel readback, default-FBO clear/draw, then swap. It logs double-buffer/draw-buffer state, forces `GL_BACK` before default-FBO clears, checks `glGetError`, and captures unbuffered `stderr`. This is a focused diagnostic, not a claimed fix.
 
 The renderer choice and its limits are recorded in [docs/renderer-direction.md](docs/renderer-direction.md). The working path is **Mesa desktop GL on D3D12**, not ANGLE/GLES. Compilation, `Present`, frame counts, `AL_PLAYING`, or `INPUT=CONNECTED` alone are never treated as proof of visible output, audible sound, or gameplay.
 
