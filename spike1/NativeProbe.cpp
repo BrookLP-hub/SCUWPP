@@ -214,7 +214,7 @@ void initialize(SwapChainPanel const& panel, std::wstring const& localState) {
         winrt::check_hresult(dxgiDevice->GetAdapter(adapter.put()));
         winrt::check_hresult(adapter->GetParent(__uuidof(IDXGIFactory2), g.factory.put_void()));
 
-        auto inspectable = reinterpret_cast<::IInspectable*>(winrt::get_abi(g.panel));
+        auto inspectable = reinterpret_cast<::IUnknown*>(winrt::get_abi(g.panel));
         winrt::check_hresult(inspectable->QueryInterface(__uuidof(ISwapChainPanelNative), g.panelNative.put_void()));
 
         g.renderingToken = CompositionTarget::Rendering([](auto&&, auto&&) {
@@ -252,8 +252,8 @@ void runGamepadProbe() {
                 const int y = static_cast<int>(reading.LeftThumbstickY * 32767.0f);
                 const int rightX = static_cast<int>(reading.RightThumbstickX * 32767.0f);
                 const int rightY = static_cast<int>(reading.RightThumbstickY * 32767.0f);
-                const float leftTrigger = reading.LeftTrigger;
-                const float rightTrigger = reading.RightTrigger;
+                const float leftTrigger = static_cast<float>(reading.LeftTrigger);
+                const float rightTrigger = static_cast<float>(reading.RightTrigger);
                 g.buttons.store(buttons);
                 g.axisX.store(x);
                 g.axisY.store(y);
