@@ -83,10 +83,17 @@ if ($LASTEXITCODE -ne 0) { throw "Engine build failed" }
 # ---------------------------------------------------------------------------
 Write-Host "=== 3. Fetching Corretto 25 ==="
 $JdkZip = Join-Path $Work 'corretto-win.zip'
-$JdkUrl = 'https://corretto.aws/downloads/resources/25.0.0.36.2/amazon-corretto-25.0.0.36.2-windows-x64-jdk.zip'
+$JdkVersion = '25.0.5.1.2'
+$JdkSha256 = '7536E55E8CD5F43AD2F91ECE72255AFB55CD1D467406C3019C49F518675CE24F'
+$JdkUrl = "https://corretto.aws/downloads/resources/$JdkVersion/amazon-corretto-$JdkVersion-windows-x64-jdk.zip"
 if (-not (Test-Path $JdkZip)) {
     Invoke-WebRequest -Uri $JdkUrl -OutFile $JdkZip
 }
+$ActualJdkSha256 = (Get-FileHash -Algorithm SHA256 $JdkZip).Hash
+if ($ActualJdkSha256 -ne $JdkSha256) {
+    throw "Corretto SHA-256 mismatch: expected $JdkSha256, got $ActualJdkSha256"
+}
+Write-Host "Verified Corretto $JdkVersion SHA-256"
 $JdkExtract = Join-Path $Work 'jdk'
 if (-not (Test-Path $JdkExtract)) {
     Expand-Archive -Path $JdkZip -DestinationPath $JdkExtract

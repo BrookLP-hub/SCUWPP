@@ -1,0 +1,112 @@
+18:39:47.670 [app] wWinMain - Application::Start next
+18:39:48.052 [fs] package root: S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.33.0_x64__khq91b3d51dba
+18:39:48.053 [fs] localState: Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPSpike1_khq91b3d51dba\LocalState
+18:39:48.073 [input] GamepadAdded handler registered
+18:39:48.074 [d3d] creating hardware device
+18:39:48.095 [d3d] device ready: feature level 0xb000
+18:39:48.099 [d3d] SwapChainPanel and rendering callback initialized
+18:39:48.101 === SCUWPP Spike 2 start: JIT plus real engine headless bootstrap ===
+18:39:48.103 [mem] dwMemoryLoad(%) = 0x00000000 (0)
+18:39:48.103 [mem] ullTotalPhys(MB) = 0x00001400 (5120)
+18:39:48.105 [mem] ullAvailPhys(MB) = 0x000013EC (5100)
+18:39:48.106 [wx] running code-generation / W^X probe
+18:39:48.107 [wx] VirtualAllocFromApp(RW) 4096 bytes
+18:39:48.108 [wx] page = 0x21FB0000 (570097664)
+18:39:48.109 [wx] VirtualProtectFromApp RW -> EXEC
+18:39:48.110 [wx] executed generated code, result=0x1337 (OK)
+18:39:48.111 [wx] freed
+18:39:48.112 [wx] probe result: PASS
+18:39:48.114 [diag] packageRoot=S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.33.0_x64__khq91b3d51dba
+18:39:48.115 [diag] jvmAbs=S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.33.0_x64__khq91b3d51dba\jre\bin\server\jvm.dll
+18:39:48.119 [diag] fileExists(abs)=1
+18:39:48.121 [diag] fileExists(jre\bin\msvcp140.dll)=1
+18:39:48.124 [diag] fileExists(jre\bin\vcruntime140.dll)=1
+18:39:48.128 [diag] fileExists(root\msvcp140.dll)=1
+18:39:48.132 [diag] fileExists(root\vcruntime140.dll)=1
+18:39:48.134 [d3d] swap chain ready: 960x540
+18:39:48.135 [diag] fileExists(root\vcruntime140_1.dll)=1
+18:39:48.136 [diag] root: ./
+18:39:48.138 [diag] root: ../
+18:39:48.139 [d3d] first frame presented: PASS (presentation only; visual output not yet verified)
+18:39:48.140 [diag] root: app/
+18:39:48.141 [diag] root: AppxBlockMap.xml
+18:39:48.142 [diag] root: AppxManifest.xml
+18:39:48.143 [diag] root: AppxMetadata/
+18:39:48.144 [diag] root: AppxSignature.p7x
+18:39:48.147 [diag] root: Assets/
+18:39:48.150 [diag] root: engine-build-info.txt
+18:39:48.151 [diag] root: jre/
+18:39:48.152 [diag] root: licenses/
+18:39:48.154 [diag] root: msvcp140.dll
+18:39:48.155 [diag] root: SCUWPP.exe
+18:39:48.157 [diag] root: SCUWPP.winmd
+18:39:48.158 [diag] root: vcruntime140.dll
+18:39:48.159 [diag] root: vcruntime140_1.dll
+18:39:48.160 [diag] root: total 16 entries
+18:39:48.161 [diag] jre/bin: ./
+18:39:48.166 [diag] jre/bin: ../
+18:39:48.167 [diag] jre/bin: api-ms-win-core-console-l1-1-0.dll
+18:39:48.168 [diag] jre/bin: api-ms-win-core-datetime-l1-1-0.dll
+18:39:48.169 [diag] jre/bin: api-ms-win-core-debug-l1-1-0.dll
+18:39:48.170 [diag] jre/bin: api-ms-win-core-errorhandling-l1-1-0.dll
+18:39:48.171 [diag] jre/bin: api-ms-win-core-file-l1-1-0.dll
+18:39:48.172 [diag] jre/bin: api-ms-win-core-file-l1-2-0.dll
+18:39:48.173 [diag] jre/bin: api-ms-win-core-file-l2-1-0.dll
+18:39:48.174 [diag] jre/bin: api-ms-win-core-handle-l1-1-0.dll
+18:39:48.175 [diag] jre/bin: api-ms-win-core-heap-l1-1-0.dll
+18:39:48.176 [diag] jre/bin: api-ms-win-core-interlocked-l1-1-0.dll
+18:39:48.177 [diag] jre/bin: api-ms-win-core-libraryloader-l1-2-0.dll
+18:39:48.178 [diag] jre/bin: api-ms-win-core-localization-l1-2-0.dll
+18:39:48.179 [diag] jre/bin: api-ms-win-core-memory-l1-1-0.dll
+18:39:48.180 [diag] jre/bin: api-ms-win-core-namedpipe-l1-1-0.dll
+18:39:48.181 [diag] jre/bin: api-ms-win-core-processenvironment-l1-1-0.dll
+18:39:48.182 [diag] jre/bin: api-ms-win-core-processthreads-l1-1-0.dll
+18:39:48.183 [diag] jre/bin: api-ms-win-core-processthreads-l1-1-1.dll
+18:39:48.184 [diag] jre/bin: api-ms-win-core-profile-l1-1-0.dll
+18:39:48.195 [diag] jre/bin: total 124 entries
+18:39:48.198 [diag] jre/bin/server: ./
+18:39:48.200 [diag] jre/bin/server: ../
+18:39:48.201 [diag] jre/bin/server: classes.jsa
+18:39:48.202 [diag] jre/bin/server: classes_coh.jsa
+18:39:48.203 [diag] jre/bin/server: classes_nocoops.jsa
+18:39:48.204 [diag] jre/bin/server: classes_nocoops_coh.jsa
+18:39:48.205 [diag] jre/bin/server: jvm.dll
+18:39:48.206 [diag] jre/bin/server: msvcp140.dll
+18:39:48.207 [diag] jre/bin/server: vcruntime140.dll
+18:39:48.208 [diag] jre/bin/server: vcruntime140_1.dll
+18:39:48.209 [diag] jre/bin/server: total 10 entries
+18:39:48.210 [dll] LoadPackagedLibrary(VCRUNTIME140 relative: vcruntime140.dll)
+18:39:48.213 [dll] VCRUNTIME140 loaded OK
+18:39:48.214 [dll] LoadPackagedLibrary(VCRUNTIME140_1 relative: vcruntime140_1.dll)
+18:39:48.217 [dll] VCRUNTIME140_1 loaded OK
+18:39:48.218 [dll] LoadPackagedLibrary(MSVCP140 relative: msvcp140.dll)
+18:39:48.224 [dll] MSVCP140 loaded OK
+18:39:48.225 [dll] LoadPackagedLibrary(jvm.dll relative: jre\bin\server\jvm.dll)
+18:39:48.250 [dll] jvm.dll loaded OK
+18:39:48.250 [jvm] jvm.dll loaded OK
+18:39:48.252 [jvm] option: -Xmx2G
+18:39:48.253 [jvm] option: -Xms64m
+18:39:48.253 [jvm] option: -Djava.home=S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.33.0_x64__khq91b3d51dba\jre
+18:39:48.254 [jvm] option: -Djava.class.path=S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.33.0_x64__khq91b3d51dba\app\lod-engine.jar;S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.33.0_x64__khq91b3d51dba\app\libs\*;S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.33.0_x64__khq91b3d51dba\app
+18:39:48.254 [jvm] option: -Xlog:jit+compilation=info:file=Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPSpike1_khq91b3d51dba\LocalState\jit.log
+18:39:48.255 [jvm] option: -Duser.dir=Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPSpike1_khq91b3d51dba\LocalState
+18:39:48.255 [jvm] option: -Dscuwpp.logDir=Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPSpike1_khq91b3d51dba\LocalState
+18:39:48.256 [jvm] option: -Dlog4j2.configurationFile=scuwpp-log4j2.xml
+18:39:48.256 [jvm] option: -Dscuwpp.headless=true
+18:39:48.257 [jvm] option: -Dlog4j.skipJansi=true
+18:39:48.257 [jvm] option: --add-opens=java.base/java.util=ALL-UNNAMED
+18:39:48.258 [jvm] option: --enable-native-access=ALL-UNNAMED
+18:39:48.258 [jvm] option: -ea
+18:39:48.259 [jvm] JNI_CreateJavaVM
+18:39:48.420 [jvm] VM up. JNI version reported: 0x00180000
+18:39:48.452 [jvm] invoking spike.JitTest.main
+18:39:48.708 [jvm] spike.JitTest.main returned cleanly
+18:39:48.714 [jvm] invoking scuwpp.EngineSmoke.main
+18:39:48.791 [jni] EXCEPTION at scuwpp.EngineSmoke.main: java.lang.RuntimeException: SCUWPP engine smoke failed
+18:39:48.793 [jvm] scuwpp.EngineSmoke.main threw
+18:39:48.793 [jvm] workload results: jit=PASS engine=FAIL
+18:39:48.794 [jvm] DestroyJavaVM
+18:39:48.795 === SCUWPP Spike 1 end: wx=PASS java=PASS ===
+18:39:48.796 === SCUWPP Spike 2 end: wx=PASS jit=PASS engine=FAIL (headless; no rendering/audio/input claim) ===
+18:39:49.214 [d3d] 60 frames presented
+18:41:08.903 === SCUWPP Spike 3 end: d3d=PASS input=NOT_TESTED gamepads=0 frames=4807 (native probe; not engine rendering) ===

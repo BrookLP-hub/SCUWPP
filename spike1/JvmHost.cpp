@@ -235,7 +235,7 @@ bool runJava(const std::wstring& packageRoot, const std::wstring& localState, bo
         return false;
     }
 
-    const std::string optHome = "-Djava.home=" + utf16ToUtf8(L"\\\\?\\" + packageRoot + L"\\jre");
+    const std::string optHome = "-Djava.home=" + utf16ToUtf8(packageRoot + L"\\jre");
     const std::wstring explicitClasspath = buildExplicitClasspath(packageRoot);
     if (explicitClasspath.empty()) {
         LOG("[jvm] Cannot create explicit runtime classpath");
