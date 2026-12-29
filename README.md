@@ -2,7 +2,7 @@
 
 Severed Chains (Legend of Dragoon) on Xbox Series X|S Developer Mode — UWP x64 port.
 
-Status: **the embedded JVM and real headless engine bootstrap are console-verified on a physical Xbox Series S. Desktop GL initialization and the OpenAL WASAPI API path also pass on hardware; visible game rendering, audible output, commercial disc extraction, and gameplay are not yet verified.**
+Status: **the embedded JVM and real headless engine bootstrap are console-verified on a physical Xbox Series S. Desktop GL initialization, clear/present, and minimal offscreen/default-FBO draws with the previously missing DXIL dependency also pass on hardware; visible output, audible output, commercial disc extraction, and gameplay are not yet verified.**
 
 The current runtime pins **Corretto `25.0.5.1.2`** with a SHA-256 check. Its inspected `Security.java` contains the upstream [JDK-8352728 fix](https://github.com/openjdk/jdk/commit/7e1051bfcc01aad538376c86354e16e25d2eaf7a), so `SecPropLoader` no longer calls `toRealPath()` on the packaged `java.security` path.
 
@@ -13,7 +13,7 @@ The current runtime pins **Corretto `25.0.5.1.2`** with a SHA-256 check. Its ins
 | Spike 1: UWP shell, embedded JVM, W^X/C2 | `spike1-a500042`, package `0.1.39.0`: Corretto `25.0.5.1`, packaged CRT/JVM load, JNI, Java and JIT PASS; 5120 MB Game Mode cap confirmed | **Console-verified** |
 | Spike 2: real engine headless bootstrap + disc reader | Packages `0.1.38.0` and `0.1.39.0`: `SCUWPP-ENGINE-PASS`; six synthetic disc checks PASS, `userReaders=0`; exact packaged JARs also pass on Linux | **Headless engine console-verified; commercial extraction/gameplay not verified** |
 | Spike 3: D3D11 presentation and `Windows.Gaming.Input` | `0.1.39.0`: D3D PASS, one gamepad, input changes, 4811 presented frames and complete native END marker | **API/input changes console-verified; visible output, deliberate visual response and rumble not verified** |
-| Spike 4: non-XAML SDL3-UWP + Mesa desktop GL | `spike4-3183a04`: empty flush and offscreen clear/flush/finish/readback PASS with exact pixel `25,102,178,255`; basic draw stops at `B2-flush-start`. `spike4-fd452ab`: constant-color `gl_VertexID` draw without VBO/attributes also stops at `B2M-flush-start` | **Context and offscreen clear/submission console-verified; every tested D3D12 draw/PSO submission stops; default-FBO presentation and visuals not yet verified** |
+| Spike 4: non-XAML SDL3-UWP + Mesa desktop GL | `spike4-1708b6b`: P0/P1 clear/present PASS and 6758 clear-only frames. `spike4-c61b8f9` adds the missing signed `DXIL.dll`: minimal offscreen draw PASS with exact pixel `51,153,204,255`, default-FBO draw/present PASS, and 1800 draw-loop frames before a Device Portal screenshot RPC error stopped the partial run | **Context, clear/present, and minimal draw/present console-verified with DXIL; complete draw-loop run, visible output, and deliberate visual input response not yet verified** |
 | Spike 5: isolated OpenAL Soft WASAPI tone | `spike5-ab4e307`, package `0.1.6.0`: device/context/tone API PASS, explicit WASAPI backend, worker-thread open, PLAYING→STOPPED | **API path console-verified; `AUDIBLE=NOT_VERIFIED` until a human hears the tone** |
 
 Evidence links:
@@ -25,20 +25,20 @@ Evidence links:
 - Interval-0 hardware result and automatic deployment: [`spike4-1b48d5d`](docs/console/2026-12-29-spike4-1b48d5d/README.md).
 - Flush-stage localization: [`spike4-3454015`](docs/console/2026-12-29-spike4-3454015/README.md).
 - Offscreen clear PASS and first-draw isolation: [`spike4-3183a04`](docs/console/2026-12-29-spike4-3183a04/README.md).
-- Minimal no-VBO draw also stops: [`spike4-fd452ab`](docs/console/2026-12-29-spike4-fd452ab/README.md).
+- Minimal no-VBO draw also stops without DXIL: [`spike4-fd452ab`](docs/console/2026-12-29-spike4-fd452ab/README.md).
+- Clear-only default-FBO/present pass: [`spike4-1708b6b`](docs/console/2026-12-29-spike4-1708b6b/README.md).
+- DXIL minimal draw/present pass, partial run: [`spike4-c61b8f9`](docs/console/2026-12-29-spike4-c61b8f9/README.md).
 - WASAPI/OpenAL API pass with listening still open: [`spike5-ab4e307`](docs/console/2026-12-29-spike5-ab4e307/README.md).
 
 The Homedroid `sc-console` deployment installs new releases through Device Portal, launches only the target app, captures screenshots, and retrieves logs without manual sideloading. Its FIFO Xbox lock separates probe runs, and retries are tracked per release tag so a new tag starts automatically after an older tag pauses. The migrated legacy stop uses an exclusive SCUWPP startup mode that keeps the unrelated legacy and older Spike 1 loops from starting during a probe redeploy. A VCLibs `0x80073D02` response is treated as an in-use framework and skipped only when final main-package registration succeeds; Dev Home and unrelated apps are never killed.
 
 ## Current diagnostic step
 
-The instrumented hardware runs first localized the stop to `SDL_GL_SwapWindow`; `spike4-1b48d5d` then proved `SWAP_INTERVAL_ACTUAL=0`, ruling out Vsync. `spike4-3454015` moved the last confirmed stage earlier to `FRAME_STAGE=flush-start`. The A/B1/B2/C/D ladder in `spike4-3183a04` then proved on hardware that empty flush and offscreen clear/flush/finish/readback work, while the first basic offscreen triangle stops at `B2-flush-start`. This rules out the default framebuffer and swapchain as the cause of that particular stop; C/D were not reached.
+The earlier draw stops were not a swapchain problem: `spike4-1708b6b` completed two default-FBO clear/present cycles and 6758 clear-only frames. The UWP reference material then identified a missing runtime dependency: the MSIX contained Mesa but not `DXIL.dll`, which Mesa loads while creating its D3D12 context.
 
-`spike4-fd452ab` then proved that even **B2M**, a constant-color `gl_VertexID` draw without vertex buffers or attributes, stops at `B2M-flush-start`. Further shader-source variants are therefore not the right next step: the failure is isolated to the first D3D12 draw/PSO submission path.
+`spike4-c61b8f9` adds the pinned, Microsoft-signed DXIL binary and repeats the minimal draw. On hardware, the offscreen draw now returns the exact expected pixel `51,153,204,255`, the default-FBO draw/present passes, and the draw loop reached 1800 frames. The autoloop stopped that partial run after a Device Portal screenshot RPC error (`0x800706BE`), not after an application exception. A complete run, screenshots, and deliberate controller-driven visual changes remain unverified.
 
-The next build skips draws and tests **P0/P1**, two default-FBO clear/flush/finish/present cycles, followed by a clear-only loop. Its color changes every two seconds and responds to stick/buttons; only returned `SDL_GL_SwapWindow` calls count as frames. This tests presentation and controller-visible output independently. It is a focused diagnostic, not a claimed game-renderer fix.
-
-The renderer choice and its limits are recorded in [docs/renderer-direction.md](docs/renderer-direction.md). The working path is **Mesa desktop GL on D3D12**, not ANGLE/GLES. Compilation, `Present`, frame counts, `AL_PLAYING`, or `INPUT=CONNECTED` alone are never treated as proof of visible output, audible sound, or gameplay.
+The renderer choice and its limits are recorded in [docs/renderer-direction.md](docs/renderer-direction.md). The working path is **Mesa desktop GL on D3D12 with its DXIL runtime dependency**, not ANGLE/GLES. Compilation, `Present`, frame counts, `AL_PLAYING`, or `INPUT=CONNECTED` alone are never treated as proof of visible output, audible sound, or gameplay.
 
 ## Disc images and runtime data
 

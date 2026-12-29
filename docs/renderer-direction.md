@@ -46,9 +46,14 @@ not proof of visual output until hardware logs and a screenshot are collected.
 SDL3-UWP release `release-uwp-3.4.22-1` is zlib-licensed. Mesa-UWP release
 `26.3.1` has component-specific licenses; applicable notices are included with
 the probe. Prebuilt dependencies are downloaded and hash-checked by CI, not
-committed as binaries. The initial Mesa package contains only `opengl32.dll`,
-`libgallium_wgl.dll`, and `z-1.dll`; the complete dynamic D3D12/DXIL dependency
-closure is deliberately left for hardware diagnostics rather than guessed.
+committed as binaries. The Mesa package contains `opengl32.dll`, `libgallium_wgl.dll`, and `z-1.dll`.
+`spike4-c61b8f9` additionally stages the pinned Microsoft-signed `dxil.dll`
+from `worleydl/uwp-dep` commit `0ec87d2406b47743772e2787654275a6f6c0e284`,
+SHA-256 `0daf173c97c81641632976de55ff6a7a5259799f34a2bc46edc9d71386f38053`.
+CI verifies its hash and Authenticode signature and packages the Microsoft
+DirectX Shader Compiler license. The minimal hardware draw/present passes
+without `dxcompiler.dll`; that optional diagnostics library is not included.
+The complete dependency closure for the full engine remains unverified.
 
 SDL/Mesa import the Store CRT (`*_APP.dll`). The probe manifest declares the
 Microsoft VCLibs framework dependency. CI prefers the Microsoft SDK framework
