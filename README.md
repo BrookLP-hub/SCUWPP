@@ -14,6 +14,13 @@ Evidence: [scuwpp.log](spike1/docs/console/2026-12-29/scuwpp.log),
 [jit.log](spike1/docs/console/2026-12-29/jit.log), and
 [spike1-result.txt](spike1/docs/console/2026-12-29/spike1-result.txt).
 
+The Homedroid autoloop is also **end-to-end console-verified** with package
+`0.1.29.0` ([spike1-ecae739](https://github.com/BrookLP-hub/SCUWPP/releases/tag/spike1-ecae739)):
+it downloaded and installed the MSIX, launched the app, and retrieved all three
+logs. Automated-run evidence: [scuwpp.log](docs/console/2026-12-29-autoloop/scuwpp.log),
+[jit.log](docs/console/2026-12-29-autoloop/jit.log), and
+[spike1-result.txt](docs/console/2026-12-29-autoloop/spike1-result.txt).
+
 Hard rules for this repo:
 - No *Legend of Dragoon* ROMs, ISOs, BINs, or extracted assets ever get
   committed or packaged. Disc images are supplied by the user at runtime.

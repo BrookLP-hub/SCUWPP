@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-29
 **Project:** Port *Severed Chains* (Legend of Dragoon) to Xbox Series X|S Dev Mode (UWP x64)
-**Status:** Spike 1 fully console-verified on physical Xbox Series S Dev Mode hardware with package `0.1.28.0`. Embedded Corretto 25, JNI, Java workload, and tier-4/C2 JIT all pass. Spike 2 is next.
+**Status:** Spike 1 fully console-verified on physical Xbox Series S Dev Mode hardware, both manually with `0.1.28.0` and end to end through the Homedroid autoloop with `0.1.29.0`. Embedded Corretto 25, JNI, Java workload, and tier-4/C2 JIT all pass. Spike 2 is next.
 
 ## Current update — 2026-12-29
 
@@ -10,7 +10,9 @@
 - Explicit packaged CRT preloads resolved the previous `jvm.dll` error 126.
 - Hardware evidence: [scuwpp.log](spike1/docs/console/2026-12-29/scuwpp.log), [jit.log](spike1/docs/console/2026-12-29/jit.log), [spike1-result.txt](spike1/docs/console/2026-12-29/spike1-result.txt).
 - Final markers: `jvm.dll loaded OK`, `JitTest.main returned cleanly`, tier-4 `spike.JitTest::hashLoop`, and `=== SCUWPP Spike 1 end: wx=PASS java=PASS ===`.
-- Next infrastructure step: deploy and verify the SCUWPP autoloop in `BrookLP-hub/Vibe-Brook-Public` PR #48. Next engine step: Spike 2 (window layer, GL-on-D3D12, Xbox controller).
+- Autoloop end-to-end verified with `spike1-ecae739`, package `0.1.29.0`: automatic release download, MSIX installation (`Code: 0`), app launch, and retrieval of all three logs into `/storage/emulated/0/XboxLogs/2026-12-29T00-59-34-223Z/`.
+- Automated-run evidence: [scuwpp.log](docs/console/2026-12-29-autoloop/scuwpp.log), [jit.log](docs/console/2026-12-29-autoloop/jit.log), [spike1-result.txt](docs/console/2026-12-29-autoloop/spike1-result.txt). Autoloop PRs: Vibe-Brook-Public #48 and #49.
+- Next engine step: Spike 2 (window layer, GL-on-D3D12, Xbox controller).
 
 The earlier failure analysis and next-step sections below are preserved as history from 2026-12-28; they are not the current status.
 
