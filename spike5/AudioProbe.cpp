@@ -105,6 +105,8 @@ void runAudioProbe(const std::wstring& localState) {
     result.write(false);
 
     ::SetEnvironmentVariableW(L"ALSOFT_LOGLEVEL", L"4");
+    ::SetEnvironmentVariableW(L"ALSOFT_DRIVERS", L"wasapi");
+    result.set("DRIVER_OVERRIDE", "wasapi");
     ALCdevice* device = nullptr;
     ALCcontext* context = nullptr;
     ALuint buffer = 0;

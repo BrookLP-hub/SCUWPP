@@ -5,8 +5,10 @@ verified on Xbox hardware yet.**
 
 This package is independent of SDL, Mesa, the JVM, and the Severed Chains
 engine. OpenAL Soft is built statically for UWP x64 with `/MT`, WASAPI as the
-only enabled backend, and embedded HRTF data. It therefore does not need the
-VCLibs framework package used by the GL probe.
+only hardware backend, and embedded HRTF data. The built-in Null backend is
+disabled at runtime with `ALSOFT_DRIVERS=wasapi`, so a successful result cannot
+silently come from the null renderer. This package does not need the VCLibs
+framework package used by the GL probe.
 
 The pinned source is `f27113ef16e91bb384e0bd68b1ff87717f85b334`. It contains
 Xbox fix `c14554f4afaadf6e551026297c1905d9aa3ae3fd`, which guards the
