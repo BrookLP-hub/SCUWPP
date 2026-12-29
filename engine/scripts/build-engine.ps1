@@ -31,9 +31,15 @@ if ($LASTEXITCODE -ne 0) { throw "SCUWPP patch does not apply to $Commit" }
 & git -C $Upstream apply (Join-Path $EngineRoot 'patches\scuwpp-headless.patch')
 if ($LASTEXITCODE -ne 0) { throw "SCUWPP patch failed" }
 
+Write-Host "=== Applying SCUWPP disc image patch ==="
+& git -C $Upstream apply --check (Join-Path $EngineRoot 'patches\scuwpp-disc-images.patch')
+if ($LASTEXITCODE -ne 0) { throw "SCUWPP disc image patch does not apply to $Commit" }
+& git -C $Upstream apply (Join-Path $EngineRoot 'patches\scuwpp-disc-images.patch')
+if ($LASTEXITCODE -ne 0) { throw "SCUWPP disc image patch failed" }
+
 $SmokeDir = Join-Path $Upstream 'src\main\java\scuwpp'
 New-Item -ItemType Directory -Force -Path $SmokeDir | Out-Null
-Copy-Item (Join-Path $EngineRoot 'src\scuwpp\EngineSmoke.java') $SmokeDir -Force
+Copy-Item (Join-Path $EngineRoot 'src\scuwpp\*.java') $SmokeDir -Force
 Copy-Item (Join-Path $EngineRoot 'src\scuwpp-log4j2.xml') (Join-Path $Upstream 'src\main\resources') -Force
 
 Write-Host "=== Building engine classes and dependency classpath ==="
@@ -70,6 +76,7 @@ New-Item -ItemType Directory -Force -Path $LicenseOut | Out-Null
 Copy-Item (Join-Path $Upstream 'LICENSE') (Join-Path $LicenseOut 'Severed-Chains-AGPLv3.txt') -Force
 Copy-Item (Join-Path $EngineRoot 'README.md') (Join-Path $LicenseOut 'SCUWPP-engine-source-notice.md') -Force
 Copy-Item (Join-Path $EngineRoot 'patches\scuwpp-headless.patch') (Join-Path $LicenseOut 'scuwpp-headless.patch') -Force
+Copy-Item (Join-Path $EngineRoot 'patches\scuwpp-disc-images.patch') (Join-Path $LicenseOut 'scuwpp-disc-images.patch') -Force
 
 Write-Host "=== Scanning engine JAR for prohibited assets ==="
 $Entries = & jar tf $EngineJar

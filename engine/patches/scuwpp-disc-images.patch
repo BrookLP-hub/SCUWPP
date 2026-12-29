@@ -1,0 +1,417 @@
+diff --git a/src/main/java/legend/game/unpacker/IsoReader.java b/src/main/java/legend/game/unpacker/IsoReader.java
+index b28c249..9f61fa2 100644
+--- a/src/main/java/legend/game/unpacker/IsoReader.java
++++ b/src/main/java/legend/game/unpacker/IsoReader.java
+@@ -1,24 +1,212 @@
+ package legend.game.unpacker;
+ 
++import java.io.EOFException;
++import java.io.File;
+ import java.io.IOException;
+ import java.io.RandomAccessFile;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
+ import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Locale;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
+ 
+-public class IsoReader {
++public class IsoReader implements AutoCloseable {
+   public static final int SECTOR_SIZE = 2352;
+   public static final int SYNC_PATTER_SIZE = 12;
+ 
++  private static final int USER_SECTOR_SIZE = 2048;
++  private static final int PVD_SECTOR = 16;
++  private static final Pattern FILE_PATTERN = Pattern.compile("^FILE\\s+(?:\"([^\"]+)\"|(\\S+))\\s+\\S+", Pattern.CASE_INSENSITIVE);
++  private static final Pattern TRACK_PATTERN = Pattern.compile("^TRACK\\s+(\\d+)\\s+(\\S+)", Pattern.CASE_INSENSITIVE);
++  private static final Pattern INDEX_PATTERN = Pattern.compile("^INDEX\\s+(\\d+)\\s+(\\d+):(\\d+):(\\d+)", Pattern.CASE_INSENSITIVE);
++  private static final Pattern MODE_PATTERN = Pattern.compile("^MODE[12]/(\\d+)$", Pattern.CASE_INSENSITIVE);
++
+   private final Path path;
++  private final Path dataPath;
+   private final RandomAccessFile file;
++  private final int sectorSize;
++  private final int dataOffset;
++  private final long baseOffset;
+ 
+   public final int lba;
+ 
+   public IsoReader(final Path path) throws IOException {
+-    this.path = path;
+-    this.file = new RandomAccessFile(path.toFile(), "r");
+-    this.lba = (int)(this.file.length() / SECTOR_SIZE);
++    this(open(path));
++  }
++
++  private IsoReader(final OpenedImage image) throws IOException {
++    this.path = image.sourcePath;
++    this.dataPath = image.layout.dataPath;
++    this.file = image.file;
++    this.sectorSize = image.layout.sectorSize;
++    this.dataOffset = image.layout.dataOffset;
++    this.baseOffset = image.layout.baseOffset;
++
++    final long sectors = (this.file.length() - this.baseOffset) / this.sectorSize;
++    if(sectors <= PVD_SECTOR) {
++      this.file.close();
++      throw new IOException("Disc image has no primary volume descriptor: " + this.path);
++    }
++
++    this.lba = (int)Math.min(Integer.MAX_VALUE, sectors);
++  }
++
++  private static OpenedImage open(final Path sourcePath) throws IOException {
++    RandomAccessFile file = null;
++
++    try {
++      final Layout layout;
++      if(sourcePath.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".cue")) {
++        layout = readCue(sourcePath);
++        file = new RandomAccessFile(layout.dataPath.toFile(), "r");
++      } else {
++        file = new RandomAccessFile(sourcePath.toFile(), "r");
++        layout = detectLayout(file, sourcePath);
++      }
++
++      if(layout.baseOffset < 0 || layout.baseOffset >= file.length()) {
++        throw new IOException("Disc data offset is outside the image: " + sourcePath);
++      }
++
++      return new OpenedImage(sourcePath, layout, file);
++    } catch(final IOException | RuntimeException e) {
++      if(file != null) {
++        try {
++          file.close();
++        } catch(final IOException closeError) {
++          e.addSuppressed(closeError);
++        }
++      }
++      throw e;
++    }
+   }
+ 
++  private static Layout detectLayout(final RandomAccessFile file, final Path path) throws IOException {
++    if(hasPrimaryVolumeDescriptor(file, SECTOR_SIZE, 24)) {
++      return new Layout(path, SECTOR_SIZE, 24, 0);
++    }
++
++    if(hasPrimaryVolumeDescriptor(file, SECTOR_SIZE, 16)) {
++      return new Layout(path, SECTOR_SIZE, 16, 0);
++    }
++
++    if(hasPrimaryVolumeDescriptor(file, USER_SECTOR_SIZE, 0)) {
++      return new Layout(path, USER_SECTOR_SIZE, 0, 0);
++    }
++
++    if(path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".iso")) {
++      return new Layout(path, USER_SECTOR_SIZE, 0, 0);
++    }
++
++    return new Layout(path, SECTOR_SIZE, 24, 0);
++  }
++
++  private static boolean hasPrimaryVolumeDescriptor(final RandomAccessFile file, final int sectorSize, final int dataOffset) throws IOException {
++    final long offset = (long)PVD_SECTOR * sectorSize + dataOffset;
++    if(offset < 0 || offset + 40 > file.length()) {
++      return false;
++    }
++
++    final long originalPosition = file.getFilePointer();
++    try {
++      final byte[] data = new byte[40];
++      file.seek(offset);
++      file.readFully(data);
++      return data[0] == 1
++        && "CD001".equals(new String(data, 1, 5, StandardCharsets.US_ASCII))
++        && data[6] == 1
++        && "PLAYSTATION".equals(new String(data, 7, 32, StandardCharsets.US_ASCII).trim());
++    } catch(final EOFException e) {
++      return false;
++    } finally {
++      file.seek(originalPosition);
++    }
++  }
++
++  private static Layout readCue(final Path cuePath) throws IOException {
++    if(Files.size(cuePath) > 1024 * 1024) {
++      throw new IOException("CUE sheet is too large: " + cuePath);
++    }
++
++    final List<CueTrack> tracks = new ArrayList<>();
++    String currentFile = null;
++    CueTrack currentTrack = null;
++
++    for(final String rawLine : Files.readString(cuePath, StandardCharsets.UTF_8).split("\\R")) {
++      String line = rawLine.strip();
++      if(line.startsWith("\uFEFF")) {
++        line = line.substring(1);
++      }
++
++      final Matcher fileMatcher = FILE_PATTERN.matcher(line);
++      if(fileMatcher.find()) {
++        currentFile = fileMatcher.group(1) != null ? fileMatcher.group(1) : fileMatcher.group(2);
++        currentTrack = null;
++        continue;
++      }
++
++      final Matcher trackMatcher = TRACK_PATTERN.matcher(line);
++      if(trackMatcher.find()) {
++        if(currentFile == null) {
++          throw new IOException("CUE track has no FILE directive: " + cuePath);
++        }
++        currentTrack = new CueTrack(currentFile, trackMatcher.group(2));
++        tracks.add(currentTrack);
++        continue;
++      }
++
++      final Matcher indexMatcher = INDEX_PATTERN.matcher(line);
++      if(indexMatcher.find() && currentTrack != null && "01".equals(indexMatcher.group(1))) {
++        final long minutes = Long.parseLong(indexMatcher.group(2));
++        final long seconds = Long.parseLong(indexMatcher.group(3));
++        final long frames = Long.parseLong(indexMatcher.group(4));
++        if(seconds >= 60 || frames >= 75) {
++          throw new IOException("CUE INDEX 01 is invalid: " + line);
++        }
++        currentTrack.indexFrames = (minutes * 60 + seconds) * 75 + frames;
++      }
++    }
++
++    for(final CueTrack track : tracks) {
++      final Matcher modeMatcher = MODE_PATTERN.matcher(track.mode);
++      if(!modeMatcher.matches()) {
++        continue;
++      }
++
++      final int sectorSize = Integer.parseInt(modeMatcher.group(1));
++      if(sectorSize != SECTOR_SIZE && sectorSize != USER_SECTOR_SIZE) {
++        continue;
++      }
++
++      if(track.indexFrames == null) {
++        throw new IOException("CUE data track has no INDEX 01: " + cuePath);
++      }
++
++      final String relativeFile = track.file.replace('\\', File.separatorChar).replace('/', File.separatorChar);
++      final Path parent = cuePath.toAbsolutePath().normalize().getParent();
++      final Path dataPath = parent.resolve(relativeFile).normalize();
++      if(!Files.isRegularFile(dataPath)) {
++        throw new IOException("CUE data file does not exist: " + dataPath);
++      }
++
++      final long baseOffset;
++      try {
++        baseOffset = Math.multiplyExact(track.indexFrames, (long)sectorSize);
++      } catch(final ArithmeticException e) {
++        throw new IOException("CUE data offset is too large: " + cuePath, e);
++      }
++
++      final int dataOffset = sectorSize == USER_SECTOR_SIZE ? 0 : track.mode.toLowerCase(Locale.ROOT).startsWith("mode1/") ? 16 : 24;
++      return new Layout(dataPath, sectorSize, dataOffset, baseOffset);
++    }
++
++    throw new IOException("CUE sheet has no supported MODE1/MODE2 data track: " + cuePath);
++  }
++
++  @Override
+   public void close() throws IOException {
+     this.file.close();
+   }
+@@ -32,61 +220,63 @@ public class IsoReader {
+   }
+ 
+   public void seekSector(final long sector) throws IOException {
+-    this.file.seek(sector * SECTOR_SIZE + SYNC_PATTER_SIZE);
++    this.file.seek(this.sectorOffset(sector) + this.dataOffset);
+   }
+ 
+   public void seekSectorRaw(final long sector) throws IOException {
+-    this.file.seek(sector * SECTOR_SIZE);
++    this.file.seek(this.sectorOffset(sector));
++  }
++
++  private long sectorOffset(final long sector) throws IOException {
++    if(sector < 0 || sector >= this.lba) {
++      throw new IOException("Sector " + sector + " is outside disc image " + this.path);
++    }
++    return this.baseOffset + sector * this.sectorSize;
+   }
+ 
+   public void advance(final int amount) throws IOException {
+     final int skipped = this.file.skipBytes(amount);
+-
+     if(skipped != amount) {
+       throw new RuntimeException("Skipped the wrong number of bytes. End of file? Negative amount? (requested: " + amount + ", actual: " + skipped + ')');
+     }
+   }
+ 
+   public void read(final byte[] out) throws IOException {
+-    this.file.read(out);
++    this.file.readFully(out);
+   }
+ 
+   public void read(final byte[] out, final int offset, final int length) throws IOException {
+-    this.file.read(out, offset, length);
++    this.file.readFully(out, offset, length);
+   }
+ 
+-  public byte[] readSectors(int sector, final int length, final boolean raw) {
+-    int sectorsRead = 0;
+-    int dataRead = 0;
+-    boolean endOfRecord = false;
++  public byte[] readSectors(final int sector, final int length, final boolean raw) {
++    if(length < 0) {
++      throw new IllegalArgumentException("Negative sector read length");
++    }
++
+     final int sectorCount = (length + 0x7ff) / 0x800;
++    if(sectorCount == 0) {
++      return new byte[0];
++    }
+ 
+     try {
+-      final byte[] sectorData = new byte[0x930];
+-
+-      int sectorSize = 0;
+-      byte[] data = null;
++      final byte[] sectorData = new byte[this.sectorSize];
++      final byte[] data = new byte[raw ? this.sectorSize * sectorCount : length];
++      int dataRead = 0;
+ 
+-      while(!endOfRecord) {
+-        this.seekSectorRaw(sector);
+-        this.read(sectorData);
+-
+-        if(data == null) {
+-          sectorSize = raw || ((sectorData[16 + 2] >>> 5) & 1) != 0 ? 0x930 : 0x800; // Form2
+-          data = new byte[raw ? sectorSize * sectorCount : length];
+-        }
+-
+-        endOfRecord = sectorsRead >= sectorCount - 1;
++      for(int i = 0; i < sectorCount; i++) {
++        this.seekSectorRaw(sector + i);
++        this.file.readFully(sectorData);
+ 
+         if(raw) {
+-          System.arraycopy(sectorData, 0, data, dataRead, sectorSize);
++          System.arraycopy(sectorData, 0, data, dataRead, this.sectorSize);
++          dataRead += this.sectorSize;
+         } else {
+-          System.arraycopy(sectorData, 24, data, dataRead, Math.min(sectorSize, length - dataRead));
++          final int currentDataSize = this.sectorSize == SECTOR_SIZE && this.dataOffset == 24 && ((sectorData[18] >>> 5) & 1) != 0 ? 2324 : USER_SECTOR_SIZE;
++          final int copyLength = Math.min(Math.min(currentDataSize, this.sectorSize - this.dataOffset), length - dataRead);
++          System.arraycopy(sectorData, this.dataOffset, data, dataRead, copyLength);
++          dataRead += copyLength;
+         }
+-
+-        dataRead += sectorSize;
+-        sector++;
+-        sectorsRead++;
+       }
+ 
+       return data;
+@@ -95,8 +285,34 @@ public class IsoReader {
+     }
+   }
+ 
++  public int sectorSize() {
++    return this.sectorSize;
++  }
++
++  public int dataOffset() {
++    return this.dataOffset;
++  }
++
++  public long baseOffset() {
++    return this.baseOffset;
++  }
++
+   @Override
+   public String toString() {
+-    return "ISO Reader " + this.path;
++    return "ISO Reader " + this.path + " (data=" + this.dataPath + ", sectorSize=" + this.sectorSize + ", dataOffset=" + this.dataOffset + ", baseOffset=" + this.baseOffset + ", sectors=" + this.lba + ")";
++  }
++
++  private record Layout(Path dataPath, int sectorSize, int dataOffset, long baseOffset) { }
++  private record OpenedImage(Path sourcePath, Layout layout, RandomAccessFile file) { }
++
++  private static final class CueTrack {
++    private final String file;
++    private final String mode;
++    private Long indexFrames;
++
++    private CueTrack(final String file, final String mode) {
++      this.file = file;
++      this.mode = mode;
++    }
+   }
+ }
+diff --git a/src/main/java/legend/game/unpacker/Unpacker.java b/src/main/java/legend/game/unpacker/Unpacker.java
+index beb4e5a..efbc9ac 100644
+--- a/src/main/java/legend/game/unpacker/Unpacker.java
++++ b/src/main/java/legend/game/unpacker/Unpacker.java
+@@ -392,7 +392,7 @@ public final class Unpacker {
+               continue;
+             }
+ 
+-            LOGGER.info("Found disk %d: %s", diskNum + 1, child);
++            LOGGER.info("Found disk %d: %s (%s)", diskNum + 1, child, tuple.a());
+             readers[diskNum] = tuple.a();
+           }
+         }
+@@ -401,12 +401,6 @@ public final class Unpacker {
+   }
+ 
+   private static Tuple<IsoReader, Integer> getIsoReader(final Path path, final String[] errors) throws IOException {
+-    final long fileSize = Files.size(path);
+-
+-    if(fileSize < (PVD_SECTOR + 1) * IsoReader.SECTOR_SIZE) {
+-      return null;
+-    }
+-
+     final byte[] sectorData = new byte[0x800];
+     final ByteBuffer sectorBuffer = ByteBuffer.wrap(sectorData);
+     sectorBuffer.order(ByteOrder.LITTLE_ENDIAN);
+@@ -415,14 +409,19 @@ public final class Unpacker {
+ 
+     try {
+       reader = new IsoReader(path);
+-    } catch(final IOException e) {
+-      // Failed to open file, probably mid-copy
++    } catch(final IOException | RuntimeException e) {
++      LOGGER.warn("Could not open disc image %s: %s", path, e.getMessage());
+       return null;
+     }
+ 
+-    reader.seekSector(PVD_SECTOR);
+-    reader.advance(IsoReader.SYNC_PATTER_SIZE);
+-    reader.read(sectorData);
++    try {
++      reader.seekSector(PVD_SECTOR);
++      reader.read(sectorData);
++    } catch(final IOException | RuntimeException e) {
++      LOGGER.warn("Could not read disc image %s: %s", path, e.getMessage());
++      reader.close();
++      return null;
++    }
+ 
+     if(sectorBuffer.get() != 1 || !"CD001".equals(IoHelper.readString(sectorBuffer, 5)) || sectorBuffer.get() != 0x1 || !"PLAYSTATION".equals(IoHelper.readString(sectorBuffer, 32).trim())) {
+       reader.close();
+@@ -453,7 +452,6 @@ public final class Unpacker {
+ 
+     synchronized(reader) {
+       reader.seekSector(PVD_SECTOR);
+-      reader.advance(IsoReader.SYNC_PATTER_SIZE);
+       reader.read(sectorData);
+     }
+ 
+@@ -467,7 +465,6 @@ public final class Unpacker {
+ 
+     synchronized(source.reader()) {
+       source.reader().seekSector(source.sector());
+-      source.reader().advance(12);
+       source.reader().read(sectorData);
+     }
+ 

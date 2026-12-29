@@ -7,6 +7,10 @@
   from that MSIX also passed the real headless engine bootstrap on Linux with
   exit code 0 and `SCUWPP-ENGINE-PASS`. This is **not yet Xbox-verified** and
   makes no rendering, audio, input, or disc-extraction claim.
+- **Disc reader, Linux-verified:** the new patch passed six synthetic
+  raw MODE1/MODE2, ISO, and CUE+BIN checks plus the exact-JAR headless engine
+  smoke. It logs user images in `LocalState\isos` read-only. Full extraction
+  and physical-Xbox verification are still pending.
 - **Spike 3, implementation under CI verification:** adds a native D3D11
   `SwapChainPanel` presentation probe and `Windows.Gaming.Input` gamepad
   polling. A moving color proves presented frames; buttons and sticks change
@@ -16,10 +20,10 @@
   `CONNECTED` means no input was tested.
 
 After a Spike 3 console run, send `scuwpp.log`, `engine.log`, `jit.log`,
-`spike1-result.txt`, `scuwpp-engine-result.txt`, and
+`spike1-result.txt`, `scuwpp-engine-result.txt`, `scuwpp-disc-result.txt`, and
 `scuwpp-native-result.txt` from `LocalState`, plus a screenshot and whether
 controller input changed the color. The expected runtime directories are
-`LocalState\isos` (user-supplied ISO/BIN images only), `files`, `patches`,
+`LocalState\isos` (user-supplied ISO/BIN/CUE images only), `files`, `patches`,
 `mods`, `saves`, and `lang`; no game assets are included in Git or the MSIX.
 
 ## Spike 1 — console-verified foundation

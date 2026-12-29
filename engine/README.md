@@ -32,9 +32,27 @@ audio, disc extraction, or gameplay on Xbox.
 absolute runtime directory passed by the native host. A failure includes a
 stack trace in the result file.
 
+## Disc image support
+
+`patches/scuwpp-disc-images.patch` extends the pinned upstream reader to accept
+raw MODE1/2352 sectors (data at byte 16), raw MODE2/2352 sectors (data at byte
+24), 2048-byte ISO sectors, and CUE sheets with a supported `FILE`, data
+`TRACK`, and `INDEX 01`. CUE data-file offsets are resolved relative to the
+sheet. The reader logs the selected sector layout when a disc is found.
+
+Before the headless engine bootstrap, `scuwpp.DiscImageSmoke` generates six
+synthetic images at runtime, checks PVD and sector reads for raw MODE1, raw
+MODE2, ISO, MODE1+CUE, MODE2+CUE, and ISO+CUE, then deletes the images. It also
+opens user-supplied `.iso`, `.bin`, and `.cue` files in `LocalState\isos`
+read-only and logs the detected layout. This does not run the full unpacker or
+prove that a particular commercial dump is supported.
+
 ## Verification
 
-The pinned patch was built and run on Linux with Corretto 25. The run loaded
-`lod`, `lod_core`, and `turn_order`, initialized the Noop renderer, executed
-frames, and wrote `SCUWPP-ENGINE-PASS`. This is a Linux test only; Windows CI
-and physical Xbox results must be recorded separately.
+The pinned patches were built and run on Linux with Corretto 25 using the actual
+engine JAR and the explicit 58-JAR allowlist. The run passed all six synthetic
+disc-image checks, loaded `lod`, `lod_core`, and `turn_order`, initialized the
+Noop renderer, executed frames, and wrote both `SCUWPP-DISC-PASS synthetic=6`
+and `SCUWPP-ENGINE-PASS`. Both patches also applied cleanly to a fresh checkout
+of `f69e89944bf299c98938e96949c3c6f362853d94`. These are Linux/source-check
+results only; Windows CI and physical Xbox results must be recorded separately.

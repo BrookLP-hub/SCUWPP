@@ -25,6 +25,7 @@ public final class EngineSmoke {
         Files.createDirectories(localState.resolve(directory));
       }
 
+      DiscImageSmoke.run(localState);
       Files.writeString(result, "SCUWPP-ENGINE-START\n", StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
       GameEngine.start();
       Files.writeString(result, "SCUWPP-ENGINE-PASS\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);

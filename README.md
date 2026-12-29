@@ -26,7 +26,7 @@ logs. Automated-run evidence: [scuwpp.log](docs/console/2026-12-29-autoloop/scuw
 | Milestone | Current evidence | Hardware status |
 |---|---|---|
 | Spike 1: UWP shell, embedded JVM, W^X/C2 | Packages `0.1.28.0` and `0.1.29.0` passed | **Console-verified** on physical Series S |
-| Spike 2: real engine headless bootstrap | Windows CI and exact-MSIX Linux smoke passed; release `spike1-e09f136` | Not console-verified |
+| Spike 2: real engine headless bootstrap + disc reader | Previous MSIX Linux smoke passed; new ISO/BIN/CUE patch passed 6 synthetic Linux checks and exact-JAR engine smoke; Windows CI pending | Not console-verified |
 | Spike 3: D3D11 presentation and `Windows.Gaming.Input` | Windows CI release `spike1-9d46e55`, package `0.1.32.0` | Not console-verified |
 | Spike 4: non-XAML SDL3-UWP + Mesa desktop GL | **Windows CI-verified:** release `spike4-b87a6b5`, package `0.1.4.0`; MSIX asset scan passed; see [spike4/README.md](spike4/README.md) | Not console-verified |
 | Spike 5: isolated OpenAL Soft WASAPI tone | UWP/WASAPI configure passed; static-CRT build is being iterated; Xbox fix `c14554f` confirmed in the pinned source; see [spike5/README.md](spike5/README.md) | Not built or console-verified |
@@ -35,6 +35,12 @@ The renderer choice and its limits are recorded in
 [docs/renderer-direction.md](docs/renderer-direction.md). The next graphics
 probe tests actual desktop GL 3.3 Core creation and required features; it does
 not assume ANGLE can run upstream shaders.
+
+Runtime disc handling is documented in [engine/README.md](engine/README.md).
+The new reader accepts raw 2352-byte MODE1/MODE2 data, 2048-byte ISOs, and CUE
+sheets with companion BINs. User images belong in `LocalState\isos`; the smoke
+test logs their detected layout read-only and never packages images or
+extracted assets.
 
 The autoloop has not completed a deployment round since `spike1-ecae739`.
 Newer artifacts must be treated as **not deployed** until a new console log set
