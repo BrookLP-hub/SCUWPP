@@ -913,6 +913,9 @@ int SDLCALL runGlProbe(int, char**) {
         drawLoop = p2Errors.empty();
         if (!p2Errors.empty()) record(result, "PRESENT", "FAIL draw/present " + p2Errors);
     }
+    record(result, "CLEAR_ONLY", drawLoop ? "0" : "1");
+    record(result, "DRAW_LOOP", drawLoop ? "1" : "0");
+
     GLuint basicVao = 0;
     GLuint basicVbo = 0;
     GLuint uboBuffer = 0;
@@ -1040,39 +1043,8 @@ int SDLCALL runGlProbe(int, char**) {
     record(result, "STAGE_INTEGER", integerErrors.empty() ? "PASS" : "FAIL " + integerErrors);
     record(result, "INTEGER_TEXTURE", integerErrors.empty() ? "PASS" : "FAIL");
 
-    DrawStageOptions logicOptions;
-    logicOptions.expectedPixel = "255,255,255,255";
-    logicOptions.setLogicOp = true;
-    const std::string logicErrors = drawOffscreenStage(gl, offscreen, programs.minimal, minimalVao,
-        result, frameStage, "LOGIC", "LOGIC_OP_PIXEL", 0.02f, 0.03f, 0.04f, logicOptions);
-    record(result, "STAGE_LOGIC_OP", logicErrors.empty() ? "PASS" : "FAIL " + logicErrors);
-    record(result, "LOGIC_OP", logicErrors.empty() ? "PASS" : "FAIL");
-
-    frameStage("FEATURE-srgb-compile-start");
-    buildSrgbProgram(gl, result, programs);
-    frameStage("FEATURE-srgb-compile-returned");
-    OffscreenTarget srgbTarget;
-    std::string srgbSetupErrors;
-    if (available(gl.GenTextures, gl.BindTexture, gl.TexImage2D, gl.TexParameteri, gl.DeleteTextures)) {
-        srgbSetupErrors = createOffscreenTarget(gl, srgbTarget, GL_SRGB8_ALPHA8);
-    } else {
-        srgbSetupErrors = "texture entry points missing";
-    }
-    record(result, "SRGB_SETUP", srgbSetupErrors.empty() ? "PASS" : "FAIL " + srgbSetupErrors);
-    DrawStageOptions srgbOptions;
-    srgbOptions.expectedPixel = "188,137,225,255";
-    srgbOptions.srgbFramebuffer = true;
-    std::string srgbErrors = srgbSetupErrors;
-    appendErrors(srgbErrors, drawOffscreenStage(gl, srgbTarget, programs.srgb, minimalVao,
-        result, frameStage, "SRGB", "SRGB_PIXEL", 0.02f, 0.03f, 0.04f, srgbOptions));
-    record(result, "SRGB_OFFSCREEN", srgbErrors.empty() ? "PASS" : "FAIL " + srgbErrors);
-    record(result, "STAGE_SRGB", srgbErrors.empty() ? "PASS" : "FAIL " + srgbErrors);
-    if (actualSrgb != 1) appendErrors(srgbErrors, "default framebuffer sRGB=" + std::to_string(actualSrgb));
-    record(result, "SRGB", srgbErrors.empty() ? "PASS" : "FAIL");
-    destroyOffscreenTarget(gl, srgbTarget);
-
-    record(result, "CLEAR_ONLY", drawLoop ? "0" : "1");
-    record(result, "DRAW_LOOP", drawLoop ? "1" : "0");
+    record(result, "STAGE_LOGIC_OP", "SKIPPED known LOGIC-flush-start hang in spike4-e1bdf4e");
+    record(result, "LOGIC_OP", "NOT_TESTED");
 
     SDL_Gamepad* gamepad = nullptr;
     int gamepadCount = 0;
@@ -1180,6 +1152,32 @@ int SDLCALL runGlProbe(int, char**) {
     }
 
     record(result, "FRAMES", std::to_string(frames));
+    frameStage("MINIMAL-loop-complete");
+
+    frameStage("FEATURE-srgb-compile-start");
+    buildSrgbProgram(gl, result, programs);
+    frameStage("FEATURE-srgb-compile-returned");
+    OffscreenTarget srgbTarget;
+    std::string srgbSetupErrors;
+    if (available(gl.GenTextures, gl.BindTexture, gl.TexImage2D, gl.TexParameteri, gl.DeleteTextures)) {
+        srgbSetupErrors = createOffscreenTarget(gl, srgbTarget, GL_SRGB8_ALPHA8);
+    } else {
+        srgbSetupErrors = "texture entry points missing";
+    }
+    record(result, "SRGB_SETUP", srgbSetupErrors.empty() ? "PASS" : "FAIL " + srgbSetupErrors);
+    DrawStageOptions srgbOptions;
+    srgbOptions.expectedPixel = "188,137,225,255";
+    srgbOptions.srgbFramebuffer = true;
+    std::string srgbErrors = srgbSetupErrors;
+    appendErrors(srgbErrors, drawOffscreenStage(gl, srgbTarget, programs.srgb, minimalVao,
+        result, frameStage, "SRGB", "SRGB_PIXEL", 0.02f, 0.03f, 0.04f, srgbOptions));
+    record(result, "SRGB_OFFSCREEN", srgbErrors.empty() ? "PASS" : "FAIL " + srgbErrors);
+    record(result, "STAGE_SRGB", srgbErrors.empty() ? "PASS" : "FAIL " + srgbErrors);
+    if (actualSrgb != 1) appendErrors(srgbErrors, "default framebuffer sRGB=" + std::to_string(actualSrgb));
+    record(result, "SRGB", srgbErrors.empty() ? "PASS" : "FAIL");
+    destroyOffscreenTarget(gl, srgbTarget);
+    frameStage("complete");
+
     const std::string contextStatus = result.get("GL_CONTEXT");
     const std::string basicStatus = result.get("SHADER_BASIC");
     const std::string geometryStatus = result.get("GEOMETRY_SHADER");

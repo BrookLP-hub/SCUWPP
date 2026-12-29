@@ -2,7 +2,7 @@
 
 **Current status:** `spike4-c61b8f9` is console-verified on physical Xbox Series S Dev Mode hardware for desktop GL context creation, clear/present, minimal offscreen and default-FBO draws with the required DXIL runtime, a complete 6758-frame draw loop, input changes, and final-marker/log collection. The user reported **“Dreieck + Farbwechsel”** for this minimal native probe. This is not full Severed Chains rendering or gameplay verification. See the [complete hardware evidence](../docs/console/2026-12-29-spike4-c61b8f9-complete/README.md).
 
-The current source adds one batched feature probe for the remaining desktop-GL paths. **A new source build is CI-verified only until its own release has completed a physical-Xbox run.**
+[`spike4-e1bdf4e`](../docs/console/2026-12-29-spike4-e1bdf4e/README.md) then console-verified basic VBO/attributes, adjacency geometry, UBO, and R32UI integer texturing with exact expected pixels. It stopped at `LOGIC-flush-start` before sRGB or the render loop. The current source skips that known LogicOp submission as `NOT_TESTED` and runs sRGB after the minimal loop so a further driver stop cannot erase frame/input evidence. **A new source build is CI-verified only until its own release has completed a physical-Xbox run.**
 
 ## Why DXIL matters
 
@@ -22,12 +22,12 @@ The known-good minimal draw runs first. Each additional feature then has its own
 | `STAGE_C`, `GEOMETRY_PIXEL` | Geometry shader with `GL_TRIANGLES_ADJACENCY`, six input vertices | `255,255,255,255` |
 | `STAGE_D`, `UBO_PIXEL`, `UBO_INDEX` | `std140` uniform block and `glBindBufferBase` tint | `51,153,204,255` |
 | `STAGE_INTEGER`, `INTEGER_PIXEL` | `GL_R32UI` / `GL_RED_INTEGER` texture sampled through `usampler2D` | `17,0,0,255` |
-| `STAGE_LOGIC_OP`, `LOGIC_OP_PIXEL` | `GL_COLOR_LOGIC_OP` with `GL_SET` during a real draw | `255,255,255,255` |
-| `STAGE_SRGB`, `SRGB_PIXEL`, `SRGB_DEFAULT` | `GL_SRGB8_ALPHA8` offscreen target with `GL_FRAMEBUFFER_SRGB`, plus default-framebuffer capability | `188,137,225,255`; default capability logged separately |
+| `STAGE_LOGIC_OP`, `LOGIC_OP` | Skipped in current source after the `e1bdf4e` hardware stop | `NOT_TESTED`; previous run stopped at `LOGIC-flush-start` |
+| `STAGE_SRGB`, `SRGB_PIXEL`, `SRGB_DEFAULT` | `GL_SRGB8_ALPHA8` offscreen target with `GL_FRAMEBUFFER_SRGB`, plus default-framebuffer capability; runs after the minimal loop | `188,137,225,255`; default capability logged separately |
 
 `SHADER_BASIC`, `GEOMETRY_SHADER`, `UBO`, `INTEGER_TEXTURE`, `LOGIC_OP`, and `SRGB` summarize their respective stages. Detailed errors remain in the stage keys and `scuwpp.log`. Independent features continue after ordinary GL errors; a native hang or crash leaves `FRAME_STAGE` at the last reached operation.
 
-After the feature stages, the known-good minimal draw runs a **45-second** controller-responsive loop so the normal 90-second autoloop retains time for setup and log collection. `INPUT=PASS` requires an observed input change; `CONNECTED` only means a gamepad exists.
+After the basic/geometry/UBO/integer stages, the known-good minimal draw runs a **45-second** controller-responsive loop so the normal 90-second autoloop retains time for setup and log collection. The experimental sRGB stage runs afterward; `MINIMAL-loop-complete` and the final frame count are written first. `INPUT=PASS` requires an observed input change; `CONNECTED` only means a gamepad exists.
 
 All probe shaders and geometry are original minimal test code. The package contains no JVM, Severed Chains engine, game shaders, disc images, extracted assets, or mods.
 

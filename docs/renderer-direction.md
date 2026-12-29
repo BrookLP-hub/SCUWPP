@@ -43,10 +43,13 @@ These are platform probes, not Severed Chains rendering. The complete
 verified minimal offscreen/default-FBO draws, presentation, 6758 draw-loop
 frames, input changes, two captured screenshots, and a final marker. The user
 reported a triangle and controller-driven color changes for this minimal probe.
-Basic VBO/attribute draws, geometry shaders, UBO, integer textures, LogicOp,
-and sRGB remain `NOT_TESTED`; they are the next batched probe before real
-renderer integration. A presented frame or frame count alone is not proof of
-visible output or gameplay.
+The subsequent [`spike4-e1bdf4e` hardware run](console/2026-12-29-spike4-e1bdf4e/README.md)
+verified basic VBO/attribute draws, six-vertex adjacency geometry, UBO tinting,
+and R32UI integer texture sampling with exact expected pixels. It then stopped
+at `LOGIC-flush-start`; LogicOp remains `NOT_TESTED`, and the sRGB draw was not
+reached. Current source skips that known LogicOp submission and runs sRGB after
+the minimal loop. A presented frame or frame count alone is not proof of visible
+output or gameplay.
 
 ## Dependency and license boundaries
 
