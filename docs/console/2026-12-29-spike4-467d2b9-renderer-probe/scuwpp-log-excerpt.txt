@@ -1,0 +1,23 @@
+23:21:15.021 === SCUWPP Spike 4 Java SDL host begin ===
+23:21:15.028 [dll] LoadPackagedLibrary(VCRUNTIME140 relative: vcruntime140.dll)
+23:21:15.033 [dll] VCRUNTIME140 loaded OK
+23:21:15.037 [dll] LoadPackagedLibrary(VCRUNTIME140_1 relative: vcruntime140_1.dll)
+23:21:15.041 [dll] VCRUNTIME140_1 loaded OK
+23:21:15.044 [dll] LoadPackagedLibrary(MSVCP140 relative: msvcp140.dll)
+23:21:15.052 [dll] MSVCP140 loaded OK
+23:21:15.055 [dll] LoadPackagedLibrary(jvm.dll relative: jre\bin\server\jvm.dll)
+23:21:15.080 [dll] jvm.dll loaded OK
+23:21:15.084 [dll] LoadPackagedLibrary(lwjgl.dll relative: lwjgl.dll)
+23:21:15.091 [dll] lwjgl.dll loaded OK
+23:21:15.096 [dll] LoadPackagedLibrary(lwjgl_opengl.dll relative: lwjgl_opengl.dll)
+23:21:15.101 [dll] lwjgl_opengl.dll loaded OK
+23:21:15.106 [dll] LoadPackagedLibrary(mimalloc.dll relative: mimalloc.dll)
+23:21:15.113 [dll] mimalloc.dll loaded OK
+23:21:15.119 [dll] LoadPackagedLibrary(lwjgl_stb.dll relative: lwjgl_stb.dll)
+23:21:15.125 [dll] lwjgl_stb.dll loaded OK
+23:21:15.142 [jvm] explicit classpath jars=59 chars=7020 modLoader=FOUND
+23:21:15.613 [jvm] invoking scuwpp.EngineSdlSmoke.main
+23:21:18.843 [jni] EXCEPTION at scuwpp.EngineSdlSmoke.main: java.lang.RuntimeException: SCUWPP renderer probe failed
+23:21:18.844 [jvm] scuwpp.EngineSdlSmoke.main threw
+23:21:18.851 === SCUWPP Spike 4 Java SDL host returned=FAIL ===
+23:21:18.852 === SCUWPP Spike 4 Java SDL end: FAIL ===

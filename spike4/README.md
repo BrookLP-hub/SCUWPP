@@ -51,7 +51,7 @@ All probe shaders, geometry, and Java smoke code are original minimal test code.
 - `SCUWPP-PATH-*` — path canary: what NIO actually resolves `gfx/fonts/default.json`, `isos`, etc. against (validates `-Duser.dir` handling on Windows/UWP).
 - `SCUWPP-ASSET EXISTS/MISSING <file> -> <absolute path>` and `SCUWPP-ASSET-SCAN missing=N total=14` — provisioning scan before engine start.
 - `SCUWPP-RENDER-STAGE platform-init/mods/renderer-init/gpu-init/run/complete` — bootstrap stages.
-- `SCUWPP-SHADER-LOAD/COMPILE/LINK ...` (from the patched `GlShader`, also in `stderr.log`) — per-file compile status and info log, per-program link status and info log.
+- `SCUWPP-SHADER-LOAD/COMPILE/LINK ...` (from the patched `GlShader`, in `engine.log` and `stderr.log`) — per-file compile status and info log, per-program link status and info log. The `engine.log` copies were added after `467d2b9` showed that Java `System.err` is not reliably captured by the native stderr redirection on UWP.
 - `SCUWPP-RENDER-INIT-PASS`, `SCUWPP-RENDER-FIRST-FRAME-CALLBACK`, `SCUWPP-RENDER-FRAMES=<n>` every 120 frames, `SCUWPP-RENDER-READBACK pixel=r,g,b,a glError=n` (first-frame backbuffer readback after the upstream frame handler), `SCUWPP-RENDER-FRAMES-TOTAL=<n>`, `SCUWPP-RENDER-PASS` / `SCUWPP-RENDER-FAIL <throwable + stack>`.
 
 The probe keeps the window up for ~70 seconds so the autoloop screenshots at 20 s and 60 s capture it.
@@ -77,7 +77,7 @@ Without them the probe still runs and reports every missing file plus the exact 
 
 - **Linux-verified** (Xvfb + Mesa llvmpipe OpenGL 4.5 Core, Corretto 25.0.5.1.2, host-equivalent JVM flags `--add-opens java.base/java.util` etc.): all six upstream shader programs compile and link (Simple, Copy, Post, Standard, TMD with geometry shader, Battle TMD), `SCUWPP-RENDER-INIT-PASS`, 4173 frames in 70 s, readback `pixel=0,0,0,255 glError=0` (black is expected with no game content loaded), `SCUWPP-RENDER-PASS`, clean shutdown. Missing-asset run fails cleanly at `simple.vsh` with the full marker set. Legacy `sdl` mode re-verified PASS. The Linux rehearsal also confirmed the host's existing `--add-opens=java.base/java.util=ALL-UNNAMED` flag is required (`legend.core.Sort` reflects on `java.util.TimSort`) — the host already passes it.
 - **Windows CI:** build/javac/pack/sign + asset scans (see below).
-- **Physical Xbox:** pending for this mode; `850ef80` remains the latest console-verified Java slice.
+- **Physical Xbox:** `467d2b9` completed R0/R1 on hardware: the path canary resolved all relative NIO paths to the package `LocalState`, real platform/mod/window/`GlApi` initialization passed, and the asset scan reported all 14 required files missing. `RenderEngine.init()` then exited cleanly at the first absent shader; no upstream shader compilation or engine frame is claimed yet. See [`docs/console/2026-12-29-spike4-467d2b9-renderer-probe`](../docs/console/2026-12-29-spike4-467d2b9-renderer-probe/README.md). Full renderer init and frames remain pending until the user provisions the runtime files. `850ef80` remains the latest console-verified complete Java slice.
 
 ## Deploy and run
 

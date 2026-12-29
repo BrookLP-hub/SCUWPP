@@ -67,13 +67,14 @@ index c2f03d34..d85bc1dd 100644
      return TEXTURE_ATLAS;
    }
 diff --git a/src/main/java/legend/core/renderer/opengl/GlShader.java b/src/main/java/legend/core/renderer/opengl/GlShader.java
-index d81a4138..5dc63538 100644
+index d81a4138..638560c4 100644
 --- a/src/main/java/legend/core/renderer/opengl/GlShader.java
 +++ b/src/main/java/legend/core/renderer/opengl/GlShader.java
-@@ -143,13 +143,16 @@ public class GlShader<Options extends ShaderOptions> implements Shader<Options>
+@@ -143,13 +143,18 @@ public class GlShader<Options extends ShaderOptions> implements Shader<Options>
    }
  
    private int compileShader(final Path file, final int type) throws IOException {
++    LOGGER.info("SCUWPP-SHADER-LOAD %s type=%d", file, type);
 +    System.err.println("SCUWPP-SHADER-LOAD " + file + " type=" + type);
      final int shader = glCreateShader(type);
      glShaderSource(shader, Files.readString(file));
@@ -84,11 +85,12 @@ index d81a4138..5dc63538 100644
 +    if(status == 0) {
        LOGGER.error("Shader compile error %s: %s", file, glGetShaderInfoLog(shader));
      }
++    LOGGER.info("SCUWPP-SHADER-COMPILE %s type=%d status=%d", file, type, status);
 +    System.err.println("SCUWPP-SHADER-COMPILE " + file + " type=" + type + " status=" + status + (status == 0 ? " log=" + glGetShaderInfoLog(shader) : ""));
  
      return shader;
    }
-@@ -163,9 +166,11 @@ public class GlShader<Options extends ShaderOptions> implements Shader<Options>
+@@ -163,9 +168,12 @@ public class GlShader<Options extends ShaderOptions> implements Shader<Options>
  
      glLinkProgram(shader);
  
@@ -97,6 +99,7 @@ index d81a4138..5dc63538 100644
 +    if(status == 0) {
        LOGGER.error("Program link error: %s", glGetProgramInfoLog(shader));
      }
++    LOGGER.info("SCUWPP-SHADER-LINK %s status=%d", this.name, status);
 +    System.err.println("SCUWPP-SHADER-LINK " + this.name + " status=" + status + (status == 0 ? " log=" + glGetProgramInfoLog(shader) : ""));
  
      if(RENDERER.api().debugEnabled()) {

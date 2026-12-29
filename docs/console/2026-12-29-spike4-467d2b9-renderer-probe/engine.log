@@ -1,0 +1,38 @@
+2026-12-28T23:21:16,656 INFO  legend.core.font.FontManager - Loading font gfx\fonts\default.json
+2026-12-28T23:21:16,663 ERROR legend.core.font.FontManager - Failed to load font gfx\fonts\default.json
+2026-12-28T23:21:16,663 ERROR legend.core.font.FontManager - 
+java.nio.file.NoSuchFileException: gfx\fonts\default.json
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:85)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:103)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:108)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.newByteChannel(WindowsFileSystemProvider.java:231)
+	at java.base/java.nio.file.Files.newByteChannel(Files.java:357)
+	at java.base/java.nio.file.Files.readAllBytes(Files.java:399)
+	at java.base/java.nio.file.Files.readString(Files.java:3043)
+	at java.base/java.nio.file.Files.readString(Files.java:3006)
+	at legend.core.font.FontManager.get(FontManager.java:33)
+	at legend.core.GameEngine.<clinit>(GameEngine.java:112)
+	at scuwpp.EngineSdlSmoke.runRendererProbe(EngineSdlSmoke.java:207)
+	at scuwpp.EngineSdlSmoke.main(EngineSdlSmoke.java:229)
+2026-12-28T23:21:16,690 INFO  legend.core.GameEngine - SCUWPP renderer probe bootstrap starting
+2026-12-28T23:21:17,161 INFO  legend.core.platform.SdlPlatformManager - Loading gamepads...
+2026-12-28T23:21:17,178 INFO  legend.core.platform.SdlPlatformManager - Found gamepad Xbox One Game Controller
+2026-12-28T23:21:17,189 INFO  org.legendofdragoon.modloader.ModManager - Scanning for mods...
+2026-12-28T23:21:17,702 INFO  org.legendofdragoon.modloader.ModManager - Found mod: turn_order
+2026-12-28T23:21:17,704 INFO  org.legendofdragoon.modloader.ModManager - Found mod: lod
+2026-12-28T23:21:17,708 INFO  org.legendofdragoon.modloader.ModManager - Found mod: lod_core
+2026-12-28T23:21:17,709 INFO  legend.core.GameEngine - Booting mods...
+2026-12-28T23:21:17,710 INFO  legend.core.GameEngine - Loading mods [lod, turn_order, lod_core]...
+2026-12-28T23:21:17,763 INFO  org.legendofdragoon.modloader.ModManager - Loaded mod: lod
+2026-12-28T23:21:17,771 INFO  org.legendofdragoon.modloader.ModManager - Loaded mod: turn_order
+2026-12-28T23:21:17,848 INFO  org.legendofdragoon.modloader.ModManager - Loaded mod: lod_core
+2026-12-28T23:21:17,849 INFO  org.legendofdragoon.modloader.events.EventManager - Scanning for event consumers...
+2026-12-28T23:21:18,480 INFO  legend.game.saves.ConfigStorage - Loading config GLOBAL from config.dcnf
+2026-12-28T23:21:18,511 INFO  legend.core.platform.SdlWindow - Initializing OpenGL 3.3...
+2026-12-28T23:21:18,743 INFO  legend.core.platform.SdlWindow - Centering window (window [2560, 1440], display [0, 0, 2560, 1440])
+2026-12-28T23:21:18,749 ERROR legend.core.platform.SdlWindow - SDL error (SetWindowPosition): That operation is not supported
+2026-12-28T23:21:18,752 INFO  legend.core.renderer.opengl.GlApi - OpenGL version: 4.6 (Core Profile) Mesa 26.3.1 (git-f7979bc051)
+2026-12-28T23:21:18,753 INFO  legend.core.renderer.opengl.GlApi - GLSL version: 4.60
+2026-12-28T23:21:18,753 INFO  legend.core.renderer.opengl.GlApi - Device manufacturer: Microsoft Corporation
+2026-12-28T23:21:18,827 INFO  legend.core.renderer.opengl.GlShader - Compiling shader Simple vs[gfx\shaders\simple.vsh] fs[gfx\shaders\simple.fsh]
+2026-12-28T23:21:18,827 INFO  legend.core.renderer.opengl.GlShader - Recompiling shader Simple
