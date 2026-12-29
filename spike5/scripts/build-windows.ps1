@@ -107,7 +107,7 @@ if ($ConfigureText -notmatch 'WASAPI' -or $ConfigureText -notmatch 'Building wit
 }
 & cmake.exe --build $OpenALBuild --config Release --parallel 4
 if ($LASTEXITCODE -ne 0) { throw 'OpenAL build failed' }
-$OpenALLib = Get-ChildItem $OpenALBuild -Recurse -File -Filter 'OpenAL.lib' | Select-Object -First 1
+$OpenALLib = Get-ChildItem $OpenALBuild -Recurse -File -Filter 'OpenAL32.lib' | Select-Object -First 1
 if (-not $OpenALLib) { throw 'OpenAL static library was not produced' }
 $OpenALInclude = Join-Path $SourceDir 'include'
 
@@ -185,7 +185,7 @@ $LinkArgs = @(
     'ws2_32.lib',
     'ole32.lib',
     'uuid.lib',
-    'OpenAL.lib',
+    'OpenAL32.lib',
     "/LIBPATH:$($OpenALLib.Directory.FullName)",
     "/LIBPATH:$UmLib",
     "/LIBPATH:$UcrtLib"
