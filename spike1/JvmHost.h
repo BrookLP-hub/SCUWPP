@@ -20,4 +20,6 @@ bool probeCodeGeneration();
 bool runJava(const std::wstring& packageRoot, const std::wstring& localState,
              bool* engineResult = nullptr);
 
+bool runJavaSdlSmoke(const std::wstring& packageRoot, const std::wstring& localState);
+
 } // namespace Spike1

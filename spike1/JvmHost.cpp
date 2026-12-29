@@ -192,6 +192,22 @@ static HMODULE loadPackagedDependency(const std::wstring& packageRoot,
     return dll;
 }
 
+static void appendResult(const std::wstring& localState, const std::string& text) {
+    const std::wstring path = localState + L"\\scuwpp-gl-result.txt";
+    const HANDLE file = ::CreateFile2(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, OPEN_ALWAYS, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        LOGERR("[jni] CreateFile2(scuwpp-gl-result.txt append)");
+        return;
+    }
+    LARGE_INTEGER end{};
+    if (!::SetFilePointerEx(file, end, nullptr, FILE_END)) LOGERR("[jni] SetFilePointerEx(result end)");
+    DWORD written = 0;
+    const BOOL ok = ::WriteFile(file, text.data(), static_cast<DWORD>(text.size()), &written, nullptr);
+    if (!ok || written != text.size()) LOGERR("[jni] WriteFile(result append)");
+    ::FlushFileBuffers(file);
+    ::CloseHandle(file);
+}
+
 bool runJava(const std::wstring& packageRoot, const std::wstring& localState, bool* engineResult) {
     if (engineResult) *engineResult = false;
     // --- Diagnostics: is the file there? What else is in the package? ---
@@ -291,6 +307,73 @@ bool runJava(const std::wstring& packageRoot, const std::wstring& localState, bo
     LOG("[jvm] DestroyJavaVM");
     jvm->DestroyJavaVM();
     return jitOk;
+}
+
+bool runJavaSdlSmoke(const std::wstring& packageRoot, const std::wstring& localState) {
+    appendResult(localState, "SCUWPP-SDL-HOST-START\n");
+    loadPackagedDependency(packageRoot, L"vcruntime140.dll", "VCRUNTIME140");
+    loadPackagedDependency(packageRoot, L"vcruntime140_1.dll", "VCRUNTIME140_1");
+    loadPackagedDependency(packageRoot, L"msvcp140.dll", "MSVCP140");
+    HMODULE jvmDll = loadPackagedDependency(packageRoot, L"jre\\bin\\server\\jvm.dll", "jvm.dll");
+    if (!jvmDll) {
+        appendResult(localState, "SCUWPP-SDL-HOST-FAIL jvm.dll\nSCUWPP-GL-END\n");
+        return false;
+    }
+
+    const HMODULE lwjglDll = loadPackagedDependency(packageRoot, L"lwjgl.dll", "lwjgl.dll");
+    appendResult(localState, std::string("LWJGL_NATIVE_LOAD=") + (lwjglDll ? "PASS" : "FAIL") + "\n");
+    const HMODULE openglDll = loadPackagedDependency(packageRoot, L"lwjgl_opengl.dll", "lwjgl_opengl.dll");
+    appendResult(localState, std::string("LWJGL_OPENGL_NATIVE_LOAD=") + (openglDll ? "PASS" : "FAIL") + "\n");
+
+    const CreateJavaVM_t createJavaVM = (CreateJavaVM_t)::GetProcAddress(jvmDll, "JNI_CreateJavaVM");
+    if (!createJavaVM) {
+        appendResult(localState, "SCUWPP-SDL-HOST-FAIL JNI_CreateJavaVM missing\nSCUWPP-GL-END\n");
+        return false;
+    }
+
+    const std::string optHome = "-Djava.home=" + utf16ToUtf8(packageRoot + L"\\jre");
+    const std::wstring explicitClasspath = buildExplicitClasspath(packageRoot);
+    if (explicitClasspath.empty()) {
+        appendResult(localState, "SCUWPP-SDL-HOST-FAIL classpath\nSCUWPP-GL-END\n");
+        return false;
+    }
+    const std::string optClasspath = "-Djava.class.path=" + utf16ToUtf8(explicitClasspath);
+    const std::string optUserDir = "-Duser.dir=" + utf16ToUtf8(localState);
+    const std::string optJavaLibraryPath = "-Djava.library.path=" + utf16ToUtf8(packageRoot);
+    const std::string optLwjglLibraryPath = "-Dorg.lwjgl.librarypath=" + utf16ToUtf8(packageRoot);
+    JavaVMOption options[] = {
+        {(char*)"-Xmx2G", nullptr},
+        {(char*)"-Xms64m", nullptr},
+        {(char*)optHome.c_str(), nullptr},
+        {(char*)optClasspath.c_str(), nullptr},
+        {(char*)optUserDir.c_str(), nullptr},
+        {(char*)optJavaLibraryPath.c_str(), nullptr},
+        {(char*)optLwjglLibraryPath.c_str(), nullptr},
+        {(char*)"-Dorg.lwjgl.util.DebugLoader=true", nullptr},
+        {(char*)"-Dorg.lwjgl.util.Debug=true", nullptr},
+        {(char*)"--add-opens=java.base/java.util=ALL-UNNAMED", nullptr},
+        {(char*)"--enable-native-access=ALL-UNNAMED", nullptr},
+        {(char*)"-ea", nullptr},
+    };
+    JavaVMInitArgs args{};
+    args.version = JNI_VERSION_10;
+    args.nOptions = (jint)(sizeof(options) / sizeof(options[0]));
+    args.options = options;
+    args.ignoreUnrecognized = JNI_FALSE;
+
+    JavaVM* jvm = nullptr;
+    JNIEnv* env = nullptr;
+    const jint rc = createJavaVM(&jvm, (void**)&env, &args);
+    if (rc != JNI_OK) {
+        appendResult(localState, "SCUWPP-SDL-HOST-FAIL JNI_CreateJavaVM rc=" + std::to_string(rc) + "\nSCUWPP-GL-END\n");
+        return false;
+    }
+
+    const bool smokeOk = invokeJavaMain(env, "scuwpp/SdlSmoke", "scuwpp.SdlSmoke.main", utf16ToUtf8(localState));
+    appendResult(localState, std::string("SCUWPP-SDL-HOST-") + (smokeOk ? "PASS" : "FAIL") + "\n");
+    jvm->DestroyJavaVM();
+    appendResult(localState, "SCUWPP-GL-END\n");
+    return smokeOk;
 }
 
 } // namespace Spike1

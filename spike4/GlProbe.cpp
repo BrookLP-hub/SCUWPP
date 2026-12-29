@@ -1197,8 +1197,7 @@ int SDLCALL runGlProbe(int, char**) {
         logicOpStatus.c_str(), srgbStatus.c_str(), inputStatus.c_str(),
         static_cast<unsigned long long>(frames));
     result.set("FINAL_MARKER", marker);
-    result.write(true);
-    LOG("%s", marker);
+    result.write(false);
 
     if (gamepad) SDL_CloseGamepad(gamepad);
     if (integerTexture && gl.DeleteTextures) gl.DeleteTextures(1, &integerTexture);

@@ -2,7 +2,9 @@
 
 **Current status:** `spike4-c61b8f9` is console-verified on physical Xbox Series S Dev Mode hardware for desktop GL context creation, clear/present, minimal offscreen and default-FBO draws with the required DXIL runtime, a complete 6758-frame draw loop, input changes, and final-marker/log collection. The user reported **“Dreieck + Farbwechsel”** for this minimal native probe. This is not full Severed Chains rendering or gameplay verification. See the [complete hardware evidence](../docs/console/2026-12-29-spike4-c61b8f9-complete/README.md).
 
-[`spike4-e1bdf4e`](../docs/console/2026-12-29-spike4-e1bdf4e/README.md) then console-verified basic VBO/attributes, adjacency geometry, UBO, and R32UI integer texturing with exact expected pixels. It stopped at `LOGIC-flush-start` before sRGB or the render loop. The current source skips that known LogicOp submission as `NOT_TESTED` and runs sRGB after the minimal loop so a further driver stop cannot erase frame/input evidence. **A new source build is CI-verified only until its own release has completed a physical-Xbox run.**
+[`spike4-e1bdf4e`](../docs/console/2026-12-29-spike4-e1bdf4e/README.md) isolated the LogicOp stop at `LOGIC-flush-start`. [`spike4-0958e59`](../docs/console/2026-12-29-spike4-0958e59/README.md) then completed on hardware with basic VBO/attributes, adjacency geometry, UBO, R32UI integer texturing, sRGB, input, and a 3993-frame minimal loop all PASS with exact expected pixels. LogicOp remains skipped as `NOT_TESTED`.
+
+The current source adds a small Java/LWJGL integration probe after that verified native baseline. **The new Java slice is CI-verified only until its own release completes a physical-Xbox run; the native baseline remains the last console-verified result.**
 
 ## Why DXIL matters
 
@@ -29,7 +31,13 @@ The known-good minimal draw runs first. Each additional feature then has its own
 
 After the basic/geometry/UBO/integer stages, the known-good minimal draw runs a **45-second** controller-responsive loop so the normal 90-second autoloop retains time for setup and log collection. The experimental sRGB stage runs afterward; `MINIMAL-loop-complete` and the final frame count are written first. `INPUT=PASS` requires an observed input change; `CONNECTED` only means a gamepad exists.
 
-All probe shaders and geometry are original minimal test code. The package contains no JVM, Severed Chains engine, game shaders, disc images, extracted assets, or mods.
+## Java LWJGL integration slice
+
+After the native sRGB stage, `ProbeMain` starts the packaged Corretto JVM through JNI and invokes `scuwpp.SdlSmoke`. This small original Java class follows the same platform sequence as upstream `SdlWindow`: `SDL_Init`, a hidden OpenGL window, GL 3.3 Core context, `GL.createCapabilities()`, and 60 clear/swap frames. It tests the actual LWJGL native-loading path with `lwjgl.dll`, `lwjgl_opengl.dll`, and the existing SDL3-UWP/Mesa/DXIL binaries.
+
+Java stages and full exception stack traces are appended to `scuwpp-gl-result.txt`; LWJGL loader diagnostics go to unbuffered `stderr.log`. Success requires `GL_CAPABILITIES=PASS OpenGL33=true`, `SWAP_FRAMES=60`, and `SCUWPP-SDL-JAVA-PASS`. The final automation marker is emitted only after the Java probe passes, so a JVM/LWJGL failure cannot inherit the native run's success.
+
+All probe shaders, geometry, and Java smoke code are original minimal test code. The package contains a Corretto JVM and this smoke class, but no Severed Chains engine, game shaders, disc images, extracted assets, or mods. LWJGL and Corretto legal notices are included under `licenses/`.
 
 ## Deploy and run
 
@@ -64,8 +72,8 @@ Automation `ok=true` means installation, launch, log retrieval, required result 
 
 ## Verification labels
 
-- **Inspected:** upstream renderer calls, pinned SDL/Mesa/DXIL artifacts, imports, and package contents.
-- **CI-verified:** Windows CI compiles, packs, signs, hash-checks dependencies, verifies Microsoft signatures, and scans the MSIX for prohibited assets.
-- **Console-verified:** only the specifically linked hardware runs. The new basic/geometry/UBO/integer/LogicOp/sRGB stages remain unverified on hardware until their own release completes a console run.
+- **Inspected:** upstream renderer calls, pinned SDL/Mesa/DXIL/LWJGL/Corretto artifacts, imports, and package contents.
+- **CI-verified:** Windows CI compiles Java and C++, packs, signs, hash-checks dependencies, verifies Microsoft signatures, rejects native binaries inside Java JARs, and scans the MSIX for prohibited assets.
+- **Console-verified:** `0958e59` verified the enabled native stages; LogicOp remains untested after its isolated hang. The new Java/LWJGL slice remains unverified on hardware until its own release completes a console run.
 
-No Tiramisu code or runtime is used. No `veroxsity/JavaUWP` code is copied. Third-party binaries are downloaded and SHA-256 checked by CI; SDL/Mesa/DXIL notices are packaged under `licenses/`.
+No Tiramisu code or runtime is used. No `veroxsity/JavaUWP` code is copied. Third-party binaries are downloaded and SHA-256 checked by CI; SDL/Mesa/DXIL/LWJGL/Corretto notices are packaged under `licenses/`.

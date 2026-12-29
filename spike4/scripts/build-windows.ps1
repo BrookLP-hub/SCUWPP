@@ -45,6 +45,14 @@ function Install-PinnedZip {
     Write-Host "Verified $Url"
 }
 
+function Install-PinnedFile {
+    param([string]$Url, [string]$Sha256, [string]$Destination)
+    if (-not (Test-Path $Destination)) { Invoke-WebRequest -Uri $Url -OutFile $Destination }
+    $actual = (Get-FileHash -Algorithm SHA256 $Destination).Hash.ToLowerInvariant()
+    if ($actual -ne $Sha256.ToLowerInvariant()) { throw "SHA-256 mismatch for $Url`: $actual" }
+    Write-Host "Verified $Url"
+}
+
 Write-Host '=== 1. Download pinned SDL3-UWP and Mesa-UWP artifacts ==='
 $SDL_SHA = 'f4c22b3c091b71aebe07812bb14f520305b01ab4ea351ece35859b798df60743'
 $MESA_SHA = 'fa21af753668225f1d7c6f180e51f3f1066a5bf01a5a8bb9e6f97e9186d2b083'
@@ -72,6 +80,32 @@ $actual = (Get-FileHash -Algorithm SHA256 $DxilLicensePath).Hash.ToLowerInvarian
 if ($actual -ne $DXIL_LICENSE_SHA) { throw "DXIL license SHA-256 mismatch: $actual" }
 Write-Host "Verified Microsoft DXIL signature and pinned license"
 
+Write-Host '=== 2. Download pinned Corretto and LWJGL artifacts ==='
+$JdkVersion = '25.0.5.1.2'
+$JdkSha256 = '7536e55e8cd5f43ad2f91ece72255afb55cd1d467406c3019c49f518675ce24f'
+$JdkUrl = "https://corretto.aws/downloads/resources/$JdkVersion/amazon-corretto-$JdkVersion-windows-x64-jdk.zip"
+$JdkZip = Join-Path $Work 'corretto-win.zip'
+Install-PinnedFile -Url $JdkUrl -Sha256 $JdkSha256 -Destination $JdkZip
+$JdkExtract = Join-Path $Work 'jdk'
+if (-not (Test-Path $JdkExtract)) { Expand-Archive -Path $JdkZip -DestinationPath $JdkExtract }
+$JdkDir = Get-ChildItem $JdkExtract -Directory | Select-Object -First 1 -ExpandProperty FullName
+if (-not $JdkDir) { throw 'Corretto zip layout unexpected' }
+
+$LwjglVersion = '3.4.3'
+$LwjglSha = '46eeca5471833c3cf5da3c1da015b41e3bb3eb16dd3da03f366886da10096751'
+$LwjglSdlSha = 'dcb33abcbd946553176bb668be80d7adc60cb9d919ab5c71fb01fc51cacc4c8f'
+$LwjglOpenglSha = 'a92cf30f25b6fb6066f3508511f83c5c4fe2a0cff14fc2e7373bc1f6c726374f'
+$LwjglNativeSha = '19949bca7b780f55e5d2db12ac061a7657a4c1b7c860c30607f5406e7017aa2b'
+$LwjglOpenglNativeSha = '0e082b9203ca4112c740735789cc4dd9dcaf2032212b64ba9089ac7dca035a40'
+$JavaLibDir = Join-Path $Work 'java-libs'
+New-Item -ItemType Directory -Force -Path $JavaLibDir | Out-Null
+$MavenRoot = "https://repo1.maven.org/maven2/org/lwjgl"
+Install-PinnedFile -Url "$MavenRoot/lwjgl/$LwjglVersion/lwjgl-$LwjglVersion.jar" -Sha256 $LwjglSha -Destination (Join-Path $JavaLibDir "lwjgl-$LwjglVersion.jar")
+Install-PinnedFile -Url "$MavenRoot/lwjgl-sdl/$LwjglVersion/lwjgl-sdl-$LwjglVersion.jar" -Sha256 $LwjglSdlSha -Destination (Join-Path $JavaLibDir "lwjgl-sdl-$LwjglVersion.jar")
+Install-PinnedFile -Url "$MavenRoot/lwjgl-opengl/$LwjglVersion/lwjgl-opengl-$LwjglVersion.jar" -Sha256 $LwjglOpenglSha -Destination (Join-Path $JavaLibDir "lwjgl-opengl-$LwjglVersion.jar")
+Install-PinnedZip -Url "$MavenRoot/lwjgl/$LwjglVersion/lwjgl-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglNativeSha -Destination (Join-Path $Work 'lwjgl-native')
+Install-PinnedZip -Url "$MavenRoot/lwjgl-opengl/$LwjglVersion/lwjgl-opengl-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglOpenglNativeSha -Destination (Join-Path $Work 'lwjgl-opengl-native')
+
 $SdlDll = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.dll' | Select-Object -First 1
 $SdlLib = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.lib' | Select-Object -First 1
 $SdlHeader = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL.h' | Select-Object -First 1
@@ -79,7 +113,7 @@ if (-not $SdlDll -or -not $SdlLib -or -not $SdlHeader) { throw 'SDL release layo
 $SdlInclude = $SdlHeader.Directory.Parent.FullName
 $SdlLibDir = $SdlLib.Directory.FullName
 
-Write-Host '=== 2. Locate Microsoft VCLibs framework in the Windows SDK ==='
+Write-Host '=== 3. Locate Microsoft VCLibs framework in the Windows SDK ==='
 $FrameworkRoots = @(
     "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows Kits\10\ExtensionSDKs",
     (Join-Path $KitsRoot 'ExtensionSDKs')
@@ -124,11 +158,24 @@ $FrameworkOut = Join-Path $BuildRoot $Framework.Name
 Copy-Item $Framework.FullName $FrameworkOut -Force
 Write-Host "Using Microsoft VCLibs $FrameworkVersion`: $($Framework.Name)"
 
-Write-Host '=== 3. Compile non-XAML probe ==='
+Write-Host '=== 4. Compile Java SDL smoke and non-XAML probe ==='
+$JavaClasses = Join-Path $Work 'java-classes'
+New-Item -ItemType Directory -Force -Path $JavaClasses | Out-Null
+$JavaClasspath = @(
+    (Join-Path $JavaLibDir "lwjgl-$LwjglVersion.jar"),
+    (Join-Path $JavaLibDir "lwjgl-sdl-$LwjglVersion.jar"),
+    (Join-Path $JavaLibDir "lwjgl-opengl-$LwjglVersion.jar")
+) -join ';'
+& javac --release 25 -cp $JavaClasspath -d $JavaClasses "$Spike\java\scuwpp\SdlSmoke.java"
+if ($LASTEXITCODE -ne 0) { throw 'javac failed for SdlSmoke.java' }
+& jar --create --file (Join-Path $JavaLibDir 'sdl-smoke.jar') -C $JavaClasses .
+if ($LASTEXITCODE -ne 0) { throw 'jar creation failed for sdl-smoke.jar' }
+
 $Sources = @(
     "$Spike\ProbeMain.cpp",
     "$Spike\GlProbe.cpp",
-    "$RepoRoot\spike1\Logger.cpp"
+    "$RepoRoot\spike1\Logger.cpp",
+    "$RepoRoot\spike1\JvmHost.cpp"
 )
 $CommonArgs = @(
     '/nologo', '/W3', '/EHsc', '/MD',
@@ -136,6 +183,7 @@ $CommonArgs = @(
     '/DUNICODE', '/D_UNICODE', '/DWIN32_LEAN_AND_MEAN', '/DNOMINMAX',
     "/I$SdlInclude",
     "/I$RepoRoot\spike1",
+    "/I$RepoRoot\spike1\jni",
     "/I$Spike",
     "/I$SdkInclude\um",
     "/I$SdkInclude\shared",
@@ -188,7 +236,7 @@ if ($LASTEXITCODE -ne 0) { throw "link.exe failed with exit $LASTEXITCODE" }
 if (-not (Test-Path $ExePath)) { throw 'link produced no executable' }
 if (-not (Test-Path $WinmdPath)) { Write-Host '::warning::link produced no WinMD; CoreApplication entry point will be tested on hardware' }
 
-Write-Host '=== 4. Assemble minimal package layout ==='
+Write-Host '=== 5. Assemble minimal package layout ==='
 $PackageVersion = "0.1.$PackageBuild.0"
 $ManifestText = Get-Content "$Spike\AppxManifest.xml" -Raw
 if (-not $ManifestText.Contains('Version="0.1.0.0"')) { throw 'Expected manifest version was not found' }
@@ -203,13 +251,49 @@ foreach ($dll in @('opengl32.dll', 'libgallium_wgl.dll', 'z-1.dll')) {
     Copy-Item $file.FullName $Layout -Force
 }
 Copy-Item $DxilPath $Layout -Force
+$AppLibOut = Join-Path $Layout 'app\libs'
+New-Item -ItemType Directory -Force -Path $AppLibOut | Out-Null
+Copy-Item (Join-Path $JavaLibDir '*.jar') $AppLibOut -Force
+Copy-Item (Join-Path $Work 'lwjgl-native\windows\x64\org\lwjgl\lwjgl.dll') $Layout -Force
+Copy-Item (Join-Path $Work 'lwjgl-opengl-native\windows\x64\org\lwjgl\opengl\lwjgl_opengl.dll') $Layout -Force
+
+$JreDir = Join-Path $Layout 'jre'
+New-Item -ItemType Directory -Force -Path $JreDir | Out-Null
+foreach ($d in @('bin', 'lib', 'conf')) {
+    $src = Join-Path $JdkDir $d
+    if (Test-Path $src) { Copy-Item $src $JreDir -Recurse }
+}
+foreach ($crt in @('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')) {
+    $src = Join-Path $JdkDir "bin\$crt"
+    if (Test-Path $src) {
+        Copy-Item $src $Layout -Force
+        $serverDir = Join-Path $JreDir 'bin\server'
+        if (Test-Path $serverDir) { Copy-Item $src $serverDir -Force }
+    }
+}
+
 Copy-Item "$Spike\licenses" "$Layout\licenses" -Recurse
 New-Item -ItemType Directory -Force -Path "$Layout\licenses\DXIL" | Out-Null
 Copy-Item $DxilLicensePath "$Layout\licenses\DXIL\LICENSE.txt" -Force
+$CorrettoLicenseOut = Join-Path $Layout 'licenses\Corretto'
+New-Item -ItemType Directory -Force -Path $CorrettoLicenseOut | Out-Null
+foreach ($file in @('LICENSE', 'ADDITIONAL_LICENSE_INFO', 'ASSEMBLY_EXCEPTION')) {
+    Copy-Item (Join-Path $JdkDir $file) $CorrettoLicenseOut -Force
+}
+Copy-Item (Join-Path $JdkDir 'legal') (Join-Path $CorrettoLicenseOut 'legal') -Recurse
 if (Test-Path $WinmdPath) { Write-Host "Packaging $WinmdPath" }
 
 $BuildInfo = @(
     "packageVersion=$PackageVersion",
+    "correttoVersion=$JdkVersion",
+    "correttoSha256=$JdkSha256",
+    "lwjglVersion=$LwjglVersion",
+    "lwjglSha256=$LwjglSha",
+    "lwjglSdlSha256=$LwjglSdlSha",
+    "lwjglOpenglSha256=$LwjglOpenglSha",
+    "lwjglNativeSha256=$LwjglNativeSha",
+    "lwjglOpenglNativeSha256=$LwjglOpenglNativeSha",
+    "javaSdlSmoke=scuwpp.SdlSmoke",
     "sdlRelease=release-uwp-3.4.22-1",
     "sdlSha256=$SDL_SHA",
     "mesaRelease=26.3.1",
@@ -229,6 +313,17 @@ $BuildInfo = @(
 )
 Set-Content -Path "$Layout\probe-build-info.txt" -Value $BuildInfo
 
+Write-Host '=== Scanning Java JARs for bundled native binaries ==='
+foreach ($jarFile in Get-ChildItem (Join-Path $AppLibOut '*.jar')) {
+    $entries = & jar tf $jarFile.FullName
+    if ($LASTEXITCODE -ne 0) { throw "Cannot inspect Java JAR: $($jarFile.Name)" }
+    $nativeEntries = $entries | Where-Object { $_ -match '(?i)\.(dll|so|dylib)$' }
+    if ($nativeEntries) {
+        $nativeEntries | ForEach-Object { Write-Host "Unexpected native JAR entry: $($_)" }
+        throw "Java JAR contains bundled native binaries: $($jarFile.Name)"
+    }
+}
+
 Write-Host '=== Scanning final layout for prohibited game assets ==='
 $ForbiddenLayout = Get-ChildItem $Layout -Recurse -File | Where-Object {
     $relative = $_.FullName.Substring($Layout.Length).TrimStart('\', '/')
@@ -246,7 +341,7 @@ $BuildInfo = $BuildInfo | ForEach-Object { if ($_ -eq 'assetScan=PENDING') { 'as
 Set-Content -Path "$Layout\probe-build-info.txt" -Value $BuildInfo
 Get-ChildItem $Layout | Select-Object Name, Length
 
-Write-Host '=== 5. Pack and sign ==='
+Write-Host '=== 6. Pack and sign ==='
 $MsixPath = Join-Path $BuildRoot "$Name.msix"
 & $MakeAppx pack /d $Layout /p $MsixPath
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed with exit $LASTEXITCODE" }
