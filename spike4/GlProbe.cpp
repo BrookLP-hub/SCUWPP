@@ -1067,7 +1067,7 @@ int SDLCALL runGlProbe(int, char**) {
     Sint16 currentX = 0;
     Sint16 currentY = 0;
     const Uint64 started = SDL_GetTicks();
-    const Uint64 duration = 45000;
+    const Uint64 duration = 3000;
     frameStage("loop-start");
     while (running && SDL_GetTicks() - started < duration) {
         SDL_Event event;

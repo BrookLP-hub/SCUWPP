@@ -12,9 +12,17 @@
 #include "JvmHost.h"
 #include "Logger.h"
 
+static LONG WINAPI logUnhandledException(EXCEPTION_POINTERS* exception) {
+    const EXCEPTION_RECORD& record = *exception->ExceptionRecord;
+    LOG("[crash] unhandled exception code=0x%08lX address=%p flags=0x%08lX",
+        record.ExceptionCode, record.ExceptionAddress, record.ExceptionFlags);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     const HRESULT hr = ::RoInitialize(RO_INIT_MULTITHREADED);
     Log::init();
+    ::SetUnhandledExceptionFilter(&logUnhandledException);
     LOG("=== SCUWPP Spike 4 GL start: non-XAML SDL3 + Mesa WGL probe ===");
     LOG("[app] RoInitialize hr=0x%08lX", static_cast<unsigned long>(hr));
     std::wstring packageRoot;

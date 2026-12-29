@@ -311,21 +311,32 @@ bool runJava(const std::wstring& packageRoot, const std::wstring& localState, bo
 
 bool runJavaSdlSmoke(const std::wstring& packageRoot, const std::wstring& localState) {
     appendResult(localState, "SCUWPP-SDL-HOST-START\n");
-    loadPackagedDependency(packageRoot, L"vcruntime140.dll", "VCRUNTIME140");
-    loadPackagedDependency(packageRoot, L"vcruntime140_1.dll", "VCRUNTIME140_1");
-    loadPackagedDependency(packageRoot, L"msvcp140.dll", "MSVCP140");
-    HMODULE jvmDll = loadPackagedDependency(packageRoot, L"jre\\bin\\server\\jvm.dll", "jvm.dll");
+    appendResult(localState, "SCUWPP-SDL-HOST-FIRST-APPEND-RETURNED\n");
+    const auto loadStep = [&](const std::wstring& rel, const char* tag) {
+        appendResult(localState, std::string("SCUWPP-SDL-HOST-LOAD-BEGIN ") + tag + "\n");
+        HMODULE module = loadPackagedDependency(packageRoot, rel, tag);
+        const DWORD error = ::GetLastError();
+        appendResult(localState, std::string("SCUWPP-SDL-HOST-LOAD-END ") + tag +
+            (module ? " PASS" : " FAIL") + " gle=" + std::to_string(error) + "\n");
+        return module;
+    };
+    loadStep(L"vcruntime140.dll", "VCRUNTIME140");
+    loadStep(L"vcruntime140_1.dll", "VCRUNTIME140_1");
+    loadStep(L"msvcp140.dll", "MSVCP140");
+    HMODULE jvmDll = loadStep(L"jre\\bin\\server\\jvm.dll", "jvm.dll");
     if (!jvmDll) {
         appendResult(localState, "SCUWPP-SDL-HOST-FAIL jvm.dll\nSCUWPP-GL-END\n");
         return false;
     }
 
-    const HMODULE lwjglDll = loadPackagedDependency(packageRoot, L"lwjgl.dll", "lwjgl.dll");
+    const HMODULE lwjglDll = loadStep(L"lwjgl.dll", "lwjgl.dll");
     appendResult(localState, std::string("LWJGL_NATIVE_LOAD=") + (lwjglDll ? "PASS" : "FAIL") + "\n");
-    const HMODULE openglDll = loadPackagedDependency(packageRoot, L"lwjgl_opengl.dll", "lwjgl_opengl.dll");
+    const HMODULE openglDll = loadStep(L"lwjgl_opengl.dll", "lwjgl_opengl.dll");
     appendResult(localState, std::string("LWJGL_OPENGL_NATIVE_LOAD=") + (openglDll ? "PASS" : "FAIL") + "\n");
 
+    appendResult(localState, "SCUWPP-SDL-HOST-GETPROC-BEGIN\n");
     const CreateJavaVM_t createJavaVM = (CreateJavaVM_t)::GetProcAddress(jvmDll, "JNI_CreateJavaVM");
+    appendResult(localState, "SCUWPP-SDL-HOST-GETPROC-END\n");
     if (!createJavaVM) {
         appendResult(localState, "SCUWPP-SDL-HOST-FAIL JNI_CreateJavaVM missing\nSCUWPP-GL-END\n");
         return false;
@@ -363,13 +374,17 @@ bool runJavaSdlSmoke(const std::wstring& packageRoot, const std::wstring& localS
 
     JavaVM* jvm = nullptr;
     JNIEnv* env = nullptr;
+    appendResult(localState, "SCUWPP-SDL-HOST-VM-BEGIN\n");
     const jint rc = createJavaVM(&jvm, (void**)&env, &args);
+    appendResult(localState, "SCUWPP-SDL-HOST-VM-END rc=" + std::to_string(rc) + "\n");
     if (rc != JNI_OK) {
         appendResult(localState, "SCUWPP-SDL-HOST-FAIL JNI_CreateJavaVM rc=" + std::to_string(rc) + "\nSCUWPP-GL-END\n");
         return false;
     }
 
+    appendResult(localState, "SCUWPP-SDL-HOST-INVOKE-BEGIN\n");
     const bool smokeOk = invokeJavaMain(env, "scuwpp/SdlSmoke", "scuwpp.SdlSmoke.main", utf16ToUtf8(localState));
+    appendResult(localState, "SCUWPP-SDL-HOST-INVOKE-END\n");
     appendResult(localState, std::string("SCUWPP-SDL-HOST-") + (smokeOk ? "PASS" : "FAIL") + "\n");
     jvm->DestroyJavaVM();
     appendResult(localState, "SCUWPP-GL-END\n");
