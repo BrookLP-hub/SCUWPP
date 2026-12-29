@@ -385,6 +385,23 @@ $actual = (Get-FileHash -Algorithm SHA256 $OpusDll).Hash.ToLowerInvariant()
 if ($actual -ne $OpusDllSha) { throw "Opus DLL SHA-256 mismatch: $actual" }
 Copy-Item $OpusDll $Layout -Force
 Copy-Item $OpenALDll.FullName (Join-Path $Layout 'OpenAL.dll') -Force
+$CrtSearchRoots = @(
+    (Join-Path ${env:VCToolsInstallDir} 'bin\Hostx64\x64'),
+    (Join-Path ${env:VCToolsInstallDir} '..\..\..\Redist\MSVC')
+) | Where-Object { Test-Path $_ }
+$AtomicWaitDll = Get-ChildItem $CrtSearchRoots -Recurse -File -Filter 'msvcp140_atomic_wait.dll' | Select-Object -First 1
+if (-not $AtomicWaitDll) { throw 'MSVCP140_ATOMIC_WAIT.dll was not found in the OpenAL MSVC toolset/redist' }
+Copy-Item $AtomicWaitDll.FullName (Join-Path $Layout 'msvcp140_atomic_wait.dll') -Force
+$AtomicWaitSha = (Get-FileHash -Algorithm SHA256 $AtomicWaitDll.FullName).Hash.ToLowerInvariant()
+$MvcLicenseOut = Join-Path $Layout 'licenses\MSVC'
+New-Item -ItemType Directory -Force -Path $MvcLicenseOut | Out-Null
+$VCRedistNotice = Join-Path ${env:VCToolsInstallDir} '..\..\..\Auxiliary\VS.redist.txt'
+if (Test-Path $VCRedistNotice) { Copy-Item $VCRedistNotice (Join-Path $MvcLicenseOut 'VS.redist.txt') -Force }
+Set-Content -Path (Join-Path $MvcLicenseOut 'atomic-wait-source.txt') -Value (@(
+    "source=$($AtomicWaitDll.FullName)",
+    "sha256=$AtomicWaitSha",
+    'Microsoft Visual C++ Redistributable CRT; toolset redistribution notices are included when present.'
+) -join "`n")
 
 $JreDir = Join-Path $Layout 'jre'
 New-Item -ItemType Directory -Force -Path $JreDir | Out-Null
@@ -436,6 +453,8 @@ $BuildInfo = @(
     "openalLinkage=dynamic UWP x64 WASAPI; LWJGL loads OpenAL.dll function pointers",
     "openalInspection=openal-dll-inspection.txt",
     "openalCorrespondingSource=openal-soft-source.tar.gz",
+    "msvcAtomicWaitSha256=$AtomicWaitSha",
+    "msvcAtomicWaitSource=$($AtomicWaitDll.FullName)",
     "javaSdlSmoke=scuwpp.EngineSdlSmoke",
     "engineUpstreamCommit=$EngineCommit",
     "engineBuildInfo=engine-build-info.txt",

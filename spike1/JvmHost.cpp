@@ -341,6 +341,8 @@ bool runJavaSdlSmoke(const std::wstring& packageRoot, const std::wstring& localS
     loadStep(L"vcruntime140.dll", "VCRUNTIME140");
     loadStep(L"vcruntime140_1.dll", "VCRUNTIME140_1");
     loadStep(L"msvcp140.dll", "MSVCP140");
+    const HMODULE atomicWaitDll = loadStep(L"msvcp140_atomic_wait.dll", "MSVCP140_ATOMIC_WAIT");
+    appendResult(localState, std::string("MSVCP140_ATOMIC_WAIT_NATIVE_LOAD=") + (atomicWaitDll ? "PASS" : "FAIL") + "\n");
     HMODULE jvmDll = loadStep(L"jre\\bin\\server\\jvm.dll", "jvm.dll");
     if (!jvmDll) {
         appendResult(localState, "SCUWPP-SDL-HOST-FAIL jvm.dll\nSCUWPP-GL-END\n");
