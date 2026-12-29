@@ -200,6 +200,13 @@ if (-not $Helpers.Contains('__argc') -or -not $Helpers.Contains('__wargv')) {
 }
 $OpenALBuild = Join-Path $Work 'openal-build'
 if (Test-Path $OpenALBuild) { Remove-Item $OpenALBuild -Recurse -Force }
+$CppWinRTPackage = Join-Path $Work 'cppwinrt-package'
+New-Item -ItemType Directory -Force -Path $CppWinRTPackage | Out-Null
+$CppWinRTInclude = (Join-Path $SdkInclude 'cppwinrt').Replace('\', '/')
+Set-Content -Path (Join-Path $CppWinRTPackage 'cppwinrtConfig.cmake') -Value (@(
+    'add_library(Microsoft::CppWinRT INTERFACE IMPORTED)',
+    "set_target_properties(Microsoft::CppWinRT PROPERTIES INTERFACE_INCLUDE_DIRECTORIES `"$CppWinRTInclude`")"
+) -join "`n")
 $ConfigureLog = Join-Path $Work 'openal-configure.log'
 $CMakeArgs = @(
     '-S', $OpenALSource,
@@ -207,6 +214,7 @@ $CMakeArgs = @(
     '-G', 'Ninja',
     '-DCMAKE_SYSTEM_NAME=WindowsStore',
     '-DCMAKE_SYSTEM_VERSION=10.0',
+    "-Dcppwinrt_DIR=$CppWinRTPackage",
     '-DCMAKE_BUILD_TYPE=Release',
     '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL',
     '-DCMAKE_SHARED_LINKER_FLAGS=/APPCONTAINER',
