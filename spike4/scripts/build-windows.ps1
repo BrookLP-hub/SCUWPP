@@ -97,6 +97,8 @@ $LwjglSdlSha = 'dcb33abcbd946553176bb668be80d7adc60cb9d919ab5c71fb01fc51cacc4c8f
 $LwjglOpenglSha = 'a92cf30f25b6fb6066f3508511f83c5c4fe2a0cff14fc2e7373bc1f6c726374f'
 $LwjglNativeSha = '19949bca7b780f55e5d2db12ac061a7657a4c1b7c860c30607f5406e7017aa2b'
 $LwjglOpenglNativeSha = '0e082b9203ca4112c740735789cc4dd9dcaf2032212b64ba9089ac7dca035a40'
+$LwjglMimallocNativeSha = 'cdd7741c3e9716bb4a1f6516da5a8e68e857bd9b52afe99fdd9bd91ee7566710'
+$LwjglStbNativeSha = '28dc585f78f577c9773078bd7545d3e97700dfaa2f440c2e31f286321e26063d'
 $JavaLibDir = Join-Path $Work 'java-libs'
 New-Item -ItemType Directory -Force -Path $JavaLibDir | Out-Null
 $MavenRoot = "https://repo1.maven.org/maven2/org/lwjgl"
@@ -105,6 +107,8 @@ Install-PinnedFile -Url "$MavenRoot/lwjgl-sdl/$LwjglVersion/lwjgl-sdl-$LwjglVers
 Install-PinnedFile -Url "$MavenRoot/lwjgl-opengl/$LwjglVersion/lwjgl-opengl-$LwjglVersion.jar" -Sha256 $LwjglOpenglSha -Destination (Join-Path $JavaLibDir "lwjgl-opengl-$LwjglVersion.jar")
 Install-PinnedZip -Url "$MavenRoot/lwjgl/$LwjglVersion/lwjgl-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglNativeSha -Destination (Join-Path $Work 'lwjgl-native')
 Install-PinnedZip -Url "$MavenRoot/lwjgl-opengl/$LwjglVersion/lwjgl-opengl-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglOpenglNativeSha -Destination (Join-Path $Work 'lwjgl-opengl-native')
+Install-PinnedZip -Url "$MavenRoot/lwjgl-mimalloc/$LwjglVersion/lwjgl-mimalloc-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglMimallocNativeSha -Destination (Join-Path $Work 'lwjgl-mimalloc-native')
+Install-PinnedZip -Url "$MavenRoot/lwjgl-stb/$LwjglVersion/lwjgl-stb-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglStbNativeSha -Destination (Join-Path $Work 'lwjgl-stb-native')
 
 $EngineOut = Join-Path $Work 'engine-output'
 & (Join-Path $RepoRoot 'engine\scripts\build-engine.ps1') -RepoRoot $RepoRoot -OutDir $EngineOut
@@ -272,6 +276,8 @@ New-Item -ItemType Directory -Force -Path $EngineLicenseOut | Out-Null
 Copy-Item (Join-Path $EngineOut 'licenses\*') $EngineLicenseOut -Recurse -Force
 Copy-Item (Join-Path $Work 'lwjgl-native\windows\x64\org\lwjgl\lwjgl.dll') $Layout -Force
 Copy-Item (Join-Path $Work 'lwjgl-opengl-native\windows\x64\org\lwjgl\opengl\lwjgl_opengl.dll') $Layout -Force
+Copy-Item (Join-Path $Work 'lwjgl-mimalloc-native\windows\x64\org\lwjgl\mimalloc\mimalloc.dll') $Layout -Force
+Copy-Item (Join-Path $Work 'lwjgl-stb-native\windows\x64\org\lwjgl\stb\lwjgl_stb.dll') $Layout -Force
 
 $JreDir = Join-Path $Layout 'jre'
 New-Item -ItemType Directory -Force -Path $JreDir | Out-Null
@@ -310,6 +316,8 @@ $BuildInfo = @(
     "lwjglOpenglSha256=$LwjglOpenglSha",
     "lwjglNativeSha256=$LwjglNativeSha",
     "lwjglOpenglNativeSha256=$LwjglOpenglNativeSha",
+    "lwjglMimallocNativeSha256=$LwjglMimallocNativeSha",
+    "lwjglStbNativeSha256=$LwjglStbNativeSha",
     "javaSdlSmoke=scuwpp.EngineSdlSmoke",
     "engineUpstreamCommit=$EngineCommit",
     "engineBuildInfo=engine-build-info.txt",

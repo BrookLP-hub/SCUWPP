@@ -333,6 +333,10 @@ bool runJavaSdlSmoke(const std::wstring& packageRoot, const std::wstring& localS
     appendResult(localState, std::string("LWJGL_NATIVE_LOAD=") + (lwjglDll ? "PASS" : "FAIL") + "\n");
     const HMODULE openglDll = loadStep(L"lwjgl_opengl.dll", "lwjgl_opengl.dll");
     appendResult(localState, std::string("LWJGL_OPENGL_NATIVE_LOAD=") + (openglDll ? "PASS" : "FAIL") + "\n");
+    const HMODULE mimallocDll = loadStep(L"mimalloc.dll", "mimalloc.dll");
+    appendResult(localState, std::string("MIMALLOC_NATIVE_LOAD=") + (mimallocDll ? "PASS" : "FAIL") + "\n");
+    const HMODULE stbDll = loadStep(L"lwjgl_stb.dll", "lwjgl_stb.dll");
+    appendResult(localState, std::string("LWJGL_STB_NATIVE_LOAD=") + (stbDll ? "PASS" : "FAIL") + "\n");
 
     appendResult(localState, "SCUWPP-SDL-HOST-GETPROC-BEGIN\n");
     const CreateJavaVM_t createJavaVM = (CreateJavaVM_t)::GetProcAddress(jvmDll, "JNI_CreateJavaVM");
