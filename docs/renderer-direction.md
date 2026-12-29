@@ -1,0 +1,69 @@
+# Renderer and platform direction
+
+Status labels used throughout this project:
+
+1. **Inspected** — source or binary artifact examined.
+2. **CI-verified** — built or tested on Linux/Windows CI.
+3. **Console-verified** — observed on physical Xbox Series S Dev Mode hardware.
+
+## Upstream audit (inspected)
+
+Severed Chains is pinned at `f69e89944bf299c98938e96949c3c6f362853d94`.
+`SdlWindow.java` first requests desktop OpenGL 3.3 Core and then OpenGL ES
+3.2; the tree therefore has both renderer paths. Desktop shaders are runtime
+files under `gfx/shaders/*.vsh`, `*.gsh`, and `*.fsh`, not files bundled in the
+upstream Git tree. TMD and Battle TMD use geometry shaders. Desktop rendering
+also uses adjacency primitives, UBOs, integer textures, and optional GL 4.3 /
+`GL_KHR_debug` features behind capability checks.
+
+The GLES path is not an ANGLE drop-in. `ShaderManager.transpileShader()` uses
+native shaderc and then SPIRV-Cross to produce GLSL ES 3.20. Choosing ANGLE
+would therefore be an explicit renderer/toolchain port. SDL3-UWP also excludes
+its EGL implementation for Xbox One/Series and rejects OpenGL in XAML mode.
+
+## Selected next probe
+
+Use **SDL3-UWP + Mesa-UWP WGL in a non-XAML CoreWindow app**. This matches the
+upstream LWJGL 3.4.3 SDL3 bindings and preserves the original desktop GL
+shaders and desktop mod path. Spike 3's XAML `SwapChainPanel` remains an
+isolated D3D11 presentation/input probe, not the final OpenGL window.
+
+The separate Spike 4 package tests:
+
+- SDL/WinRT initialization and a non-XAML window;
+- explicit GL 3.3 Core context creation;
+- `GL_VERSION`, GLSL version, profile, vendor, renderer, and extensions;
+- a small original-style vertex/fragment shader and presented frames;
+- geometry shader compilation/linking;
+- UBO, integer texture, LogicOp, and sRGB capability checks;
+- SDL gamepad presence and observed input changes.
+
+These are platform probes, not Severed Chains rendering. A presented frame is
+not proof of visual output until hardware logs and a screenshot are collected.
+
+## Dependency and license boundaries
+
+SDL3-UWP release `release-uwp-3.4.22-1` is zlib-licensed. Mesa-UWP release
+`26.3.1` has component-specific licenses; applicable notices are included with
+the probe. Prebuilt dependencies are downloaded and hash-checked by CI, not
+committed as binaries. The initial Mesa package contains only `opengl32.dll`,
+`libgallium_wgl.dll`, and `z-1.dll`; the complete dynamic D3D12/DXIL dependency
+closure is deliberately left for hardware diagnostics rather than guessed.
+
+SDL/Mesa import the Store CRT (`*_APP.dll`). The probe manifest declares the
+Microsoft VCLibs framework dependency and CI locates the corresponding
+Microsoft SDK framework package for one-time console installation. No desktop
+CRT DLL is renamed or substituted for a Store CRT DLL.
+
+OpenAL Soft is a separate isolated WASAPI milestone. The selected source
+`f27113ef16e91bb384e0bd68b1ff87717f85b334` contains Xbox fix
+`c14554f4afaadf6e551026297c1905d9aa3ae3fd` (verified as an ancestor), which
+guards `__wargv == nullptr` in `GetProcBinary()`.
+
+## Evidence and asset rules
+
+No Legend of Dragoon ISO, BIN, CUE, ROM, extracted asset, shader, mod, or other
+game content is included in Git or any MSIX. User-supplied images remain a
+runtime concern under `LocalState\isos`. Tiramisu is not used as code or as a
+runtime path. `veroxsity/JavaUWP` is not copied. CI success and Linux smoke
+tests are never labeled as Xbox verification.
