@@ -7,7 +7,7 @@ name: spike1-build
 on:
   push:
     branches: ["main", "vibe/**"]
-    paths: ["spike1/**", "certs/*.cer", ".github/workflows/spike1-build.yml"]
+    paths: ["spike1/**", "engine/**", "certs/*.cer", ".github/workflows/spike1-build.yml"]
   workflow_dispatch:
 
 # One run per branch. github.ref differs between push (refs/heads/...) and
@@ -77,6 +77,7 @@ jobs:
           name: spike1-msix
           path: |
             spike1/build/SCUWPP-Spike1.msix
+            spike1/build/layout/engine-build-info.txt
             certs/SCUWPP-dev.cer
           if-no-files-found: error
 
@@ -94,13 +95,13 @@ jobs:
           TAG="spike1-$SHORT_SHA"
           # Versioned non-draft release for the autoloop (unauthenticated API visible)
           gh release create "$TAG" --target "$GITHUB_SHA" \
-            --title "Spike 1 build $SHORT_SHA (UWP shell + Java 25 JIT)" \
+            --title "Spike 2 build $SHORT_SHA (UWP JVM + real engine headless smoke)" \
             --notes "Built on windows-latest (MSVC + Windows SDK) from $GITHUB_SHA. Deploy steps: spike1/README.md. Console prep: install SCUWPP-dev.cer via Device Portal once." 2>/dev/null || true
           gh release upload "$TAG" --clobber \
-            spike1/build/SCUWPP-Spike1.msix certs/SCUWPP-dev.cer
+            spike1/build/SCUWPP-Spike1.msix spike1/build/layout/engine-build-info.txt certs/SCUWPP-dev.cer
           # Also update the rolling `spike1` draft for manual phone downloads
           gh release create spike1 --draft --target "$GITHUB_SHA" \
-            --title "Spike 1 build (UWP shell + Java 25 JIT)" \
+            --title "Spike 2 build (UWP JVM + real engine headless smoke)" \
             --notes "Cross-built from $GITHUB_SHA. Deploy steps: spike1/README.md." 2>/dev/null || true
           gh release upload spike1 --clobber \
             spike1/build/SCUWPP-Spike1.msix certs/SCUWPP-dev.cer

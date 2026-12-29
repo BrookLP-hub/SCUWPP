@@ -71,9 +71,17 @@ New-Item -ItemType Directory -Force -Path $AppClasses | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
 # ---------------------------------------------------------------------------
-# 2. Corretto 25 Windows runtime
+# 2. Actual Severed Chains engine smoke (pinned source, no game assets)
 # ---------------------------------------------------------------------------
-Write-Host "=== 2. Fetching Corretto 25 ==="
+Write-Host "=== 2. Building SCUWPP engine smoke ==="
+$EngineOut = Join-Path $Work 'engine-output'
+& (Join-Path $RepoRoot 'engine\scripts\build-engine.ps1') -RepoRoot $RepoRoot -OutDir $EngineOut
+if ($LASTEXITCODE -ne 0) { throw "Engine build failed" }
+
+# ---------------------------------------------------------------------------
+# 3. Corretto 25 Windows runtime
+# ---------------------------------------------------------------------------
+Write-Host "=== 3. Fetching Corretto 25 ==="
 $JdkZip = Join-Path $Work 'corretto-win.zip'
 $JdkUrl = 'https://corretto.aws/downloads/resources/25.0.0.36.2/amazon-corretto-25.0.0.36.2-windows-x64-jdk.zip'
 if (-not (Test-Path $JdkZip)) {
@@ -222,6 +230,10 @@ Write-Host "Package version: $PackageVersion"
 Copy-Item $Winmd $Layout
 Copy-Item "$Spike\Assets" "$Layout\Assets" -Recurse
 Copy-Item $AppClasses "$Layout\app" -Recurse
+Copy-Item (Join-Path $EngineOut 'lod-engine.jar') (Join-Path $Layout 'app\lod-engine.jar') -Force
+Copy-Item (Join-Path $EngineOut 'libs') (Join-Path $Layout 'app\libs') -Recurse -Force
+Copy-Item (Join-Path $EngineOut 'licenses') (Join-Path $Layout 'licenses') -Recurse -Force
+Copy-Item (Join-Path $EngineOut 'engine-build-info.txt') (Join-Path $Layout 'engine-build-info.txt') -Force
 
 $JreDir = Join-Path $Layout 'jre'
 New-Item -ItemType Directory -Force -Path $JreDir | Out-Null
@@ -243,6 +255,20 @@ foreach ($crt in @('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')) {
         if (Test-Path $serverDir) { Copy-Item $src $serverDir -Force }
         Write-Host "  bundled $crt -> root + jre/bin/server/"
     }
+}
+
+Write-Host "=== Scanning final layout for prohibited game assets ==="
+$ForbiddenLayout = Get-ChildItem $Layout -Recurse -File | Where-Object {
+    $relative = $_.FullName.Substring($Layout.Length).TrimStart('\', '/')
+    $isOwnAppIcon = $relative -match '(?i)^Assets[\\/]'
+    -not $isOwnAppIcon -and (
+        $relative -match '(?i)(^|[\\/])(gfx|patches|files|isos|mods)([\\/]|$)' -or
+        $_.Extension -match '(?i)^\.(iso|bin|cue|img|rom|mp4|avi|mkv|png|jpe?g|gif|bmp|wav|ogg|flac|ttf|otf)$'
+    )
+}
+if ($ForbiddenLayout) {
+    $ForbiddenLayout | ForEach-Object { Write-Host "Forbidden layout asset: $($_.FullName)" }
+    throw "Final MSIX layout contains prohibited game assets"
 }
 
 Get-ChildItem $Layout | Select-Object Name, Length

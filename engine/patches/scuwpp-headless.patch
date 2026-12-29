@@ -1,0 +1,79 @@
+diff --git a/src/main/java/legend/core/GameEngine.java b/src/main/java/legend/core/GameEngine.java
+index 422cd0b..c2f03d3 100644
+--- a/src/main/java/legend/core/GameEngine.java
++++ b/src/main/java/legend/core/GameEngine.java
+@@ -13,6 +13,7 @@ import legend.core.gte.Gte;
+ import legend.core.gte.MV;
+ import legend.core.lang.I18nText;
+ import legend.core.platform.PlatformManager;
++import legend.core.platform.NoopPlatformManager;
+ import legend.core.platform.SdlPlatformManager;
+ import legend.core.platform.WindowEvents;
+ import legend.core.platform.input.InputBindings;
+@@ -86,6 +87,7 @@ public final class GameEngine {
+   private static final Logger LOGGER = LogManager.getFormatterLogger(GameEngine.class);
+ 
+   public static final boolean IS_WINDOWS = System.getProperty("os.name").startsWith("Windows");
++  public static final boolean HEADLESS = Boolean.getBoolean("scuwpp.headless");
+ 
+   private static ModManager.Access MOD_ACCESS;
+   private static LangManager.Access LANG_ACCESS;
+@@ -102,7 +104,7 @@ public final class GameEngine {
+   public static final ConfigCollection CONFIG = new ConfigCollection();
+   public static final SaveManager SAVES = new SaveManager(SaveVersion.V10, V10Serializer::toV10);
+ 
+-  public static final PlatformManager PLATFORM = new SdlPlatformManager();
++  public static final PlatformManager PLATFORM = HEADLESS ? new NoopPlatformManager() : new SdlPlatformManager();
+   public static final RenderEngine RENDERER = new RenderEngine();
+ 
+   public static final FontManager FONTS = new FontManager();
+@@ -180,6 +182,11 @@ public final class GameEngine {
+   }
+ 
+   public static void start() throws IOException {
++    if(HEADLESS) {
++      startHeadless();
++      return;
++    }
++
+     UPDATE_CHECK_FINISHED = false;
+     UPDATE = null;
+     UPDATER.check(release -> {
+@@ -276,6 +283,37 @@ public final class GameEngine {
+     }
+   }
+ 
++  private static void startHeadless() throws IOException {
++    LOGGER.info("SCUWPP headless engine bootstrap starting");
++    PLATFORM.init();
++    Files.createDirectories(Path.of("mods"));
++    MOD_ACCESS.findMods(Path.of("./mods"), Version.VERSION);
++    bootMods(MODS.getAllModIds());
++    ConfigStorage.loadConfig(CONFIG, ConfigStorageLocation.GLOBAL, Path.of("config.dcnf"));
++    RENDERER.setRenderCallback(() -> {
++      engineLoading = false;
++      unpackerLoading = false;
++    });
++    RENDERER.init();
++    GPU.init();
++
++    final Thread stopper = new Thread(() -> {
++      DebugHelper.sleep(2000);
++      PLATFORM.stop();
++    });
++    stopper.setName("SCUWPP-headless-stop");
++    stopper.start();
++
++    try {
++      RENDERER.run();
++    } finally {
++      RENDERER.delete();
++      PLATFORM.destroy();
++    }
++
++    LOGGER.info("SCUWPP headless engine bootstrap passed");
++  }
++
+   public static TextureAtlas getTextureAtlas() {
+     return TEXTURE_ATLAS;
+   }

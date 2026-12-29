@@ -31,7 +31,7 @@ void logMemory() {
 }
 
 void runSpike() {
-    LOG("=== SCUWPP Spike 1 start ===");
+    LOG("=== SCUWPP Spike 2 start: JIT plus real engine headless bootstrap ===");
     logMemory();
 
     LOG("[wx] running code-generation / W^X probe");
@@ -48,10 +48,13 @@ void runSpike() {
         LOG("[fs] WinRT path query threw hr=0x%08lX", (unsigned long)e.code().value);
     }
 
-    const bool javaOk = Spike1::runJava(pkgRoot, localState);
+    bool engineOk = false;
+    const bool javaOk = Spike1::runJava(pkgRoot, localState, &engineOk);
 
     LOG("=== SCUWPP Spike 1 end: wx=%s java=%s ===",
         wxOk ? "PASS" : "FAIL", javaOk ? "PASS" : "FAIL");
+    LOG("=== SCUWPP Spike 2 end: wx=%s jit=%s engine=%s (headless; no rendering/audio/input claim) ===",
+        wxOk ? "PASS" : "FAIL", javaOk ? "PASS" : "FAIL", engineOk ? "PASS" : "FAIL");
 }
 
 } // namespace

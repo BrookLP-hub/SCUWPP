@@ -80,6 +80,34 @@ static bool logJniException(JNIEnv* env, const char* where) {
     return true;
 }
 
+static bool invokeJavaMain(JNIEnv* env, const char* className, const char* label,
+                           const std::string& argument) {
+    jclass cls = env->FindClass(className);
+    if (logJniException(env, (std::string("FindClass(") + className + ")").c_str())) {
+        LOG("[jvm] FindClass(%s) failed - classpath wrong?", className);
+        return false;
+    }
+
+    jmethodID mainId = env->GetStaticMethodID(cls, "main", "([Ljava/lang/String;)V");
+    if (logJniException(env, (std::string("GetStaticMethodID(") + className + ")").c_str())) {
+        LOG("[jvm] main([Ljava/lang/String;)V not found on %s", className);
+        return false;
+    }
+
+    jclass stringCls = env->FindClass("java/lang/String");
+    jobjectArray arr = env->NewObjectArray(1, stringCls, nullptr);
+    env->SetObjectArrayElement(arr, 0, env->NewStringUTF(argument.c_str()));
+    LOG("[jvm] invoking %s", label);
+    env->CallStaticVoidMethod(cls, mainId, arr);
+    if (logJniException(env, label)) {
+        LOG("[jvm] %s threw", label);
+        return false;
+    }
+
+    LOG("[jvm] %s returned cleanly", label);
+    return true;
+}
+
 static bool fileExists(const std::wstring& path) {
     HANDLE h = ::CreateFile2(path.c_str(), GENERIC_READ, FILE_SHARE_READ,
                              OPEN_EXISTING, nullptr);
@@ -126,7 +154,8 @@ static HMODULE loadPackagedDependency(const std::wstring& packageRoot,
     return dll;
 }
 
-bool runJava(const std::wstring& packageRoot, const std::wstring& localState) {
+bool runJava(const std::wstring& packageRoot, const std::wstring& localState, bool* engineResult) {
+    if (engineResult) *engineResult = false;
     // --- Diagnostics: is the file there? What else is in the package? ---
     const std::wstring jvmRel = L"jre\\bin\\server\\jvm.dll";
     const std::wstring jvmAbs = packageRoot + L"\\" + jvmRel;
@@ -169,15 +198,25 @@ bool runJava(const std::wstring& packageRoot, const std::wstring& localState) {
     }
 
     const std::string optHome = "-Djava.home=" + utf16ToUtf8(packageRoot + L"\\jre");
-    const std::string optClasspath = "-Djava.class.path=" + utf16ToUtf8(packageRoot + L"\\app");
+    const std::string optClasspath = "-Djava.class.path=" + utf16ToUtf8(packageRoot + L"\\app\\lod-engine.jar;" + packageRoot + L"\\app\\libs\\*;" + packageRoot + L"\\app");
     const std::string optJitLog = "-Xlog:jit+compilation=info:file=" + utf16ToUtf8(localState + L"\\jit.log");
+    const std::string optUserDir = "-Duser.dir=" + utf16ToUtf8(localState);
+    const std::string optLogDir = "-Dscuwpp.logDir=" + utf16ToUtf8(localState);
+    const std::string optLogConfig = "-Dlog4j2.configurationFile=scuwpp-log4j2.xml";
 
     JavaVMOption options[] = {
-        {(char*)"-Xmx512m", nullptr},
+        {(char*)"-Xmx2G", nullptr},
         {(char*)"-Xms64m", nullptr},
         {(char*)optHome.c_str(), nullptr},
         {(char*)optClasspath.c_str(), nullptr},
         {(char*)optJitLog.c_str(), nullptr},
+        {(char*)optUserDir.c_str(), nullptr},
+        {(char*)optLogDir.c_str(), nullptr},
+        {(char*)optLogConfig.c_str(), nullptr},
+        {(char*)"-Dscuwpp.headless=true", nullptr},
+        {(char*)"-Dlog4j.skipJansi=true", nullptr},
+        {(char*)"--add-opens=java.base/java.util=ALL-UNNAMED", nullptr},
+        {(char*)"--enable-native-access=ALL-UNNAMED", nullptr},
         {(char*)"-ea", nullptr},
     };
     for (const auto& o : options) {
@@ -200,32 +239,15 @@ bool runJava(const std::wstring& packageRoot, const std::wstring& localState) {
     }
     LOG("[jvm] VM up. JNI version reported: 0x%08X", (unsigned)env->GetVersion());
 
-    bool ok = false;
-    jclass cls = env->FindClass("spike/JitTest");
-    if (logJniException(env, "FindClass")) {
-        LOG("[jvm] FindClass(spike/JitTest) failed - classpath wrong?");
-    } else {
-        jmethodID mainId = env->GetStaticMethodID(cls, "main", "([Ljava/lang/String;)V");
-        if (logJniException(env, "GetStaticMethodID")) {
-            LOG("[jvm] main([Ljava/lang/String;)V not found");
-        } else {
-            jclass stringCls = env->FindClass("java/lang/String");
-            jobjectArray arr = env->NewObjectArray(1, stringCls, nullptr);
-            env->SetObjectArrayElement(arr, 0, env->NewStringUTF(utf16ToUtf8(localState).c_str()));
-            LOG("[jvm] invoking spike.JitTest.main (forces C2; see jit.log)");
-            env->CallStaticVoidMethod(cls, mainId, arr);
-            if (logJniException(env, "JitTest.main")) {
-                LOG("[jvm] JitTest.main threw");
-            } else {
-                LOG("[jvm] JitTest.main returned cleanly");
-                ok = true;
-            }
-        }
-    }
+    const std::string localStateUtf8 = utf16ToUtf8(localState);
+    const bool jitOk = invokeJavaMain(env, "spike/JitTest", "spike.JitTest.main", localStateUtf8);
+    const bool engineOk = invokeJavaMain(env, "scuwpp/EngineSmoke", "scuwpp.EngineSmoke.main", localStateUtf8);
+    if (engineResult) *engineResult = engineOk;
+    LOG("[jvm] workload results: jit=%s engine=%s", jitOk ? "PASS" : "FAIL", engineOk ? "PASS" : "FAIL");
 
     LOG("[jvm] DestroyJavaVM");
     jvm->DestroyJavaVM();
-    return ok;
+    return jitOk;
 }
 
 } // namespace Spike1

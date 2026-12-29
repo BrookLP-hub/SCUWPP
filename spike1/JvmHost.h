@@ -14,7 +14,10 @@ namespace Spike1 {
 bool probeCodeGeneration();
 
 // Loads jre\bin\server\jvm.dll from the package, creates the JVM, runs
-// spike.JitTest.main(localStatePath). Returns true on clean completion.
-bool runJava(const std::wstring& packageRoot, const std::wstring& localState);
+// spike.JitTest.main(localStatePath), then scuwpp.EngineSmoke.main(localStatePath).
+// Returns the JIT workload result. When engineResult is non-null, it receives
+// the independent engine smoke result.
+bool runJava(const std::wstring& packageRoot, const std::wstring& localState,
+             bool* engineResult = nullptr);
 
 } // namespace Spike1
