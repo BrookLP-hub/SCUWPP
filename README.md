@@ -29,7 +29,7 @@ logs. Automated-run evidence: [scuwpp.log](docs/console/2026-12-29-autoloop/scuw
 | Spike 2: real engine headless bootstrap | Windows CI and exact-MSIX Linux smoke passed; release `spike1-e09f136` | Not console-verified |
 | Spike 3: D3D11 presentation and `Windows.Gaming.Input` | Windows CI release `spike1-9d46e55`, package `0.1.32.0` | Not console-verified |
 | Spike 4: non-XAML SDL3-UWP + Mesa desktop GL | Implementation and pinned dependency build in progress; see [spike4/README.md](spike4/README.md) | Not console-verified |
-| OpenAL Soft WASAPI tone | Separate isolated probe planned; Xbox fix `c14554f` confirmed in the pinned source | Not built or console-verified |
+| Spike 5: isolated OpenAL Soft WASAPI tone | Static UWP probe implementation in progress; Xbox fix `c14554f` confirmed in the pinned source; see [spike5/README.md](spike5/README.md) | Not built or console-verified |
 
 The renderer choice and its limits are recorded in
 [docs/renderer-direction.md](docs/renderer-direction.md). The next graphics
