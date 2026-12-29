@@ -112,7 +112,7 @@ $Sources = @(
     "$RepoRoot\spike1\Logger.cpp"
 )
 $CommonArgs = @(
-    '/nologo', '/W3', '/EHsc', '/std:c++17', '/MD',
+    '/nologo', '/W3', '/EHsc', '/MD',
     '/DWINAPI_FAMILY=WINAPI_FAMILY_APP',
     '/DUNICODE', '/D_UNICODE', '/DWIN32_LEAN_AND_MEAN', '/DNOMINMAX',
     "/I$SdlInclude",
@@ -128,7 +128,12 @@ $Objects = @()
 foreach ($src in $Sources) {
     $obj = Join-Path $ObjDir ([IO.Path]::GetFileNameWithoutExtension($src) + '.obj')
     $args = @($CommonArgs)
-    if ([IO.Path]::GetFileName($src) -eq 'ProbeMain.cpp') { $args += '/ZW' }
+    if ([IO.Path]::GetFileName($src) -eq 'ProbeMain.cpp') {
+        $args += '/std:c++17'
+        $args += '/ZW'
+    } else {
+        $args += '/std:c++20'
+    }
     Write-Host "  cl $src $($args -join ' ')"
     & cl.exe @args "/Fo$obj" $src
     if ($LASTEXITCODE -ne 0) { throw "cl.exe failed on $src" }
