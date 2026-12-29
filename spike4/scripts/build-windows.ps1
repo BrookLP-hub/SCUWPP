@@ -106,6 +106,20 @@ Install-PinnedFile -Url "$MavenRoot/lwjgl-opengl/$LwjglVersion/lwjgl-opengl-$Lwj
 Install-PinnedZip -Url "$MavenRoot/lwjgl/$LwjglVersion/lwjgl-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglNativeSha -Destination (Join-Path $Work 'lwjgl-native')
 Install-PinnedZip -Url "$MavenRoot/lwjgl-opengl/$LwjglVersion/lwjgl-opengl-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglOpenglNativeSha -Destination (Join-Path $Work 'lwjgl-opengl-native')
 
+$EngineOut = Join-Path $Work 'engine-output'
+& (Join-Path $RepoRoot 'engine\scripts\build-engine.ps1') -RepoRoot $RepoRoot -OutDir $EngineOut
+if ($LASTEXITCODE -ne 0) { throw 'Engine build failed' }
+$EngineCommit = (Get-Content (Join-Path $RepoRoot 'engine\upstream-commit.txt') -Raw).Trim()
+function Assert-EngineJarHash {
+    param([string]$Name, [string]$Expected)
+    $path = Join-Path $EngineOut "libs\$Name"
+    $actual = (Get-FileHash -Algorithm SHA256 $path).Hash.ToLowerInvariant()
+    if ($actual -ne $Expected.ToLowerInvariant()) { throw "Engine LWJGL SHA-256 mismatch for ${Name}: $actual" }
+}
+Assert-EngineJarHash -Name "lwjgl-$LwjglVersion.jar" -Expected $LwjglSha
+Assert-EngineJarHash -Name "lwjgl-sdl-$LwjglVersion.jar" -Expected $LwjglSdlSha
+Assert-EngineJarHash -Name "lwjgl-opengl-$LwjglVersion.jar" -Expected $LwjglOpenglSha
+
 $SdlDll = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.dll' | Select-Object -First 1
 $SdlLib = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.lib' | Select-Object -First 1
 $SdlHeader = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL.h' | Select-Object -First 1
@@ -161,13 +175,9 @@ Write-Host "Using Microsoft VCLibs $FrameworkVersion`: $($Framework.Name)"
 Write-Host '=== 4. Compile Java SDL smoke and non-XAML probe ==='
 $JavaClasses = Join-Path $Work 'java-classes'
 New-Item -ItemType Directory -Force -Path $JavaClasses | Out-Null
-$JavaClasspath = @(
-    (Join-Path $JavaLibDir "lwjgl-$LwjglVersion.jar"),
-    (Join-Path $JavaLibDir "lwjgl-sdl-$LwjglVersion.jar"),
-    (Join-Path $JavaLibDir "lwjgl-opengl-$LwjglVersion.jar")
-) -join ';'
-& javac --release 25 -cp $JavaClasspath -d $JavaClasses "$Spike\java\scuwpp\SdlSmoke.java"
-if ($LASTEXITCODE -ne 0) { throw 'javac failed for SdlSmoke.java' }
+$JavaClasspath = (@((Join-Path $EngineOut 'lod-engine.jar')) + @(Get-ChildItem (Join-Path $EngineOut 'libs') -Filter '*.jar' | ForEach-Object { $_.FullName })) -join ';'
+& javac --release 25 -cp $JavaClasspath -d $JavaClasses "$Spike\java\scuwpp\SdlSmoke.java" "$Spike\java\scuwpp\EngineSdlSmoke.java"
+if ($LASTEXITCODE -ne 0) { throw 'javac failed for SDL smoke sources' }
 & jar --create --file (Join-Path $JavaLibDir 'sdl-smoke.jar') -C $JavaClasses .
 if ($LASTEXITCODE -ne 0) { throw 'jar creation failed for sdl-smoke.jar' }
 
@@ -253,7 +263,13 @@ foreach ($dll in @('opengl32.dll', 'libgallium_wgl.dll', 'z-1.dll')) {
 Copy-Item $DxilPath $Layout -Force
 $AppLibOut = Join-Path $Layout 'app\libs'
 New-Item -ItemType Directory -Force -Path $AppLibOut | Out-Null
-Copy-Item (Join-Path $JavaLibDir '*.jar') $AppLibOut -Force
+Copy-Item (Join-Path $EngineOut 'lod-engine.jar') (Join-Path $Layout 'app\lod-engine.jar') -Force
+Copy-Item (Join-Path $EngineOut 'libs\*.jar') $AppLibOut -Force
+Copy-Item (Join-Path $JavaLibDir 'sdl-smoke.jar') $AppLibOut -Force
+Copy-Item (Join-Path $EngineOut 'engine-build-info.txt') $Layout -Force
+$EngineLicenseOut = Join-Path $Layout 'licenses\Engine'
+New-Item -ItemType Directory -Force -Path $EngineLicenseOut | Out-Null
+Copy-Item (Join-Path $EngineOut 'licenses\*') $EngineLicenseOut -Recurse -Force
 Copy-Item (Join-Path $Work 'lwjgl-native\windows\x64\org\lwjgl\lwjgl.dll') $Layout -Force
 Copy-Item (Join-Path $Work 'lwjgl-opengl-native\windows\x64\org\lwjgl\opengl\lwjgl_opengl.dll') $Layout -Force
 
@@ -272,7 +288,8 @@ foreach ($crt in @('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')) {
     }
 }
 
-Copy-Item "$Spike\licenses" "$Layout\licenses" -Recurse
+New-Item -ItemType Directory -Force -Path "$Layout\licenses" | Out-Null
+Copy-Item "$Spike\licenses\*" "$Layout\licenses" -Recurse -Force
 New-Item -ItemType Directory -Force -Path "$Layout\licenses\DXIL" | Out-Null
 Copy-Item $DxilLicensePath "$Layout\licenses\DXIL\LICENSE.txt" -Force
 $CorrettoLicenseOut = Join-Path $Layout 'licenses\Corretto'
@@ -293,7 +310,9 @@ $BuildInfo = @(
     "lwjglOpenglSha256=$LwjglOpenglSha",
     "lwjglNativeSha256=$LwjglNativeSha",
     "lwjglOpenglNativeSha256=$LwjglOpenglNativeSha",
-    "javaSdlSmoke=scuwpp.SdlSmoke",
+    "javaSdlSmoke=scuwpp.EngineSdlSmoke",
+    "engineUpstreamCommit=$EngineCommit",
+    "engineBuildInfo=engine-build-info.txt",
     "sdlRelease=release-uwp-3.4.22-1",
     "sdlSha256=$SDL_SHA",
     "mesaRelease=26.3.1",

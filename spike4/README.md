@@ -4,7 +4,7 @@
 
 [`spike4-e1bdf4e`](../docs/console/2026-12-29-spike4-e1bdf4e/README.md) isolated the LogicOp stop at `LOGIC-flush-start`. [`spike4-0958e59`](../docs/console/2026-12-29-spike4-0958e59/README.md) then completed on hardware with basic VBO/attributes, adjacency geometry, UBO, R32UI integer texturing, sRGB, input, and a 3993-frame minimal loop all PASS with exact expected pixels. LogicOp remains skipped as `NOT_TESTED`.
 
-The current source adds a small Java/LWJGL integration probe after that verified native baseline. **The new Java slice is CI-verified only until its own release completes a physical-Xbox run; the native baseline remains the last console-verified result.**
+`spike4-69c4c93` then completed on physical hardware with the packaged Corretto JVM, both LWJGL native libraries, SDL initialization, a Java-created GL 3.3 Core context, `GL.createCapabilities()`, 60 Java clear/swap frames, and the final combined native+Java marker. The current source advances to the real upstream `GameEngine`, `SdlPlatformManager`, `SdlWindow`, and `GlApi` path. **That real-engine SDL slice is CI-verified only until its own release completes a physical-Xbox run.**
 
 ## Why DXIL matters
 
@@ -33,11 +33,11 @@ After the basic/geometry/UBO/integer stages, the known-good minimal draw current
 
 ## Java LWJGL integration slice
 
-After the native sRGB stage, `runGlProbe` cleans up the native SDL window/context and starts the packaged Corretto JVM through JNI before returning from the SDL app callback, then invokes `scuwpp.SdlSmoke`. This placement is required by SDL3-UWP non-XAML: `CoreApplication::Run()` invokes the callback inside `SDL_WinRTApp::Run()` and does not reliably return to code after `SDL_RunApp`. This small original Java class follows the same platform sequence as upstream `SdlWindow`: `SDL_Init`, a hidden OpenGL window, GL 3.3 Core context, `GL.createCapabilities()`, and 60 clear/swap frames. It tests the actual LWJGL native-loading path with `lwjgl.dll`, `lwjgl_opengl.dll`, and the existing SDL3-UWP/Mesa/DXIL binaries.
+After the native sRGB stage, `runGlProbe` cleans up the native SDL window/context and starts the packaged Corretto JVM through JNI before returning from the SDL app callback. This placement is required by SDL3-UWP non-XAML: `CoreApplication::Run()` invokes the callback inside `SDL_WinRTApp::Run()` and does not reliably return to code after `SDL_RunApp`. The console-verified `69c4c93` slice invoked the original `scuwpp.SdlSmoke`, which followed upstream's basic sequence with a hidden GL 3.3 Core window and 60 clear/swap frames. The current `scuwpp.EngineSdlSmoke` instead runs the real headless `GameEngine.start()`, then the actual upstream `SdlPlatformManager`, `SdlWindow`, and `GlApi`, with an original clear callback and frame counter. It still uses no game assets, upstream shaders, disc extraction, audio, or full `RenderEngine.init()`.
 
 Java stages and full exception stack traces are appended to `scuwpp-gl-result.txt`; LWJGL loader diagnostics go to unbuffered `stderr.log`. Success requires `GL_CAPABILITIES=PASS OpenGL33=true`, `SWAP_FRAMES=60`, and `SCUWPP-SDL-JAVA-PASS`. The final automation marker is emitted only after the Java probe passes, so a JVM/LWJGL failure cannot inherit the native run's success.
 
-All probe shaders, geometry, and Java smoke code are original minimal test code. The package contains a Corretto JVM and this smoke class, but no Severed Chains engine, game shaders, disc images, extracted assets, or mods. LWJGL and Corretto legal notices are included under `licenses/`.
+All probe shaders, geometry, and Java smoke code are original minimal test code. The package now contains the pinned Severed Chains engine classes and allowlisted runtime JARs under AGPLv3, with the corresponding upstream commit, SCUWPP patches, and license notices under `licenses/Engine`; it contains no game shaders, disc images, extracted assets, or mods. LWJGL and Corretto legal notices are included under `licenses/`.
 
 ## Deploy and run
 
@@ -74,6 +74,6 @@ Automation `ok=true` means installation, launch, log retrieval, required result 
 
 - **Inspected:** upstream renderer calls, pinned SDL/Mesa/DXIL/LWJGL/Corretto artifacts, imports, and package contents.
 - **CI-verified:** Windows CI compiles Java and C++, packs, signs, hash-checks dependencies, verifies Microsoft signatures, rejects native binaries inside Java JARs, and scans the MSIX for prohibited assets.
-- **Console-verified:** `0958e59` verified the enabled native stages; LogicOp remains untested after its isolated hang. The new Java/LWJGL slice remains unverified on hardware until its own release completes a console run.
+- **Console-verified:** `0958e59` verified the enabled native stages; LogicOp remains untested after its isolated hang. `69c4c93` verified the Java/LWJGL SDL slice on hardware. The newer real-engine `EngineSdlSmoke` slice remains unverified on hardware until its own release completes a console run.
 
 No Tiramisu code or runtime is used. No `veroxsity/JavaUWP` code is copied. Third-party binaries are downloaded and SHA-256 checked by CI; SDL/Mesa/DXIL/LWJGL/Corretto notices are packaged under `licenses/`.

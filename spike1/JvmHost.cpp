@@ -383,7 +383,7 @@ bool runJavaSdlSmoke(const std::wstring& packageRoot, const std::wstring& localS
     }
 
     appendResult(localState, "SCUWPP-SDL-HOST-INVOKE-BEGIN\n");
-    const bool smokeOk = invokeJavaMain(env, "scuwpp/SdlSmoke", "scuwpp.SdlSmoke.main", utf16ToUtf8(localState));
+    const bool smokeOk = invokeJavaMain(env, "scuwpp/EngineSdlSmoke", "scuwpp.EngineSdlSmoke.main", utf16ToUtf8(localState));
     appendResult(localState, "SCUWPP-SDL-HOST-INVOKE-END\n");
     appendResult(localState, std::string("SCUWPP-SDL-HOST-") + (smokeOk ? "PASS" : "FAIL") + "\n");
     jvm->DestroyJavaVM();

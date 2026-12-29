@@ -5,7 +5,10 @@ on:
     branches: ["main", "vibe/**"]
     paths:
       - "spike4/**"
+      - "engine/**"
       - "spike1/Assets/**"
+      - "spike1/JvmHost.cpp"
+      - "spike1/JvmHost.h"
       - "spike1/Logger.cpp"
       - "spike1/Logger.h"
       - "spike1/pch.h"
