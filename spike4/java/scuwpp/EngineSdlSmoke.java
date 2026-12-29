@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class EngineSdlSmoke {
   private static final String[] REQUIRED_RUNTIME_FILES = {
     "gfx/fonts/default.json",
+    "gfx/fonts/default.png",
     "gfx/shaders/simple.vsh",
     "gfx/shaders/simple.fsh",
     "gfx/shaders/copy.vsh",
