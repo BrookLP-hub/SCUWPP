@@ -4,7 +4,6 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <roapi.h>
-#include <winrt/Windows.Storage.h>
 
 #include <cstdio>
 #include <string>
@@ -18,7 +17,7 @@ int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     LOG("=== SCUWPP Spike 4 GL start: non-XAML SDL3 + Mesa WGL probe ===");
     LOG("[app] RoInitialize hr=0x%08lX", static_cast<unsigned long>(hr));
     try {
-        const std::wstring path = std::wstring(winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path()) + L"\\stderr.log";
+        const std::wstring path = std::wstring(Windows::Storage::ApplicationData::Current->LocalFolder->Path->Data()) + L"\\stderr.log";
         FILE* redirected = nullptr;
         const errno_t error = _wfreopen_s(&redirected, path.c_str(), L"w", stderr);
         if (error == 0) {
@@ -27,8 +26,8 @@ int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         } else {
             LOG("[app] stderr redirect failed errno=%d", static_cast<int>(error));
         }
-    } catch (const winrt::hresult_error& e) {
-        LOG("[app] stderr redirect LocalFolder failed hr=0x%08lX", static_cast<unsigned long>(e.code().value));
+    } catch (...) {
+        LOG("[app] stderr redirect LocalFolder query failed");
     }
     const int rc = ::SDL_RunApp(0, nullptr, &runGlProbe, nullptr);
     LOG("=== SCUWPP Spike 4 GL SDL_RunApp returned rc=%d ===", rc);
