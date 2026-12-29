@@ -224,6 +224,21 @@ foreach ($d in @('bin', 'lib', 'conf')) {
     if (Test-Path $src) { Copy-Item $src $JreDir -Recurse }
 }
 
+# Copy CRT DLLs to package root AND jre/bin/server/ (same dir as jvm.dll).
+# The AppContainer loader may search these locations when resolving jvm.dll's
+# dependencies on VCRUNTIME140.dll / MSVCP140.dll. Whether desktop CRT DLLs
+# can load from the package at runtime (vs static import at startup) is
+# untested on console - this spike exists to find out.
+foreach ($crt in @('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')) {
+    $src = Join-Path $JdkDir "bin\$crt"
+    if (Test-Path $src) {
+        Copy-Item $src $Layout -Force
+        $serverDir = Join-Path $JreDir 'bin\server'
+        if (Test-Path $serverDir) { Copy-Item $src $serverDir -Force }
+        Write-Host "  bundled $crt -> root + jre/bin/server/"
+    }
+}
+
 Get-ChildItem $Layout | Select-Object Name, Length
 
 # ---------------------------------------------------------------------------

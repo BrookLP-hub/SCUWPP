@@ -80,13 +80,72 @@ static bool logJniException(JNIEnv* env, const char* where) {
     return true;
 }
 
-bool runJava(const std::wstring& packageRoot, const std::wstring& localState) {
-    LOG("[jvm] LoadPackagedLibrary(jre\\bin\\server\\jvm.dll)");
-    HMODULE jvmDll = ::LoadPackagedLibrary(L"jre\\bin\\server\\jvm.dll", 0);
-    if (!jvmDll) {
-        LOGERR("[jvm] LoadPackagedLibrary");
-        return false;
+static bool fileExists(const std::wstring& path) {
+    HANDLE h = ::CreateFile2(path.c_str(), GENERIC_READ, FILE_SHARE_READ,
+                             OPEN_EXISTING, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    ::CloseHandle(h);
+    return true;
+}
+
+static void listDir(const std::wstring& dir, const char* tag) {
+    WIN32_FIND_DATAW fd{};
+    HANDLE h = ::FindFirstFileExW((dir + L"\\*").c_str(), FindExInfoBasic, &fd,
+                                   FindExSearchNameMatch, nullptr, 0);
+    if (h == INVALID_HANDLE_VALUE) {
+        LOG("[diag] %s: FindFirstFileExW failed gle=%lu", tag, GetLastError());
+        return;
     }
+    int count = 0;
+    do {
+        if (count < 20) {
+            LOG("[diag] %s: %ls%s", tag, fd.cFileName,
+                (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ? "/" : "");
+        }
+        count++;
+    } while (::FindNextFileW(h, &fd));
+    LOG("[diag] %s: total %d entries", tag, count);
+    ::FindClose(h);
+}
+
+bool runJava(const std::wstring& packageRoot, const std::wstring& localState) {
+    // --- Diagnostics: is the file there? What else is in the package? ---
+    const std::wstring jvmRel = L"jre\\bin\\server\\jvm.dll";
+    const std::wstring jvmAbs = packageRoot + L"\\" + jvmRel;
+
+    LOG("[diag] packageRoot=%ls", packageRoot.c_str());
+    LOG("[diag] jvmAbs=%ls", jvmAbs.c_str());
+    LOG("[diag] fileExists(abs)=%d", fileExists(jvmAbs) ? 1 : 0);
+    LOG("[diag] fileExists(jre\\bin\\msvcp140.dll)=%d",
+        fileExists(packageRoot + L"\\jre\\bin\\msvcp140.dll") ? 1 : 0);
+    LOG("[diag] fileExists(jre\\bin\\vcruntime140.dll)=%d",
+        fileExists(packageRoot + L"\\jre\\bin\\vcruntime140.dll") ? 1 : 0);
+    LOG("[diag] fileExists(root\\vcruntime140.dll)=%d",
+        fileExists(packageRoot + L"\\vcruntime140.dll") ? 1 : 0);
+    listDir(packageRoot, "root");
+    listDir(packageRoot + L"\\jre\\bin", "jre/bin");
+    listDir(packageRoot + L"\\jre\\bin\\server", "jre/bin/server");
+
+    // --- Attempt 1: relative path (original) ---
+    LOG("[jvm] LoadPackagedLibrary(relative: jre\\bin\\server\\jvm.dll)");
+    HMODULE jvmDll = ::LoadPackagedLibrary(jvmRel.c_str(), 0);
+    if (!jvmDll) {
+        LOGERR("[jvm] LoadPackagedLibrary(relative)");
+
+        // --- Attempt 2: absolute path ---
+        LOG("[jvm] LoadPackagedLibrary(absolute: %ls)", jvmAbs.c_str());
+        jvmDll = ::LoadPackagedLibrary(jvmAbs.c_str(), 0);
+        if (!jvmDll) {
+            LOGERR("[jvm] LoadPackagedLibrary(absolute)");
+            LOG("[jvm] Both load attempts failed. Likely causes:");
+            LOG("[jvm]   - jvm.dll depends on VCRUNTIME140.dll / VCRUNTIME140_1.dll");
+            LOG("[jvm]     (desktop CRT, not in AppContainer allowed list)");
+            LOG("[jvm]   - jvm.dll depends on POWRPROF.dll / USER32.dll (blocked)");
+            LOG("[jvm]   - KERNEL32.dll raw import (apiset reroute needed)");
+            return false;
+        }
+    }
+    LOG("[jvm] jvm.dll loaded OK");
 
     const CreateJavaVM_t createJavaVM =
         (CreateJavaVM_t)::GetProcAddress(jvmDll, "JNI_CreateJavaVM");
