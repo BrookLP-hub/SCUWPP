@@ -32,8 +32,9 @@ Download these files from the `spike4-<shortsha>` release:
 In Device Portal, install the Microsoft VCLibs **framework package first**,
 then install the certificate if it is not already trusted, then install the
 MSIX. The framework is a separate package and is intentionally not nested
-inside the app MSIX. If the framework is already present, installation may
-report that a same or higher version exists.
+inside the app MSIX. CI verifies its SHA-256 and Microsoft Authenticode signer.
+If the framework is already present, installation may report that a same or
+higher version exists.
 
 Launch **SCUWPP GL Probe**. The render loop runs for about 75 seconds after
 successful initialization. Watch for a colored triangle and changing clear

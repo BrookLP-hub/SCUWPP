@@ -51,9 +51,10 @@ committed as binaries. The initial Mesa package contains only `opengl32.dll`,
 closure is deliberately left for hardware diagnostics rather than guessed.
 
 SDL/Mesa import the Store CRT (`*_APP.dll`). The probe manifest declares the
-Microsoft VCLibs framework dependency and CI locates the corresponding
-Microsoft SDK framework package for one-time console installation. No desktop
-CRT DLL is renamed or substituted for a Store CRT DLL.
+Microsoft VCLibs framework dependency. CI prefers the Microsoft SDK framework
+package and otherwise uses a pinned `14.0.33519.0` package only after verifying
+its SHA-256 and Microsoft Authenticode signer. No desktop CRT DLL is renamed or
+substituted for a Store CRT DLL.
 
 OpenAL Soft is a separate isolated WASAPI milestone. The selected source
 `f27113ef16e91bb384e0bd68b1ff87717f85b334` contains Xbox fix

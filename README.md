@@ -21,6 +21,26 @@ logs. Automated-run evidence: [scuwpp.log](docs/console/2026-12-29-autoloop/scuw
 [jit.log](docs/console/2026-12-29-autoloop/jit.log), and
 [spike1-result.txt](docs/console/2026-12-29-autoloop/spike1-result.txt).
 
+## Milestone status
+
+| Milestone | Current evidence | Hardware status |
+|---|---|---|
+| Spike 1: UWP shell, embedded JVM, W^X/C2 | Packages `0.1.28.0` and `0.1.29.0` passed | **Console-verified** on physical Series S |
+| Spike 2: real engine headless bootstrap | Windows CI and exact-MSIX Linux smoke passed; release `spike1-e09f136` | Not console-verified |
+| Spike 3: D3D11 presentation and `Windows.Gaming.Input` | Windows CI release `spike1-9d46e55`, package `0.1.32.0` | Not console-verified |
+| Spike 4: non-XAML SDL3-UWP + Mesa desktop GL | Implementation and pinned dependency build in progress; see [spike4/README.md](spike4/README.md) | Not console-verified |
+| OpenAL Soft WASAPI tone | Separate isolated probe planned; Xbox fix `c14554f` confirmed in the pinned source | Not built or console-verified |
+
+The renderer choice and its limits are recorded in
+[docs/renderer-direction.md](docs/renderer-direction.md). The next graphics
+probe tests actual desktop GL 3.3 Core creation and required features; it does
+not assume ANGLE can run upstream shaders.
+
+The autoloop has not completed a deployment round since `spike1-ecae739`.
+Newer artifacts must be treated as **not deployed** until a new console log set
+proves otherwise; manual Device Portal sideload instructions are in the spike
+READMEs.
+
 Hard rules for this repo:
 - No *Legend of Dragoon* ROMs, ISOs, BINs, or extracted assets ever get
   committed or packaged. Disc images are supplied by the user at runtime.

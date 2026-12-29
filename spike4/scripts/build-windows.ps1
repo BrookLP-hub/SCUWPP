@@ -78,9 +78,25 @@ $Framework = $FrameworkFiles |
         if ($_.Name -match '_(\d+\.\d+\.\d+\.\d+)_x64__') { [version]($Matches[1]) } else { [version]'0.0.0.0' }
     } -Descending |
     Select-Object -First 1
+$FrameworkSource = 'Windows SDK'
+$FrameworkSha = ''
 if (-not $Framework) {
-    throw "Microsoft VCLibs x64 framework package not found under $($FrameworkRoots -join ', ')"
+    $FrameworkSource = 'pinned Microsoft-signed mirror'
+    $FrameworkSha = '9c17b521f9d690a1f504da5108ed6eec5669eb3a8fd1331eef43e40d84e74283'
+    $FrameworkUrl = 'https://raw.githubusercontent.com/harryeffinpotter/PC-Gaming-Redists/main/Microsoft.VCLibs.140.00_14.0.33519.0_x64.appx'
+    $FallbackPath = Join-Path $Work 'Microsoft.VCLibs.140.00_14.0.33519.0_x64__8wekyb3d8bbwe.appx'
+    Invoke-WebRequest -Uri $FrameworkUrl -OutFile $FallbackPath
+    $actual = (Get-FileHash -Algorithm SHA256 $FallbackPath).Hash.ToLowerInvariant()
+    if ($actual -ne $FrameworkSha) { throw "VCLibs framework SHA-256 mismatch: $actual" }
+    $Framework = Get-Item $FallbackPath
+    Write-Host "Using pinned VCLibs fallback with verified SHA-256 $FrameworkSha"
 }
+if (-not $FrameworkSha) { $FrameworkSha = (Get-FileHash -Algorithm SHA256 $Framework.FullName).Hash.ToLowerInvariant() }
+$Signature = Get-AuthenticodeSignature $Framework.FullName
+if ($Signature.Status -ne 'Valid' -or $Signature.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation') {
+    throw "VCLibs framework signature verification failed: $($Signature.Status) $($Signature.SignerCertificate.Subject)"
+}
+Write-Host "Verified Microsoft framework signature: $($Signature.SignerCertificate.Subject)"
 if ($Framework.Name -notmatch '^Microsoft\.VCLibs\.140\.00_(\d+\.\d+\.\d+\.\d+)_x64__8wekyb3d8bbwe\.appx$') {
     throw "Unexpected VCLibs framework filename: $($Framework.Name)"
 }
@@ -174,6 +190,9 @@ $BuildInfo = @(
     "mesaCommit=f7979bc051a6620167a6034cb279bac28aeadcb7",
     "vclibsFramework=$($Framework.Name)",
     "vclibsMinVersion=$FrameworkVersion",
+    "vclibsSource=$FrameworkSource",
+    "vclibsSha256=$FrameworkSha",
+    "vclibsSignature=Microsoft Corporation verified",
     'assetScan=PENDING',
     'verification=Windows CI build only; not console-verified'
 )
