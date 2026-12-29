@@ -1,11 +1,11 @@
 # Spike 1 — UWP shell + log sidecar + embedded Corretto 25 JIT
 
-**Status: built on `windows-latest` (native MSVC + Windows SDK) and partially
-console-verified on a physical Xbox Series S in Dev Mode on 2026-12-28.**
-App activation, the 5120 MB Game Mode memory cap, and the W^X/JIT instruction
-probe passed on hardware. The stock Corretto 25 `jvm.dll` still fails to load
-with error 126. The latest CRT-preload diagnostic is **not console-verified**;
-its per-DLL `[dll]` log lines are the next hardware evidence needed.
+**Status: fully console-verified on a physical Xbox Series S in Dev Mode with
+package `0.1.28.0` (release `spike1-22161db`).** All six pass criteria below
+passed, including packaged CRT/`jvm.dll` loading, `JNI_CreateJavaVM`, the Java
+workload, tier-4/C2 compilation, and Java writes to `LocalState`. The explicit
+CRT preloads resolved the earlier error 126. Raw hardware evidence is preserved
+under [docs/console/2026-12-29](docs/console/2026-12-29/).
 
 Build pipeline: GitHub Actions `windows-latest` runner with MSVC (`cl.exe` /
 `link.exe`) and the Windows SDK preinstalled. `midlrt` compiles the `.idl`,
@@ -111,9 +111,11 @@ Getting the results back:
 | 5 | tier-4/C2 entries for `hashLoop` | `LocalState\jit.log` |
 | 6 | env dump incl. `maxMemory`/`availableProcessors` | `LocalState\spike1-result.txt` |
 
-Console evidence from 2026-12-28: #1–#3 passed on physical hardware; #4–#6
-are blocked by the `jvm.dll` load failure. Later diagnostic builds must not be
-marked console-verified until their own logs are collected.
+Console evidence from package `0.1.28.0`: **#1–#6 passed on physical hardware**.
+See [scuwpp.log](docs/console/2026-12-29/scuwpp.log),
+[jit.log](docs/console/2026-12-29/jit.log), and
+[spike1-result.txt](docs/console/2026-12-29/spike1-result.txt). Later builds
+must collect their own logs before being marked console-verified.
 
 ## What to send back after a console run
 
@@ -124,9 +126,8 @@ differs (activation-watchdog, see scummvm-uwp DISCOVERIES).
 
 ## Known risks / notes
 
-- `VirtualProtectFromApp(EXEC)` passed on physical Series S hardware on
-  2026-12-28. This proves the instruction-page flip used by the probe, not a
-  complete HotSpot JIT session; criteria #4–#6 remain blocked.
+- `VirtualProtectFromApp(EXEC)` and a complete HotSpot tier-4/C2 workload both
+  passed on physical Series S hardware with package `0.1.28.0`.
 - Built with native MSVC on `windows-latest` (not the uwp-crossbuild Linux
   toolchain). `/MT` static CRT avoids the `Microsoft.VCLibs` framework
   dependency on the console.

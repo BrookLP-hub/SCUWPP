@@ -2,7 +2,17 @@
 
 **Date:** 2026-12-29
 **Project:** Port *Severed Chains* (Legend of Dragoon) to Xbox Series X|S Dev Mode (UWP x64)
-**Status:** Spike 1 built and partially console-verified. W^X/JIT probe PASSED on hardware. JVM load blocked on desktop CRT dependencies.
+**Status:** Spike 1 fully console-verified on physical Xbox Series S Dev Mode hardware with package `0.1.28.0`. Embedded Corretto 25, JNI, Java workload, and tier-4/C2 JIT all pass. Spike 2 is next.
+
+## Current update — 2026-12-29
+
+- Console-verified release: `spike1-22161db`, package `0.1.28.0`.
+- Explicit packaged CRT preloads resolved the previous `jvm.dll` error 126.
+- Hardware evidence: [scuwpp.log](spike1/docs/console/2026-12-29/scuwpp.log), [jit.log](spike1/docs/console/2026-12-29/jit.log), [spike1-result.txt](spike1/docs/console/2026-12-29/spike1-result.txt).
+- Final markers: `jvm.dll loaded OK`, `JitTest.main returned cleanly`, tier-4 `spike.JitTest::hashLoop`, and `=== SCUWPP Spike 1 end: wx=PASS java=PASS ===`.
+- Next infrastructure step: deploy and verify the SCUWPP autoloop in `BrookLP-hub/Vibe-Brook-Public` PR #48. Next engine step: Spike 2 (window layer, GL-on-D3D12, Xbox controller).
+
+The earlier failure analysis and next-step sections below are preserved as history from 2026-12-28; they are not the current status.
 
 ---
 
@@ -30,7 +40,7 @@ Dragoon, NOT an emulator) on Xbox Series X|S Developer Mode.
 
 | Spike | Goal | Status |
 |-------|------|--------|
-| **1** | UWP shell + log sidecar + W^X probe + embedded JVM | **Built, partially console-verified** |
+| **1** | UWP shell + log sidecar + W^X probe + embedded JVM | **Fully console-verified with `0.1.28.0`** |
 | 2 | Window layer + Mesa GL-on-D3D12 + Xbox controller | Not started |
 | 3 | OpenAL Soft audio via WASAPI | Not started |
 | 4 | Integrate Severed Chains engine | Not started |
