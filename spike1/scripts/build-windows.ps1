@@ -17,7 +17,8 @@
 # secret), else the committed certs/SCUWPP-dev.pfx fallback.
 param(
     [Parameter(Mandatory=$true)][string]$RepoRoot,
-    [Parameter(Mandatory=$true)][string]$OutDir
+    [Parameter(Mandatory=$true)][string]$OutDir,
+    [Parameter(Mandatory=$false)][ValidateRange(0, 65535)][int]$PackageBuild = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -212,7 +213,12 @@ if (-not (Test-Path $ExePath)) { throw "link produced no $ExePath" }
 # 7. Assemble layout
 # ---------------------------------------------------------------------------
 Write-Host "=== 7. Assembling layout ==="
-Copy-Item "$Spike\AppxManifest.xml" $Layout
+$PackageVersion = "0.1.$PackageBuild.0"
+$ManifestText = Get-Content "$Spike\AppxManifest.xml" -Raw
+if (-not $ManifestText.Contains('Version="0.1.0.0"')) { throw "Expected manifest version 0.1.0.0 was not found" }
+$ManifestText = $ManifestText.Replace('Version="0.1.0.0"', "Version=`"$PackageVersion`"")
+Set-Content -Path "$Layout\AppxManifest.xml" -Value $ManifestText -NoNewline
+Write-Host "Package version: $PackageVersion"
 Copy-Item $Winmd $Layout
 Copy-Item "$Spike\Assets" "$Layout\Assets" -Recurse
 Copy-Item $AppClasses "$Layout\app" -Recurse

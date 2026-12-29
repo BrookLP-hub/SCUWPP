@@ -1,9 +1,11 @@
 # Spike 1 — UWP shell + log sidecar + embedded Corretto 25 JIT
 
-**Status: code written and inspected; CI builds on `windows-latest` (native
-MSVC + Windows SDK); NOT run on console.** Everything below must be verified
-on a physical Xbox Series S/X in Developer Mode. Nothing here has passed any
-pass criterion yet.
+**Status: built on `windows-latest` (native MSVC + Windows SDK) and partially
+console-verified on a physical Xbox Series S in Dev Mode on 2026-12-28.**
+App activation, the 5120 MB Game Mode memory cap, and the W^X/JIT instruction
+probe passed on hardware. The stock Corretto 25 `jvm.dll` still fails to load
+with error 126. The latest CRT-preload diagnostic is **not console-verified**;
+its per-DLL `[dll]` log lines are the next hardware evidence needed.
 
 Build pipeline: GitHub Actions `windows-latest` runner with MSVC (`cl.exe` /
 `link.exe`) and the Windows SDK preinstalled. `midlrt` compiles the `.idl`,
@@ -64,8 +66,10 @@ CI does it: push to any branch touching `spike1/**` runs
 `.github/workflows/spike1-build.yml` on `windows-latest` — MSVC environment
 (`ilammy/msvc-dev-cmd`), then `build-windows.ps1` (javac via Temurin 25,
 Corretto fetch, `midlrt` + `cppwinrt` + `cl.exe /APPCONTAINER /MT`, `makeappx`
-pack, `signtool` sign with the dev cert). The signed MSIX + `SCUWPP-dev.cer`
-land on:
+pack, `signtool` sign with the dev cert). CI passes `GITHUB_RUN_NUMBER` as
+`PackageBuild`, producing package version `0.1.<run-number>.0` so each MSIX can
+upgrade the previous console build instead of colliding with version
+`0.1.0.0`. The signed MSIX + `SCUWPP-dev.cer` land on:
 - **build artifacts** (zipped) and
 - **draft Release `spike1`** (plain files — download from a phone browser).
 
@@ -107,6 +111,10 @@ Getting the results back:
 | 5 | tier-4/C2 entries for `hashLoop` | `LocalState\jit.log` |
 | 6 | env dump incl. `maxMemory`/`availableProcessors` | `LocalState\spike1-result.txt` |
 
+Console evidence from 2026-12-28: #1–#3 passed on physical hardware; #4–#6
+are blocked by the `jvm.dll` load failure. Later diagnostic builds must not be
+marked console-verified until their own logs are collected.
+
 ## What to send back after a console run
 
 `scuwpp.log`, `jit.log`, `spike1-result.txt` (all three from `LocalState`), plus
@@ -116,13 +124,14 @@ differs (activation-watchdog, see scummvm-uwp DISCOVERIES).
 
 ## Known risks / notes
 
-- `VirtualProtectFromApp(EXEC)` behavior on Series hardware is **explicitly
-  untested in the reference set** — this spike exists to answer that.
+- `VirtualProtectFromApp(EXEC)` passed on physical Series S hardware on
+  2026-12-28. This proves the instruction-page flip used by the probe, not a
+  complete HotSpot JIT session; criteria #4–#6 remain blocked.
 - Built with native MSVC on `windows-latest` (not the uwp-crossbuild Linux
   toolchain). `/MT` static CRT avoids the `Microsoft.VCLibs` framework
-  dependency on the console. First CI-passing MSIX is still
-  **(2) built on Windows CI, not console-verified**.
-- Corretto's `jvm.dll` needs `msvcp140`/`vcruntime140` — bundled by Corretto in
-  `bin/`, shipped inside the package.
+  dependency on the console.
+- Inspection of the released `jvm.dll` shows imports of `VCRUNTIME140.dll` and
+  `VCRUNTIME140_1.dll`. The diagnostic explicitly preloads those packaged DLLs
+  (and `msvcp140.dll`) and logs each relative/absolute load result.
 - TCP-9001 is an inbound listener; no `CheckNetIsolation` loopback exemption
   needed (that is only for outbound-to-localhost).

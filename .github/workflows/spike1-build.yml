@@ -68,7 +68,7 @@ jobs:
       - name: Build + pack + sign MSIX
         shell: pwsh
         run: |
-          & spike1\scripts\build-windows.ps1 -RepoRoot $env:GITHUB_WORKSPACE -OutDir "$env:GITHUB_WORKSPACE\spike1\build\layout"
+          & spike1\scripts\build-windows.ps1 -RepoRoot $env:GITHUB_WORKSPACE -OutDir "$env:GITHUB_WORKSPACE\spike1\build\layout" -PackageBuild $env:GITHUB_RUN_NUMBER
           Get-ChildItem spike1\build
 
       - name: Upload MSIX as build artifact

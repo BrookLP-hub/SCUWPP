@@ -2,8 +2,11 @@
 
 Severed Chains (Legend of Dragoon) on Xbox Series X|S Developer Mode — UWP x64 port.
 
-Status: **Phase 0 audit complete, Spike 1 (UWP shell + log sidecar + embedded
-Corretto 25 JIT) written, not yet built or console-verified.** See
+Status: **Spike 1 is built on Windows CI and partially console-verified on a
+physical Xbox Series S in Dev Mode.** App activation, the 5120 MB Game Mode
+memory cap, and the W^X/JIT instruction probe passed on hardware on
+2026-12-28. The embedded Corretto 25 JVM still does not load; current builds
+isolate packaged CRT dependency loading with per-DLL logs. See
 [spike1/README.md](spike1/README.md) for the current milestone, its build /
 deploy / test instructions, and the honest verification state
 (inspected / built / console-verified).

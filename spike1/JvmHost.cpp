@@ -108,6 +108,24 @@ static void listDir(const std::wstring& dir, const char* tag) {
     ::FindClose(h);
 }
 
+static HMODULE loadPackagedDependency(const std::wstring& packageRoot,
+                                      const std::wstring& rel, const char* tag) {
+    LOG("[dll] LoadPackagedLibrary(%s relative: %ls)", tag, rel.c_str());
+    HMODULE dll = ::LoadPackagedLibrary(rel.c_str(), 0);
+    if (!dll) {
+        LOG("[dll] %s relative FAILED gle=%lu line=%d", tag, ::GetLastError(), __LINE__);
+        const std::wstring abs = packageRoot + L"\\" + rel;
+        LOG("[dll] LoadPackagedLibrary(%s absolute: %ls)", tag, abs.c_str());
+        dll = ::LoadPackagedLibrary(abs.c_str(), 0);
+        if (!dll) {
+            LOG("[dll] %s absolute FAILED gle=%lu line=%d", tag, ::GetLastError(), __LINE__);
+            return nullptr;
+        }
+    }
+    LOG("[dll] %s loaded OK", tag);
+    return dll;
+}
+
 bool runJava(const std::wstring& packageRoot, const std::wstring& localState) {
     // --- Diagnostics: is the file there? What else is in the package? ---
     const std::wstring jvmRel = L"jre\\bin\\server\\jvm.dll";
@@ -120,30 +138,26 @@ bool runJava(const std::wstring& packageRoot, const std::wstring& localState) {
         fileExists(packageRoot + L"\\jre\\bin\\msvcp140.dll") ? 1 : 0);
     LOG("[diag] fileExists(jre\\bin\\vcruntime140.dll)=%d",
         fileExists(packageRoot + L"\\jre\\bin\\vcruntime140.dll") ? 1 : 0);
+    LOG("[diag] fileExists(root\\msvcp140.dll)=%d",
+        fileExists(packageRoot + L"\\msvcp140.dll") ? 1 : 0);
     LOG("[diag] fileExists(root\\vcruntime140.dll)=%d",
         fileExists(packageRoot + L"\\vcruntime140.dll") ? 1 : 0);
+    LOG("[diag] fileExists(root\\vcruntime140_1.dll)=%d",
+        fileExists(packageRoot + L"\\vcruntime140_1.dll") ? 1 : 0);
     listDir(packageRoot, "root");
     listDir(packageRoot + L"\\jre\\bin", "jre/bin");
     listDir(packageRoot + L"\\jre\\bin\\server", "jre/bin/server");
 
-    // --- Attempt 1: relative path (original) ---
-    LOG("[jvm] LoadPackagedLibrary(relative: jre\\bin\\server\\jvm.dll)");
-    HMODULE jvmDll = ::LoadPackagedLibrary(jvmRel.c_str(), 0);
+    loadPackagedDependency(packageRoot, L"vcruntime140.dll", "VCRUNTIME140");
+    loadPackagedDependency(packageRoot, L"vcruntime140_1.dll", "VCRUNTIME140_1");
+    loadPackagedDependency(packageRoot, L"msvcp140.dll", "MSVCP140");
+    HMODULE jvmDll = loadPackagedDependency(packageRoot, jvmRel, "jvm.dll");
     if (!jvmDll) {
-        LOGERR("[jvm] LoadPackagedLibrary(relative)");
-
-        // --- Attempt 2: absolute path ---
-        LOG("[jvm] LoadPackagedLibrary(absolute: %ls)", jvmAbs.c_str());
-        jvmDll = ::LoadPackagedLibrary(jvmAbs.c_str(), 0);
-        if (!jvmDll) {
-            LOGERR("[jvm] LoadPackagedLibrary(absolute)");
-            LOG("[jvm] Both load attempts failed. Likely causes:");
-            LOG("[jvm]   - jvm.dll depends on VCRUNTIME140.dll / VCRUNTIME140_1.dll");
-            LOG("[jvm]     (desktop CRT, not in AppContainer allowed list)");
-            LOG("[jvm]   - jvm.dll depends on POWRPROF.dll / USER32.dll (blocked)");
-            LOG("[jvm]   - KERNEL32.dll raw import (apiset reroute needed)");
-            return false;
-        }
+        LOG("[jvm] All jvm.dll load attempts failed. Likely causes:");
+        LOG("[jvm]   - jvm.dll depends on VCRUNTIME140.dll / VCRUNTIME140_1.dll");
+        LOG("[jvm]   - jvm.dll depends on POWRPROF.dll / USER32.dll");
+        LOG("[jvm]   - KERNEL32.dll import rerouting");
+        return false;
     }
     LOG("[jvm] jvm.dll loaded OK");
 
