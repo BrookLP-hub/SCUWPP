@@ -2,15 +2,17 @@
 
 **Status: physical-Xbox GL initialization and feature calls verified; first-frame completion and visible output remain unverified.**
 
-Release `spike4-b87a6b5` (package `0.1.4.0`) created a desktop OpenGL 4.6 Core
-context through Mesa 26.3.1 on D3D12, with a requested 3.3 Core SDL context and
-202 extensions. Basic/geometry/UBO shader calls, integer textures, LogicOp,
-sRGB, and gamepad discovery passed. The log then stopped immediately after the
-first input reading, before a confirmed frame or final marker. See
-[the console evidence](../docs/console/2026-12-29-spike4-b87a6b5/README.md).
-The current source adds persistent `FRAME_STAGE` diagnostics around the first
-clear, draw, and swap; that diagnostic build still requires its own CI and
-hardware result.
+Releases `spike4-b87a6b5` and `spike4-93434dc` created a desktop OpenGL 4.6
+Core context through Mesa 26.3.1 on D3D12, with a requested 3.3 Core SDL
+context and 202 extensions. Basic/geometry/UBO shader calls, integer textures,
+LogicOp, sRGB, and gamepad discovery passed. The instrumented `93434dc` run
+then proved that clear and the first draw return, but `SDL_GL_SwapWindow` does
+not: its last persistent state is `FRAME_STAGE=swap-start`. See the
+[`b87a6b5`](../docs/console/2026-12-29-spike4-b87a6b5/README.md) and
+[`93434dc`](../docs/console/2026-12-29-spike4-93434dc/README.md) evidence.
+The current source tests swap interval 0 instead of 1 and records the actual
+interval returned by SDL; that change still requires its own CI and hardware
+result before it can be called a fix.
 
 This is a separate native MSIX. It does not contain the JVM, Severed Chains
 engine, game shaders, disc images, extracted assets, or mods. It tests the
@@ -44,9 +46,11 @@ then install the certificate if it is not already trusted, then install the
 MSIX. The framework is a separate package and is intentionally not nested
 inside the app MSIX. CI verifies its SHA-256 and Microsoft Authenticode signer.
 
-The normal test path is the Homedroid `sc-console` pending-job mechanism. If
-VCLibs returns `0x80073D02` because Dev Home or another shell already holds the
-framework, the job skips that framework redeploy and verifies final main-package
+The normal test path is the Homedroid `sc-console` Spike-4 autoloop, which
+watches new `spike4-*` releases, verifies their asset digests, installs and
+launches the probe, and retrieves screenshots and logs. If VCLibs returns
+`0x80073D02` because Dev Home or another shell already holds the framework,
+the runner skips that framework redeploy and verifies final main-package
 registration instead. Do not kill Dev Home, Xbox.IdleScreen, the dashboard, or
 unrelated games to force a framework installation.
 
@@ -64,8 +68,9 @@ From the app's `LocalState` (package name starts with
 - `scuwpp-gl-result.txt`
 - `scuwpp-gl-extensions.txt`
 
-New diagnostic builds also record `FRAME_STAGE` in `scuwpp-gl-result.txt` and
-write that file before and after the first clear, draw, and swap.
+Diagnostic builds also record `FRAME_STAGE` in `scuwpp-gl-result.txt` and
+write that file before and after the first clear, draw, and swap. Builds after
+`93434dc` additionally record `SWAP_INTERVAL_ACTUAL`.
 
 Also send the package version, a screenshot, whether the controller changed
 the image, and whether the app stayed active. If activation fails before the

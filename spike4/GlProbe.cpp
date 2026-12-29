@@ -483,8 +483,11 @@ int SDLCALL runGlProbe(int, char**) {
         return 4;
     }
     record(result, "GL_CONTEXT", "PASS");
-    const bool swapIntervalOk = SDL_GL_SetSwapInterval(1);
+    const bool swapIntervalOk = SDL_GL_SetSwapInterval(0);
+    int actualSwapInterval = -1;
+    const bool swapIntervalReadOk = SDL_GL_GetSwapInterval(&actualSwapInterval);
     record(result, "SWAP_INTERVAL", swapIntervalOk ? "PASS" : "FAIL " + safe(SDL_GetError()));
+    record(result, "SWAP_INTERVAL_ACTUAL", swapIntervalReadOk ? std::to_string(actualSwapInterval) : "FAIL " + safe(SDL_GetError()));
 
     GlApi gl;
     const std::vector<std::string> missingBase = loadBaseGl(gl);
