@@ -1,0 +1,7 @@
+SCUWPP-ENGINE-FAIL
+java.lang.NoClassDefFoundError: org/legendofdragoon/modloader/events/Event
+	at scuwpp.EngineSmoke.main(EngineSmoke.java:30)
+Caused by: java.lang.ClassNotFoundException: org.legendofdragoon.modloader.events.Event
+	at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:580)
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:490)
+	... 1 more

@@ -1,0 +1,59 @@
+{
+  "tag": "spike4-7d5d529",
+  "ok": true,
+  "at": "2026-12-29T08:10:52.597Z",
+  "logDir": "/storage/emulated/0/XboxLogs/2026-12-29T08-10-52-050Z",
+  "markers": [
+    "00:10:21.215 === SCUWPP Spike 4 GL end: native-complete=PASS java-sdl=PASS ==="
+  ],
+  "screenshots": [
+    "/storage/emulated/0/XboxLogs/scuwpp-spike4-7d5d529-1798531773490.png",
+    "/storage/emulated/0/XboxLogs/scuwpp-spike4-7d5d529-1798531814890.png"
+  ],
+  "steps": [
+    "Framework in Benutzung; Redeploy als vorhanden übersprungen",
+    "MSIX installiert",
+    "Alte Probe-Ergebnisdateien entfernt: 2",
+    "App gestartet",
+    "Logs und Resultdateien gesichert"
+  ],
+  "completedTag": "spike4-7d5d529",
+  "retries": 0,
+  "pollMinutes": 1,
+  "provisioning": {
+    "ok": true,
+    "verified": 15,
+    "target": {
+      "name": "SCUWPP GL Probe",
+      "fullName": "BrookLP-hub.SCUWPPGLProbe_0.1.23.0_x64__khq91b3d51dba",
+      "familyName": "BrookLP-hub.SCUWPPGLProbe",
+      "rid": "BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba!App"
+    },
+    "packages": [
+      {
+        "name": "SCUWPP Probe",
+        "fullName": "SCUWPP.Probe_0.1.0.9_x64__jgt2thyfy5ex2",
+        "familyName": "SCUWPP.Probe",
+        "rid": "SCUWPP.Probe_jgt2thyfy5ex2!App"
+      },
+      {
+        "name": "SCUWPP Spike 1",
+        "fullName": "BrookLP-hub.SCUWPPSpike1_0.1.39.0_x64__khq91b3d51dba",
+        "familyName": "BrookLP-hub.SCUWPPSpike1",
+        "rid": "BrookLP-hub.SCUWPPSpike1_khq91b3d51dba!App"
+      },
+      {
+        "name": "SCUWPP Audio Probe",
+        "fullName": "BrookLP-hub.SCUWPPAudioProbe_0.1.6.0_x64__khq91b3d51dba",
+        "familyName": "BrookLP-hub.SCUWPPAudioProbe",
+        "rid": "BrookLP-hub.SCUWPPAudioProbe_khq91b3d51dba!App"
+      },
+      {
+        "name": "SCUWPP GL Probe",
+        "fullName": "BrookLP-hub.SCUWPPGLProbe_0.1.23.0_x64__khq91b3d51dba",
+        "familyName": "BrookLP-hub.SCUWPPGLProbe",
+        "rid": "BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba!App"
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+java.home=S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.34.0_x64__khq91b3d51dba\jre
+class org.legendofdragoon.modloader.events.Event=PASS
+class org.apache.logging.log4j.LogManager=PASS
+class legend.core.GameEngine=PASS
+
+The complete raw engine-classpath.log is in Homedroid directory XboxLogs/2026-12-29T02-49-19-142Z.
+The native host logged: explicit classpath jars=58 chars=6854 modLoader=FOUND.

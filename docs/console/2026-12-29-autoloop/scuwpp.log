@@ -1,0 +1,90 @@
+16:57:55.499 [app] wWinMain - Application::Start next
+16:57:55.827 === SCUWPP Spike 1 start ===
+16:57:55.829 [mem] dwMemoryLoad(%) = 0x00000000 (0)
+16:57:55.833 [mem] ullTotalPhys(MB) = 0x00001400 (5120)
+16:57:55.845 [mem] ullAvailPhys(MB) = 0x000013ED (5101)
+16:57:55.846 [wx] running code-generation / W^X probe
+16:57:55.850 [wx] VirtualAllocFromApp(RW) 4096 bytes
+16:57:55.850 [wx] page = 0x5DFE0000 (1576927232)
+16:57:55.851 [wx] VirtualProtectFromApp RW -> EXEC
+16:57:55.852 [wx] executed generated code, result=0x1337 (OK)
+16:57:55.854 [wx] freed
+16:57:55.855 [wx] probe result: PASS
+16:57:55.860 [fs] package root: S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.29.0_x64__khq91b3d51dba
+16:57:55.863 [fs] localState: Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPSpike1_khq91b3d51dba\LocalState
+16:57:55.864 [diag] packageRoot=S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.29.0_x64__khq91b3d51dba
+16:57:55.866 [diag] jvmAbs=S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.29.0_x64__khq91b3d51dba\jre\bin\server\jvm.dll
+16:57:55.870 [diag] fileExists(abs)=1
+16:57:55.876 [diag] fileExists(jre\bin\msvcp140.dll)=1
+16:57:55.881 [diag] fileExists(jre\bin\vcruntime140.dll)=1
+16:57:55.883 [diag] fileExists(root\msvcp140.dll)=1
+16:57:55.884 [diag] fileExists(root\vcruntime140.dll)=1
+16:57:55.886 [diag] fileExists(root\vcruntime140_1.dll)=1
+16:57:55.888 [diag] root: ./
+16:57:55.889 [diag] root: ../
+16:57:55.890 [diag] root: app/
+16:57:55.893 [diag] root: AppxBlockMap.xml
+16:57:55.893 [diag] root: AppxManifest.xml
+16:57:55.894 [diag] root: AppxMetadata/
+16:57:55.895 [diag] root: AppxSignature.p7x
+16:57:55.896 [diag] root: Assets/
+16:57:55.897 [diag] root: jre/
+16:57:55.897 [diag] root: msvcp140.dll
+16:57:55.898 [diag] root: SCUWPP.exe
+16:57:55.898 [diag] root: SCUWPP.winmd
+16:57:55.899 [diag] root: vcruntime140.dll
+16:57:55.899 [diag] root: vcruntime140_1.dll
+16:57:55.900 [diag] root: total 14 entries
+16:57:55.901 [diag] jre/bin: ./
+16:57:55.904 [diag] jre/bin: ../
+16:57:55.904 [diag] jre/bin: api-ms-win-core-console-l1-1-0.dll
+16:57:55.905 [diag] jre/bin: api-ms-win-core-datetime-l1-1-0.dll
+16:57:55.905 [diag] jre/bin: api-ms-win-core-debug-l1-1-0.dll
+16:57:55.906 [diag] jre/bin: api-ms-win-core-errorhandling-l1-1-0.dll
+16:57:55.906 [diag] jre/bin: api-ms-win-core-file-l1-1-0.dll
+16:57:55.907 [diag] jre/bin: api-ms-win-core-file-l1-2-0.dll
+16:57:55.907 [diag] jre/bin: api-ms-win-core-file-l2-1-0.dll
+16:57:55.908 [diag] jre/bin: api-ms-win-core-handle-l1-1-0.dll
+16:57:55.909 [diag] jre/bin: api-ms-win-core-heap-l1-1-0.dll
+16:57:55.909 [diag] jre/bin: api-ms-win-core-interlocked-l1-1-0.dll
+16:57:55.910 [diag] jre/bin: api-ms-win-core-libraryloader-l1-1-0.dll
+16:57:55.911 [diag] jre/bin: api-ms-win-core-localization-l1-2-0.dll
+16:57:55.912 [diag] jre/bin: api-ms-win-core-memory-l1-1-0.dll
+16:57:55.913 [diag] jre/bin: api-ms-win-core-namedpipe-l1-1-0.dll
+16:57:55.913 [diag] jre/bin: api-ms-win-core-processenvironment-l1-1-0.dll
+16:57:55.914 [diag] jre/bin: api-ms-win-core-processthreads-l1-1-0.dll
+16:57:55.914 [diag] jre/bin: api-ms-win-core-processthreads-l1-1-1.dll
+16:57:55.915 [diag] jre/bin: api-ms-win-core-profile-l1-1-0.dll
+16:57:55.923 [diag] jre/bin: total 124 entries
+16:57:55.924 [diag] jre/bin/server: ./
+16:57:55.925 [diag] jre/bin/server: ../
+16:57:55.926 [diag] jre/bin/server: classes.jsa
+16:57:55.926 [diag] jre/bin/server: classes_coh.jsa
+16:57:55.927 [diag] jre/bin/server: classes_nocoops.jsa
+16:57:55.927 [diag] jre/bin/server: classes_nocoops_coh.jsa
+16:57:55.928 [diag] jre/bin/server: jvm.dll
+16:57:55.929 [diag] jre/bin/server: msvcp140.dll
+16:57:55.929 [diag] jre/bin/server: vcruntime140.dll
+16:57:55.930 [diag] jre/bin/server: vcruntime140_1.dll
+16:57:55.931 [diag] jre/bin/server: total 10 entries
+16:57:55.931 [dll] LoadPackagedLibrary(VCRUNTIME140 relative: vcruntime140.dll)
+16:57:55.934 [dll] VCRUNTIME140 loaded OK
+16:57:55.935 [dll] LoadPackagedLibrary(VCRUNTIME140_1 relative: vcruntime140_1.dll)
+16:57:55.937 [dll] VCRUNTIME140_1 loaded OK
+16:57:55.937 [dll] LoadPackagedLibrary(MSVCP140 relative: msvcp140.dll)
+16:57:55.942 [dll] MSVCP140 loaded OK
+16:57:55.943 [dll] LoadPackagedLibrary(jvm.dll relative: jre\bin\server\jvm.dll)
+16:57:55.963 [dll] jvm.dll loaded OK
+16:57:55.964 [jvm] jvm.dll loaded OK
+16:57:55.966 [jvm] option: -Xmx512m
+16:57:55.966 [jvm] option: -Xms64m
+16:57:55.967 [jvm] option: -Djava.home=S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.29.0_x64__khq91b3d51dba\jre
+16:57:55.967 [jvm] option: -Djava.class.path=S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.29.0_x64__khq91b3d51dba\app
+16:57:55.968 [jvm] option: -Xlog:jit+compilation=info:file=Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPSpike1_khq91b3d51dba\LocalState\jit.log
+16:57:55.968 [jvm] option: -ea
+16:57:55.969 [jvm] JNI_CreateJavaVM
+16:57:56.117 [jvm] VM up. JNI version reported: 0x00180000
+16:57:56.127 [jvm] invoking spike.JitTest.main (forces C2; see jit.log)
+16:57:56.398 [jvm] JitTest.main returned cleanly
+16:57:56.399 [jvm] DestroyJavaVM
+16:57:56.400 === SCUWPP Spike 1 end: wx=PASS java=PASS ===

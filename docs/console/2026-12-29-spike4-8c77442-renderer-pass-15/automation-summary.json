@@ -1,0 +1,23 @@
+{
+  "tag": "spike4-8c77442",
+  "ok": true,
+  "at": "2026-12-29T08:22:52.353Z",
+  "logDir": "/storage/emulated/0/XboxLogs/2026-12-29T08-22-51-927Z",
+  "markers": [
+    "00:22:27.662 === SCUWPP Spike 4 GL end: native-complete=PASS java-sdl=PASS ==="
+  ],
+  "screenshots": [
+    "/storage/emulated/0/XboxLogs/scuwpp-spike4-8c77442-1798532494084.png",
+    "/storage/emulated/0/XboxLogs/scuwpp-spike4-8c77442-1798532535037.png"
+  ],
+  "steps": [
+    "Framework in Benutzung; Redeploy als vorhanden übersprungen",
+    "MSIX installiert",
+    "Alte Probe-Ergebnisdateien entfernt: 2",
+    "App gestartet",
+    "Logs und Resultdateien gesichert"
+  ],
+  "completedTag": "spike4-8c77442",
+  "retries": 0,
+  "pollMinutes": 1
+}

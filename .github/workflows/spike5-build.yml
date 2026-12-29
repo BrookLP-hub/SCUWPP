@@ -1,0 +1,85 @@
+name: spike5-audio-probe-build
+
+on:
+  push:
+    branches: ["main", "vibe/**"]
+    paths:
+      - "spike5/**"
+      - "spike1/Assets/**"
+      - "spike1/Logger.cpp"
+      - "spike1/Logger.h"
+      - "spike1/pch.h"
+      - "certs/*.cer"
+      - ".github/workflows/spike5-build.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: spike5-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Decode signing cert from secret (optional)
+        shell: pwsh
+        env:
+          SCUWPP_PFX_B64: ${{ secrets.SCUWPP_PFX }}
+        run: |
+          $usedSecret = $false
+          if ($env:SCUWPP_PFX_B64) {
+            try {
+              $bytes = [Convert]::FromBase64String($env:SCUWPP_PFX_B64.Trim())
+              $pfx = Join-Path $env:RUNNER_TEMP 'SCUWPP-dev.pfx'
+              [IO.File]::WriteAllBytes($pfx, $bytes)
+              "SCUWPP_PFX_PATH=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Append
+              $usedSecret = $true
+              Write-Host "Using SCUWPP_PFX secret for signing."
+            } catch {
+              Write-Host "::warning::SCUWPP_PFX secret is not valid base64; using the development fallback"
+            }
+          }
+          if (-not $usedSecret) { Write-Host "Using committed development signing cert fallback." }
+
+      - name: Build + pack + sign audio probe MSIX
+        shell: pwsh
+        run: |
+          & spike5\scripts\build-windows.ps1 -RepoRoot $env:GITHUB_WORKSPACE -OutDir "$env:GITHUB_WORKSPACE\spike5\build\layout" -PackageBuild $env:GITHUB_RUN_NUMBER
+          Get-ChildItem spike5\build
+
+      - name: Upload audio probe artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: spike5-audio-probe
+          path: |
+            spike5/build/SCUWPPAudioProbe.msix
+            spike5/build/SCUWPPAudioProbe-relink.zip
+            spike5/build/layout/audio-build-info.txt
+            certs/SCUWPP-dev.cer
+          if-no-files-found: error
+
+      - name: Attach audio probe to release
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT_SHA=$(echo "$GITHUB_SHA" | cut -c1-7)
+          TAG="spike5-$SHORT_SHA"
+          gh release create "$TAG" --target "$GITHUB_SHA" \
+            --title "Spike 5 audio probe $SHORT_SHA" \
+            --notes "Windows CI build only; not console-verified. Includes the LGPLv2 relink ZIP. See spike5/README.md for deployment, openal-soft.log, and the required listening check." 2>/dev/null || true
+          gh release upload "$TAG" --clobber \
+            spike5/build/SCUWPPAudioProbe.msix \
+            spike5/build/SCUWPPAudioProbe-relink.zip \
+            spike5/build/layout/audio-build-info.txt \
+            certs/SCUWPP-dev.cer

@@ -1,0 +1,13 @@
+// The only runtimeclass this app declares. EntryPoint="scuwpp.App" in
+// AppxManifest.xml resolves against scuwpp.winmd at activation.
+//
+// No backticks anywhere in this file, comments included: midlrt rejects
+// them with MIDL2025.
+namespace scuwpp
+{
+    [default_interface]
+    runtimeclass App : Windows.UI.Xaml.Application
+    {
+        App();
+    }
+}

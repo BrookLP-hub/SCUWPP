@@ -1,0 +1,73 @@
+2026-12-29T00:09:09,092 INFO  legend.core.font.FontManager - Loading font gfx\fonts\default.json
+2026-12-29T00:09:09,150 INFO  legend.core.GameEngine - SCUWPP renderer probe bootstrap starting
+2026-12-29T00:09:09,611 INFO  legend.core.platform.SdlPlatformManager - Loading gamepads...
+2026-12-29T00:09:09,633 INFO  legend.core.platform.SdlPlatformManager - Found gamepad Xbox One Game Controller
+2026-12-29T00:09:09,645 INFO  org.legendofdragoon.modloader.ModManager - Scanning for mods...
+2026-12-29T00:09:10,075 INFO  org.legendofdragoon.modloader.ModManager - Found mod: turn_order
+2026-12-29T00:09:10,077 INFO  org.legendofdragoon.modloader.ModManager - Found mod: lod
+2026-12-29T00:09:10,080 INFO  org.legendofdragoon.modloader.ModManager - Found mod: lod_core
+2026-12-29T00:09:10,080 INFO  legend.core.GameEngine - Booting mods...
+2026-12-29T00:09:10,082 INFO  legend.core.GameEngine - Loading mods [lod, turn_order, lod_core]...
+2026-12-29T00:09:10,127 INFO  org.legendofdragoon.modloader.ModManager - Loaded mod: lod
+2026-12-29T00:09:10,135 INFO  org.legendofdragoon.modloader.ModManager - Loaded mod: turn_order
+2026-12-29T00:09:10,208 INFO  org.legendofdragoon.modloader.ModManager - Loaded mod: lod_core
+2026-12-29T00:09:10,208 INFO  org.legendofdragoon.modloader.events.EventManager - Scanning for event consumers...
+2026-12-29T00:09:10,688 INFO  legend.game.saves.ConfigStorage - Loading config GLOBAL from config.dcnf
+2026-12-29T00:09:10,717 INFO  legend.core.platform.SdlWindow - Initializing OpenGL 3.3...
+2026-12-29T00:09:10,952 INFO  legend.core.platform.SdlWindow - Centering window (window [2560, 1440], display [0, 0, 2560, 1440])
+2026-12-29T00:09:10,959 ERROR legend.core.platform.SdlWindow - SDL error (SetWindowPosition): That operation is not supported
+2026-12-29T00:09:10,962 INFO  legend.core.renderer.opengl.GlApi - OpenGL version: 4.6 (Core Profile) Mesa 26.3.1 (git-f7979bc051)
+2026-12-29T00:09:10,962 INFO  legend.core.renderer.opengl.GlApi - GLSL version: 4.60
+2026-12-29T00:09:10,963 INFO  legend.core.renderer.opengl.GlApi - Device manufacturer: Microsoft Corporation
+2026-12-29T00:09:11,031 INFO  legend.core.renderer.opengl.GlShader - Compiling shader Simple vs[gfx\shaders\simple.vsh] fs[gfx\shaders\simple.fsh]
+2026-12-29T00:09:11,031 INFO  legend.core.renderer.opengl.GlShader - Recompiling shader Simple
+2026-12-29T00:09:11,037 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\simple.fsh type=35632
+2026-12-29T00:09:11,046 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\simple.fsh type=35632 status=1
+2026-12-29T00:09:11,049 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\simple.vsh type=35633
+2026-12-29T00:09:11,050 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\simple.vsh type=35633 status=1
+2026-12-29T00:09:11,052 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LINK Simple status=1
+2026-12-29T00:09:11,056 INFO  legend.core.renderer.opengl.GlShader - Compiling shader Copy vs[gfx\shaders\copy.vsh] fs[gfx\shaders\copy.fsh]
+2026-12-29T00:09:11,056 INFO  legend.core.renderer.opengl.GlShader - Recompiling shader Copy
+2026-12-29T00:09:11,057 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\copy.fsh type=35632
+2026-12-29T00:09:11,058 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\copy.fsh type=35632 status=1
+2026-12-29T00:09:11,058 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\copy.vsh type=35633
+2026-12-29T00:09:11,059 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\copy.vsh type=35633 status=1
+2026-12-29T00:09:11,061 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LINK Copy status=1
+2026-12-29T00:09:11,063 INFO  legend.core.renderer.opengl.GlShader - Compiling shader Post vs[gfx\shaders\post.vsh] fs[gfx\shaders\screen.fsh]
+2026-12-29T00:09:11,063 INFO  legend.core.renderer.opengl.GlShader - Recompiling shader Post
+2026-12-29T00:09:11,063 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\post.vsh type=35633
+2026-12-29T00:09:11,064 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\post.vsh type=35633 status=1
+2026-12-29T00:09:11,065 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\screen.fsh type=35632
+2026-12-29T00:09:11,069 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\screen.fsh type=35632 status=1
+2026-12-29T00:09:11,087 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LINK Post status=1
+2026-12-29T00:09:11,092 INFO  legend.core.renderer.opengl.GlShader - Compiling shader Standard vs[gfx\shaders\standard.vsh] fs[gfx\shaders\standard.fsh]
+2026-12-29T00:09:11,092 INFO  legend.core.renderer.opengl.GlShader - Recompiling shader Standard
+2026-12-29T00:09:11,092 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\standard.fsh type=35632
+2026-12-29T00:09:11,094 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\standard.fsh type=35632 status=1
+2026-12-29T00:09:11,095 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\standard.vsh type=35633
+2026-12-29T00:09:11,097 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\standard.vsh type=35633 status=1
+2026-12-29T00:09:11,112 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LINK Standard status=1
+2026-12-29T00:09:11,114 INFO  legend.core.renderer.opengl.GlShader - Compiling shader TMD vs[gfx\shaders\tmd.vsh] gs[gfx\shaders\tmd.gsh] fs[gfx\shaders\tmd.fsh]
+2026-12-29T00:09:11,115 INFO  legend.core.renderer.opengl.GlShader - Recompiling shader TMD
+2026-12-29T00:09:11,115 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\tmd.vsh type=35633
+2026-12-29T00:09:11,117 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\tmd.vsh type=35633 status=1
+2026-12-29T00:09:11,117 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\tmd.fsh type=35632
+2026-12-29T00:09:11,119 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\tmd.fsh type=35632 status=1
+2026-12-29T00:09:11,120 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\tmd.gsh type=36313
+2026-12-29T00:09:11,121 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\tmd.gsh type=36313 status=1
+2026-12-29T00:09:11,134 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LINK TMD status=1
+2026-12-29T00:09:11,137 INFO  legend.core.renderer.opengl.GlShader - Compiling shader Battle TMD vs[gfx\shaders\battle_tmd.vsh] gs[gfx\shaders\tmd.gsh] fs[gfx\shaders\battle_tmd.fsh]
+2026-12-29T00:09:11,138 INFO  legend.core.renderer.opengl.GlShader - Recompiling shader Battle TMD
+2026-12-29T00:09:11,138 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\battle_tmd.fsh type=35632
+2026-12-29T00:09:11,140 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\battle_tmd.fsh type=35632 status=1
+2026-12-29T00:09:11,140 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\battle_tmd.vsh type=35633
+2026-12-29T00:09:11,142 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\battle_tmd.vsh type=35633 status=1
+2026-12-29T00:09:11,143 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LOAD gfx\shaders\tmd.gsh type=36313
+2026-12-29T00:09:11,144 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-COMPILE gfx\shaders\tmd.gsh type=36313 status=1
+2026-12-29T00:09:11,158 INFO  legend.core.renderer.opengl.GlShader - SCUWPP-SHADER-LINK Battle TMD status=1
+2026-12-29T00:09:11,181 INFO  legend.core.renderer.RenderEngine - Resizing window to 2560x1440
+2026-12-29T00:09:11,253 INFO  legend.core.platform.SdlPlatformManager - Gamepad Xbox One Game Controller connected
+2026-12-29T00:09:11,273 INFO  legend.core.renderer.RenderEngine - Resizing window to 2560x1440
+2026-12-29T00:09:40,122 INFO  legend.core.platform.SdlPlatformManager - Axis gamepad 6 axis 3 value 1382
+2026-12-29T00:10:21,187 INFO  legend.core.renderer.RenderEngine - Shutting down...
+2026-12-29T00:10:21,207 INFO  legend.core.GameEngine - SCUWPP renderer probe bootstrap passed

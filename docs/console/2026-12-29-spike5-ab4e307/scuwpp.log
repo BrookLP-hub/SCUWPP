@@ -1,0 +1,39 @@
+20:02:19.402 === SCUWPP Spike 5 audio start: isolated OpenAL Soft WASAPI probe ===
+20:02:19.722 [audio] localState prepared
+20:02:19.724 [audio] UI thread id=3124
+20:02:19.728 [audio] worker thread id=2436
+20:02:19.730 [audio] DEVICE=NOT_TESTED
+20:02:19.732 [audio] CONTEXT=NOT_TESTED
+20:02:19.734 [audio] TONE_API=NOT_TESTED
+20:02:19.736 [audio] AUDIBLE=NOT_VERIFIED
+20:02:19.753 [audio] BACKEND=UNVERIFIED
+20:02:19.755 [audio] DRIVER_OVERRIDE=NOT_TESTED
+20:02:19.758 [audio] THREAD_ID=2436
+20:02:19.760 [audio] ENV_CRT=PASS
+20:02:19.763 [audio] ENV_WIN32=PASS
+20:02:19.765 [audio] OPENAL_LOG=openal-soft.log
+20:02:19.769 [audio] DRIVER_OVERRIDE=wasapi
+20:02:19.771 [audio] CRT ALSOFT_DRIVERS=wasapi ALSOFT_LOGFILE=Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPAudioProbe_khq91b3d51dba\LocalState\openal-soft.log
+20:02:19.966 [audio] DEVICE=PASS
+20:02:19.967 [audio] DEVICE_NAME=OpenAL Soft on Digital Output (Virtual Audio Device)
+20:02:19.969 [audio] DEVICE_DEFAULT_NAME=OpenAL Soft
+20:02:19.971 [audio] BACKEND=WASAPI
+20:02:19.996 [audio] CONTEXT=PASS
+20:02:19.998 [audio] OPENAL_RENDERER=OpenAL Soft
+20:02:20.000 [audio] OPENAL_VENDOR=OpenAL Community
+20:02:20.001 [audio] OPENAL_VERSION=1.1 ALSOFT 1.25.2
+20:02:20.008 [audio] TONE_API=STARTED
+20:02:20.009 [audio] TONE_FORMAT=440 Hz mono S16 44100 Hz 3 seconds with fade
+20:02:20.263 [audio] source state=PLAYING (4114)
+20:02:20.264 [audio] SOURCE_STATE=PLAYING
+20:02:21.270 [audio] source state=PLAYING (4114)
+20:02:21.271 [audio] SOURCE_STATE=PLAYING
+20:02:23.281 [audio] source state=STOPPED (4116)
+20:02:23.282 [audio] SOURCE_STATE=STOPPED
+20:02:25.041 [audio] source state=STOPPED (4116)
+20:02:25.042 [audio] SOURCE_STATE=STOPPED
+20:02:25.044 [audio] TONE_API=PASS
+20:02:25.049 [audio] SOURCE_STATE_FINAL=STOPPED
+20:02:25.050 [audio] AUDIBLE=NOT_VERIFIED
+20:02:25.052 [audio] FINAL_MARKER==== SCUWPP Spike 5 audio end: device=PASS backend=WASAPI context=PASS api=PASS audible=NOT_VERIFIED (isolated OpenAL probe) ===
+20:02:25.054 === SCUWPP Spike 5 audio end: device=PASS backend=WASAPI context=PASS api=PASS audible=NOT_VERIFIED (isolated OpenAL probe) ===

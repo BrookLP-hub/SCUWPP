@@ -1,0 +1,45 @@
+22:53:19.974 [gl] FRAME_STAGE=SRGB-clear-returned
+22:53:19.976 [gl] SRGB_ENABLED=1
+22:53:19.977 [gl] FRAME_STAGE=SRGB-draw-start
+22:53:19.978 [gl] FRAME_STAGE=SRGB-draw-returned
+22:53:19.980 [gl] FRAME_STAGE=SRGB-flush-start
+22:53:19.992 [gl] FRAME_STAGE=SRGB-flush-returned
+22:53:19.994 [gl] FRAME_STAGE=SRGB-finish-start
+22:53:19.996 [gl] FRAME_STAGE=SRGB-finish-returned
+22:53:19.998 [gl] FRAME_STAGE=SRGB-read-start
+22:53:20.000 [gl] FRAME_STAGE=SRGB-read-returned
+22:53:20.002 [gl] SRGB_PIXEL=188,137,225,255
+22:53:20.003 [gl] FRAME_STAGE=SRGB-unbind-start
+22:53:20.005 [gl] FRAME_STAGE=SRGB-unbind-returned
+22:53:20.006 [gl] SRGB_OFFSCREEN=PASS
+22:53:20.007 [gl] STAGE_SRGB=PASS
+22:53:20.008 [gl] SRGB=PASS
+22:53:20.008 [gl] FRAME_STAGE=complete
+22:53:20.011 [gl] native cleanup before Java: start
+22:53:20.012 [gl] native cleanup before Java: resources destroyed
+22:53:20.027 [gl] native cleanup before Java: context destroyed
+22:53:20.028 [gl] native cleanup before Java: window destroyed
+22:53:20.029 [gl] native cleanup before Java: SDL_Quit returned
+22:53:20.030 === SCUWPP Spike 4 Java SDL host begin ===
+22:53:20.034 [dll] LoadPackagedLibrary(VCRUNTIME140 relative: vcruntime140.dll)
+22:53:20.038 [dll] VCRUNTIME140 loaded OK
+22:53:20.042 [dll] LoadPackagedLibrary(VCRUNTIME140_1 relative: vcruntime140_1.dll)
+22:53:20.045 [dll] VCRUNTIME140_1 loaded OK
+22:53:20.051 [dll] LoadPackagedLibrary(MSVCP140 relative: msvcp140.dll)
+22:53:20.060 [dll] MSVCP140 loaded OK
+22:53:20.063 [dll] LoadPackagedLibrary(jvm.dll relative: jre\bin\server\jvm.dll)
+22:53:20.089 [dll] jvm.dll loaded OK
+22:53:20.092 [dll] LoadPackagedLibrary(lwjgl.dll relative: lwjgl.dll)
+22:53:20.099 [dll] lwjgl.dll loaded OK
+22:53:20.104 [dll] LoadPackagedLibrary(lwjgl_opengl.dll relative: lwjgl_opengl.dll)
+22:53:20.109 [dll] lwjgl_opengl.dll loaded OK
+22:53:20.115 [dll] LoadPackagedLibrary(mimalloc.dll relative: mimalloc.dll)
+22:53:20.122 [dll] mimalloc.dll loaded OK
+22:53:20.127 [dll] LoadPackagedLibrary(lwjgl_stb.dll relative: lwjgl_stb.dll)
+22:53:20.133 [dll] lwjgl_stb.dll loaded OK
+22:53:20.148 [jvm] explicit classpath jars=59 chars=7020 modLoader=FOUND
+22:53:20.608 [jvm] invoking scuwpp.EngineSdlSmoke.main
+22:53:27.703 [jvm] scuwpp.EngineSdlSmoke.main returned cleanly
+22:53:27.712 === SCUWPP Spike 4 Java SDL host returned=PASS ===
+22:53:27.713 === SCUWPP Spike 4 GL end: native-complete=PASS java-sdl=PASS ===
+

@@ -1,0 +1,189 @@
+21:32:45.663 === SCUWPP Spike 4 GL start: non-XAML SDL3 + Mesa WGL probe ===
+21:32:45.665 [app] RoInitialize hr=0x00000000
+21:32:45.666 [app] stderr redirected to LocalState\stderr.log (unbuffered)
+21:32:45.771 [gl] SDL_INIT=NOT_TESTED
+21:32:45.772 [gl] GL_CONTEXT=NOT_TESTED
+21:32:45.773 [gl] SHADER_MINIMAL=NOT_TESTED
+21:32:45.774 [gl] SHADER_BASIC=NOT_TESTED
+21:32:45.775 [gl] GEOMETRY_SHADER=NOT_TESTED
+21:32:45.776 [gl] UBO=NOT_TESTED
+21:32:45.777 [gl] INTEGER_TEXTURE=NOT_TESTED
+21:32:45.777 [gl] LOGIC_OP=NOT_TESTED
+21:32:45.778 [gl] SRGB=NOT_TESTED
+21:32:45.779 [gl] INPUT=NOT_TESTED
+21:32:45.780 [gl] PRESENT=NOT_TESTED
+21:32:45.781 [gl] CLEAR_ONLY=0
+21:32:45.785 [gl] DRAW_LOOP=0
+21:32:45.786 [gl] FRAME_STAGE=NOT_TESTED
+21:32:45.787 [gl] STAGE_A=NOT_TESTED
+21:32:45.789 [gl] STAGE_B1=NOT_TESTED
+21:32:45.790 [gl] STAGE_B2M=NOT_TESTED
+21:32:45.791 [gl] STAGE_B2=NOT_TESTED
+21:32:45.792 [gl] STAGE_B2P=NOT_TESTED
+21:32:45.793 [gl] STAGE_C=NOT_TESTED
+21:32:45.794 [gl] STAGE_D=NOT_TESTED
+21:32:45.795 [gl] STAGE_P0=NOT_TESTED
+21:32:45.796 [gl] STAGE_P1=NOT_TESTED
+21:32:45.797 [gl] STAGE_P2=NOT_TESTED
+21:32:45.813 [gl] DXIL_LOAD=PASS gle=0
+21:32:45.817 [gl] MESA_Z_LOAD=PASS gle=0
+21:32:45.825 [gl] MESA_GALLIUM_LOAD=PASS gle=203
+21:32:45.828 [gl] MESA_OPENGL32_LOAD=PASS gle=0
+21:32:45.828 [gl] MESA_PRELOAD=PASS
+21:32:45.848 [gl] SDL_INIT=PASS
+21:32:45.969 [gl] WINDOW=PASS
+21:32:46.053 [gl] GL_CONTEXT=PASS
+21:32:46.054 [gl] SWAP_INTERVAL=PASS
+21:32:46.055 [gl] SWAP_INTERVAL_ACTUAL=0
+21:32:46.056 [gl] GL_VERSION=4.6 (Core Profile) Mesa 26.3.1 (git-f7979bc051)
+21:32:46.056 [gl] GL_SHADING_LANGUAGE_VERSION=4.60
+21:32:46.057 [gl] GL_VENDOR=Microsoft Corporation
+21:32:46.057 [gl] GL_RENDERER=D3D12 (SraKmd_arden)
+21:32:46.058 [gl] GL_MAJOR_VERSION=4
+21:32:46.059 [gl] GL_MINOR_VERSION=6
+21:32:46.059 [gl] GL_PROFILE=CORE
+21:32:46.060 [gl] GL_EXTENSION_COUNT=202
+21:32:46.062 [gl] extensions written to scuwpp-gl-extensions.txt
+21:32:46.062 [gl] DOUBLEBUFFER_ACTUAL=1
+21:32:46.063 [gl] DRAW_BUFFER_BEFORE=0x0405
+21:32:46.063 [gl] DRAW_BUFFER_BEFORE_ERRORS=
+21:32:46.064 [gl] FRAME_STAGE=A-flush-start
+21:32:46.066 [gl] FRAME_STAGE=A-flush-returned
+21:32:46.068 [gl] STAGE_A=PASS
+21:32:46.069 [gl] DRAW_BUFFER_AFTER=0x0405
+21:32:46.069 [gl] DRAW_BUFFER_BACK_ERRORS=
+21:32:46.070 [gl] WINDOW_PIXELS=2560x1440
+21:32:46.071 [gl] FRAME_STAGE=B1-setup-start
+21:32:46.074 [gl] FRAME_STAGE=B1-setup-returned
+21:32:46.076 [gl] B1_SETUP=PASS
+21:32:46.077 [gl] FRAME_STAGE=B1-clear-start
+21:32:46.079 [gl] FRAME_STAGE=B1-clear-returned
+21:32:46.081 [gl] FRAME_STAGE=B1-flush-start
+21:32:46.083 [gl] FRAME_STAGE=B1-flush-returned
+21:32:46.085 [gl] FRAME_STAGE=B1-finish-start
+21:32:46.087 [gl] FRAME_STAGE=B1-finish-returned
+21:32:46.089 [gl] FRAME_STAGE=B1-read-start
+21:32:46.105 [gl] FRAME_STAGE=B1-read-returned
+21:32:46.107 [gl] B1_PIXEL=25,102,178,255
+21:32:46.108 [gl] FRAME_STAGE=B1-unbind-start
+21:32:46.109 [gl] FRAME_STAGE=B1-unbind-returned
+21:32:46.111 [gl] STAGE_B1=PASS
+21:32:46.112 [gl] SDL actual context=3.3 profile=0x1 sRGB=1
+21:32:46.112 [gl] P0_DRAW_BUFFER=0x0405
+21:32:46.113 [gl] FRAME_STAGE=P0-clear-start
+21:32:46.115 [gl] FRAME_STAGE=P0-clear-returned
+21:32:46.117 [gl] FRAME_STAGE=P0-flush-start
+21:32:46.119 [gl] FRAME_STAGE=P0-flush-returned
+21:32:46.121 [gl] FRAME_STAGE=P0-finish-start
+21:32:46.123 [gl] FRAME_STAGE=P0-finish-returned
+21:32:46.125 [gl] FRAME_STAGE=P0-swap-start
+21:32:46.128 [gl] FRAME_STAGE=P0-swap-returned
+21:32:46.130 [gl] STAGE_P0=PASS
+21:32:46.131 [gl] P1_DRAW_BUFFER=0x0405
+21:32:46.132 [gl] FRAME_STAGE=P1-clear-start
+21:32:46.133 [gl] FRAME_STAGE=P1-clear-returned
+21:32:46.135 [gl] FRAME_STAGE=P1-flush-start
+21:32:46.137 [gl] FRAME_STAGE=P1-flush-returned
+21:32:46.139 [gl] FRAME_STAGE=P1-finish-start
+21:32:46.141 [gl] FRAME_STAGE=P1-finish-returned
+21:32:46.143 [gl] FRAME_STAGE=P1-swap-start
+21:32:46.145 [gl] FRAME_STAGE=P1-swap-returned
+21:32:46.147 [gl] STAGE_P1=PASS
+21:32:46.148 [gl] PRESENT=PASS
+21:32:46.171 [gl] SHADER_MINIMAL=LINKED
+21:32:46.172 [gl] FRAME_STAGE=B2M-clear-start
+21:32:46.174 [gl] FRAME_STAGE=B2M-clear-returned
+21:32:46.176 [gl] FRAME_STAGE=B2M-draw-start
+21:32:46.179 [gl] FRAME_STAGE=B2M-draw-returned
+21:32:46.181 [gl] FRAME_STAGE=B2M-flush-start
+21:32:46.226 [gl] FRAME_STAGE=B2M-flush-returned
+21:32:46.228 [gl] FRAME_STAGE=B2M-finish-start
+21:32:46.231 [gl] FRAME_STAGE=B2M-finish-returned
+21:32:46.234 [gl] FRAME_STAGE=B2M-read-start
+21:32:46.237 [gl] FRAME_STAGE=B2M-read-returned
+21:32:46.240 [gl] B2M_PIXEL=51,153,204,255
+21:32:46.241 [gl] FRAME_STAGE=B2M-unbind-start
+21:32:46.244 [gl] FRAME_STAGE=B2M-unbind-returned
+21:32:46.246 [gl] STAGE_B2M=PASS
+21:32:46.247 [gl] P2_DRAW_BUFFER=0x0405
+21:32:46.248 [gl] FRAME_STAGE=P2-clear-start
+21:32:46.252 [gl] FRAME_STAGE=P2-clear-returned
+21:32:46.256 [gl] FRAME_STAGE=P2-draw-start
+21:32:46.259 [gl] FRAME_STAGE=P2-draw-returned
+21:32:46.261 [gl] FRAME_STAGE=P2-flush-start
+21:32:46.265 [gl] FRAME_STAGE=P2-flush-returned
+21:32:46.269 [gl] FRAME_STAGE=P2-finish-start
+21:32:47.466 [gl] FRAME_STAGE=P2-finish-returned
+21:32:47.469 [gl] FRAME_STAGE=P2-swap-start
+21:32:47.472 [gl] FRAME_STAGE=P2-swap-returned
+21:32:47.474 [gl] STAGE_P2=PASS
+21:32:47.475 [gl] CLEAR_ONLY=0
+21:32:47.476 [gl] DRAW_LOOP=1
+21:32:47.476 [gl] GAMEPADS=1
+21:32:47.477 [gl] gamepad id=2 name=Xbox One Game Controller
+21:32:47.478 [gl] FRAME_STAGE=loop-start
+21:32:47.481 [gl] INPUT=CONNECTED
+21:32:47.483 [gl] input buttons=0x0 left=(0,-1)
+21:32:47.484 [gl] FRAME_STAGE=clear-color-start
+21:32:47.486 [gl] FRAME_STAGE=clear-start
+21:32:47.488 [gl] FRAME_STAGE=draw-start
+21:32:47.490 [gl] FRAME_STAGE=draw-returned
+21:32:47.492 [gl] FRAME_STAGE=flush-start
+21:32:47.494 [gl] FRAME_STAGE=flush-returned
+21:32:47.496 [gl] FRAME_STAGE=finish-start
+21:32:47.498 [gl] FRAME_STAGE=finish-returned
+21:32:47.500 [gl] FRAME_STAGE=swap-start
+21:32:47.503 [gl] FRAME_STAGE=swap-returned
+21:32:47.505 [gl] PRESENT=PASS
+21:32:47.505 [gl] SHADER_MINIMAL=PASS
+21:32:47.506 [gl] FRAME_STAGE=frame-1-complete
+21:32:51.345 [gl] frames=300
+21:32:54.647 [gl] frames=600
+21:32:57.949 [gl] frames=900
+21:33:01.251 [gl] frames=1200
+21:33:04.553 [gl] frames=1500
+21:33:07.871 [gl] frames=1800
+21:33:11.174 [gl] frames=2100
+21:33:14.476 [gl] frames=2400
+21:33:17.777 [gl] frames=2700
+21:33:21.080 [gl] frames=3000
+21:33:24.382 [gl] frames=3300
+21:33:27.684 [gl] frames=3600
+21:33:28.135 [gl] SDL gamepad event type=0x650
+21:33:28.136 [gl] SDL gamepad event type=0x650
+21:33:28.136 [gl] SDL gamepad event type=0x650
+21:33:28.137 [gl] SDL gamepad event type=0x650
+21:33:28.137 [gl] SDL gamepad event type=0x650
+21:33:28.138 [gl] SDL gamepad event type=0x650
+21:33:28.138 [gl] INPUT=PASS
+21:33:28.139 [gl] input buttons=0x0 left=(0,639)
+21:33:29.658 [gl] SDL gamepad event type=0x650
+21:33:29.659 [gl] INPUT=PASS
+21:33:29.659 [gl] input buttons=0x0 left=(0,127)
+21:33:30.993 [gl] frames=3900
+21:33:32.335 [gl] SDL gamepad event type=0x650
+21:33:32.336 [gl] INPUT=PASS
+21:33:32.336 [gl] input buttons=0x0 left=(0,639)
+21:33:33.866 [gl] SDL gamepad event type=0x650
+21:33:33.867 [gl] INPUT=PASS
+21:33:33.867 [gl] input buttons=0x0 left=(0,127)
+21:33:34.298 [gl] frames=4200
+21:33:36.543 [gl] SDL gamepad event type=0x650
+21:33:36.544 [gl] INPUT=PASS
+21:33:36.544 [gl] input buttons=0x0 left=(0,639)
+21:33:37.603 [gl] frames=4500
+21:33:38.065 [gl] SDL gamepad event type=0x650
+21:33:38.066 [gl] INPUT=PASS
+21:33:38.066 [gl] input buttons=0x0 left=(0,127)
+21:33:40.751 [gl] SDL gamepad event type=0x650
+21:33:40.752 [gl] INPUT=PASS
+21:33:40.752 [gl] input buttons=0x0 left=(0,255)
+21:33:40.909 [gl] frames=4800
+21:33:44.211 [gl] frames=5100
+21:33:47.529 [gl] frames=5400
+21:33:50.832 [gl] frames=5700
+21:33:54.135 [gl] frames=6000
+21:33:57.437 [gl] frames=6300
+21:34:00.739 [gl] frames=6600
+21:34:02.488 [gl] FRAMES=6758
+21:34:02.490 === SCUWPP Spike 4 GL end: context=PASS present=PASS clear-only=0 draw-loop=1 basic=NOT_TESTED geometry=NOT_TESTED ubo=NOT_TESTED integer=NOT_TESTED logicop=NOT_TESTED srgb=NOT_TESTED input=PASS frames=6758 (native probe; not engine rendering) ===

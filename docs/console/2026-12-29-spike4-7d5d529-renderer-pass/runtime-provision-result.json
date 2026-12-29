@@ -1,0 +1,405 @@
+{
+  "ok": true,
+  "id": "scuwpp-runtime-f69e899-01",
+  "packages": [
+    {
+      "name": "SCUWPP Probe",
+      "fullName": "SCUWPP.Probe_0.1.0.9_x64__jgt2thyfy5ex2",
+      "familyName": "SCUWPP.Probe",
+      "rid": "SCUWPP.Probe_jgt2thyfy5ex2!App"
+    },
+    {
+      "name": "SCUWPP Spike 1",
+      "fullName": "BrookLP-hub.SCUWPPSpike1_0.1.39.0_x64__khq91b3d51dba",
+      "familyName": "BrookLP-hub.SCUWPPSpike1",
+      "rid": "BrookLP-hub.SCUWPPSpike1_khq91b3d51dba!App"
+    },
+    {
+      "name": "SCUWPP Audio Probe",
+      "fullName": "BrookLP-hub.SCUWPPAudioProbe_0.1.6.0_x64__khq91b3d51dba",
+      "familyName": "BrookLP-hub.SCUWPPAudioProbe",
+      "rid": "BrookLP-hub.SCUWPPAudioProbe_khq91b3d51dba!App"
+    },
+    {
+      "name": "SCUWPP GL Probe",
+      "fullName": "BrookLP-hub.SCUWPPGLProbe_0.1.23.0_x64__khq91b3d51dba",
+      "familyName": "BrookLP-hub.SCUWPPGLProbe",
+      "rid": "BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba!App"
+    }
+  ],
+  "files": [
+    {
+      "path": "gfx/fonts/default.json",
+      "sha256": "a74dfc8c0932feab1a3ed1f61204bec6e71a8879455f223eaa9ff2934b1c95f7",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/fonts/default.json"
+    },
+    {
+      "path": "gfx/fonts/default.png",
+      "sha256": "c041a09d9c35b4f99229ebdd2d77b3c6bdba1270672f138d97cbcd9d9233e307",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/fonts/default.png"
+    },
+    {
+      "path": "gfx/shaders/battle_tmd.fsh",
+      "sha256": "23e8531f98fa898678d3059eee3ea2fe7dd719ea8bf9bbf9a54bf669981b4d03",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/battle_tmd.fsh"
+    },
+    {
+      "path": "gfx/shaders/battle_tmd.vsh",
+      "sha256": "7845f654157486d077e31a32fe2582572de5e0fd31ba9308e7729b7cbb97be2e",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/battle_tmd.vsh"
+    },
+    {
+      "path": "gfx/shaders/copy.fsh",
+      "sha256": "cd6d0ebe2516ccc325fede23851aab656c04bfe3a728c218b800c01ab3679f4e",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/copy.fsh"
+    },
+    {
+      "path": "gfx/shaders/copy.vsh",
+      "sha256": "c74c7d616e5d01032d29dae9bc48ac684181349359be0c7c1544327a85ef0543",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/copy.vsh"
+    },
+    {
+      "path": "gfx/shaders/post.vsh",
+      "sha256": "755faea4244b8cd530e4a33ac36dd2a3395d52f0a5d28c9172a3e3bc7d673742",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/post.vsh"
+    },
+    {
+      "path": "gfx/shaders/screen.fsh",
+      "sha256": "11dc52c024a41fbfb5c9faad00927f72eae62684f0ccbfc682d9cd8ca9a66c92",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/screen.fsh"
+    },
+    {
+      "path": "gfx/shaders/simple.fsh",
+      "sha256": "5bbd2c2b4fbda70d5d81667924288a7dc2bc95c5d4a1ac0a251bd2b35865e632",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/simple.fsh"
+    },
+    {
+      "path": "gfx/shaders/simple.vsh",
+      "sha256": "c35c8aeb664bb295f70bd47aa978ed47c0c496e2b6f720dda6e471e49f3daaf3",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/simple.vsh"
+    },
+    {
+      "path": "gfx/shaders/standard.fsh",
+      "sha256": "01b7ac1db9c242d635bcef9c184c2589d5f2f5146c20027f156341af8f2b8675",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/standard.fsh"
+    },
+    {
+      "path": "gfx/shaders/standard.vsh",
+      "sha256": "20fff6cc669b621e81531ada0ceeb89ff96cf43afbc739d6c96d8b92a2c372e6",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/standard.vsh"
+    },
+    {
+      "path": "gfx/shaders/tmd.fsh",
+      "sha256": "71e1d69a94644e78eed06e9becca00d93d0efb67fc790e2053863ca34d150e5c",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/tmd.fsh"
+    },
+    {
+      "path": "gfx/shaders/tmd.gsh",
+      "sha256": "a2b9f3514b074daa05832303cecdb3cacaf41865c060693dd262962b9d0cac05",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/tmd.gsh"
+    },
+    {
+      "path": "gfx/shaders/tmd.vsh",
+      "sha256": "d1158c4394835579f63135f761553ea092791a2289d6192d5512db9a4a69dda7",
+      "url": "https://raw.githubusercontent.com/Legend-of-Dragoon-Modding/Severed-Chains/f69e89944bf299c98938e96949c3c6f362853d94/gfx/shaders/tmd.vsh"
+    }
+  ],
+  "verified": 15,
+  "outputPath": "/storage/emulated/0/sc-console/scuwpp-runtime-provision-result.json",
+  "target": {
+    "name": "SCUWPP GL Probe",
+    "fullName": "BrookLP-hub.SCUWPPGLProbe_0.1.23.0_x64__khq91b3d51dba",
+    "familyName": "BrookLP-hub.SCUWPPGLProbe",
+    "rid": "BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba!App"
+  },
+  "listings": {
+    "": {
+      "ok": true,
+      "items": [
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134430003250496620,
+          "FileSize": 183,
+          "Id": "config.conf",
+          "Name": "config.conf",
+          "SubPath": "/LocalState",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134430003248016640,
+          "FileSize": 3660,
+          "Id": "engine.log",
+          "Name": "engine.log",
+          "SubPath": "/LocalState",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134429911979146660,
+          "FileSize": 5308,
+          "Id": "scuwpp-gl-extensions.txt",
+          "Name": "scuwpp-gl-extensions.txt",
+          "SubPath": "/LocalState",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134429911976666820,
+          "FileSize": 7719,
+          "Id": "scuwpp-gl-result.txt",
+          "Name": "scuwpp-gl-result.txt",
+          "SubPath": "/LocalState",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134429911975386660,
+          "FileSize": 13421,
+          "Id": "scuwpp.log",
+          "Name": "scuwpp.log",
+          "SubPath": "/LocalState",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134429942523576640,
+          "FileSize": 164,
+          "Id": "stderr.log",
+          "Name": "stderr.log",
+          "SubPath": "/LocalState",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134430003240457000,
+          "Id": "files",
+          "Name": "files",
+          "SubPath": "/LocalState\\files",
+          "Type": 16
+        },
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134430003240457000,
+          "Id": "isos",
+          "Name": "isos",
+          "SubPath": "/LocalState\\isos",
+          "Type": 16
+        },
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134430003240536620,
+          "Id": "lang",
+          "Name": "lang",
+          "SubPath": "/LocalState\\lang",
+          "Type": 16
+        },
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134430003240506620,
+          "Id": "mods",
+          "Name": "mods",
+          "SubPath": "/LocalState\\mods",
+          "Type": 16
+        },
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134430003240486620,
+          "Id": "patches",
+          "Name": "patches",
+          "SubPath": "/LocalState\\patches",
+          "Type": 16
+        },
+        {
+          "CurrentDir": "/LocalState",
+          "DateCreated": 134430003240506620,
+          "Id": "saves",
+          "Name": "saves",
+          "SubPath": "/LocalState\\saves",
+          "Type": 16
+        }
+      ]
+    },
+    "isos": {
+      "ok": true,
+      "items": []
+    },
+    "gfx": {
+      "ok": true,
+      "items": []
+    },
+    "gfx/fonts": {
+      "ok": true,
+      "items": []
+    },
+    "gfx/shaders": {
+      "ok": true,
+      "items": []
+    }
+  },
+  "push": {
+    "ok": true,
+    "message": "15 Dateien (0 MiB) als gfx.zip uebertragen (0.1 s). Die Xbox entpackt jetzt und legt die Ziel-Ordnerstruktur im LocalState neu an."
+  },
+  "listingsAfter": {
+    "gfx/fonts": {
+      "ok": true,
+      "items": [
+        {
+          "CurrentDir": "/LocalState/gfx/fonts",
+          "DateCreated": 134430052500000000,
+          "FileSize": 36240,
+          "Id": "default.json",
+          "Name": "default.json",
+          "SubPath": "/LocalState/gfx/fonts",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/fonts",
+          "DateCreated": 134430052500000000,
+          "FileSize": 6719,
+          "Id": "default.png",
+          "Name": "default.png",
+          "SubPath": "/LocalState/gfx/fonts",
+          "Type": 32
+        }
+      ]
+    },
+    "gfx/shaders": {
+      "ok": true,
+      "items": [
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 3909,
+          "Id": "battle_tmd.fsh",
+          "Name": "battle_tmd.fsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 4783,
+          "Id": "battle_tmd.vsh",
+          "Name": "battle_tmd.vsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 161,
+          "Id": "copy.fsh",
+          "Name": "copy.fsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 227,
+          "Id": "copy.vsh",
+          "Name": "copy.vsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 200,
+          "Id": "post.vsh",
+          "Name": "post.vsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 12615,
+          "Id": "screen.fsh",
+          "Name": "screen.fsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 206,
+          "Id": "simple.fsh",
+          "Name": "simple.fsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 342,
+          "Id": "simple.vsh",
+          "Name": "simple.vsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 4086,
+          "Id": "standard.fsh",
+          "Name": "standard.fsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 3711,
+          "Id": "standard.vsh",
+          "Name": "standard.vsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 3760,
+          "Id": "tmd.fsh",
+          "Name": "tmd.fsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 2439,
+          "Id": "tmd.gsh",
+          "Name": "tmd.gsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        },
+        {
+          "CurrentDir": "/LocalState/gfx/shaders",
+          "DateCreated": 134430052500000000,
+          "FileSize": 4023,
+          "Id": "tmd.vsh",
+          "Name": "tmd.vsh",
+          "SubPath": "/LocalState/gfx/shaders",
+          "Type": 32
+        }
+      ]
+    },
+    "isos": {
+      "ok": true,
+      "items": []
+    }
+  },
+  "probeSettings": {
+    "previous": {
+      "pollMinutes": 5,
+      "retries": 3,
+      "lastFailedTag": "spike4-7d5d529"
+    },
+    "pollMinutes": 1,
+    "retriesReset": true
+  },
+  "finished": "2026-12-29T08:07:34.704Z"
+}

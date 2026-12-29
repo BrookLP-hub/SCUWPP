@@ -1,0 +1,12 @@
+SPIKE1-JAVA-START
+os.name=Windows 11
+os.arch=amd64
+java.version=25
+java.vm.name=OpenJDK 64-Bit Server VM
+java.home=S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.28.0_x64__khq91b3d51dba\jre
+availableProcessors=8
+hashAcc=-7707468753124835120
+hashLoopsMs=247
+maxMemory=536870912
+totalMemory=69206016
+freeMemory=66433488

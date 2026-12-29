@@ -1,0 +1,13 @@
+19:39:23.868 [input] buttons=0x00000000 left=(0,0) right=(0,0) triggers=(0.000,0.000)
+19:39:24.464 [jvm] invoking scuwpp.EngineSmoke.main
+19:39:28.493 [jvm] scuwpp.EngineSmoke.main returned cleanly
+19:39:28.493 [jvm] workload results: jit=PASS engine=PASS
+19:39:28.499 === SCUWPP Spike 2 end: wx=PASS jit=PASS engine=PASS (headless; no rendering/audio/input claim) ===
+19:39:34.576 [input] buttons=0x00000000 left=(-10759,14974) right=(731,0) triggers=(0.000,0.000)
+19:39:35.299 [input] buttons=0x00000000 left=(32767,14085) right=(731,0) triggers=(0.000,0.000)
+19:39:36.122 [input] buttons=0x00000000 left=(-18218,32767) right=(731,0) triggers=(0.000,0.000)
+19:39:47.172 [input] buttons=0x00000008 left=(-2934,0) right=(731,0) triggers=(0.000,0.000)
+19:39:47.275 [input] buttons=0x00000000 left=(-2934,0) right=(731,0) triggers=(0.000,0.000)
+19:39:47.378 [input] buttons=0x00000000 left=(0,0) right=(0,0) triggers=(0.000,0.000)
+
+No SCUWPP-NATIVE-END or Spike 3 end line follows. The user reported possible B-button input; 0x00000008 is GamepadButtons.B.
