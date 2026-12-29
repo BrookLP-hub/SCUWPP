@@ -1,0 +1,20 @@
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL_main.h>
+
+#include <winsock2.h>
+#include <windows.h>
+#include <roapi.h>
+
+#include "GlProbe.h"
+#include "Logger.h"
+
+int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
+    const HRESULT hr = ::RoInitialize(RO_INIT_MULTITHREADED);
+    Log::init();
+    LOG("=== SCUWPP Spike 4 GL start: non-XAML SDL3 + Mesa WGL probe ===");
+    LOG("[app] RoInitialize hr=0x%08lX", static_cast<unsigned long>(hr));
+    const int rc = ::SDL_RunApp(0, nullptr, &runGlProbe, nullptr);
+    LOG("=== SCUWPP Spike 4 GL SDL_RunApp returned rc=%d ===", rc);
+    if (SUCCEEDED(hr)) ::RoUninitialize();
+    return rc;
+}

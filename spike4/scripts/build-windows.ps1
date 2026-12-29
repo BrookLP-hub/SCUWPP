@@ -1,0 +1,209 @@
+param(
+    [Parameter(Mandatory=$true)][string]$RepoRoot,
+    [Parameter(Mandatory=$true)][string]$OutDir,
+    [Parameter(Mandatory=$false)][ValidateRange(0, 65535)][int]$PackageBuild = 0
+)
+
+$ErrorActionPreference = 'Stop'
+$PSDefaultParameterValues['*:ErrorAction'] = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+
+$Spike = Join-Path $RepoRoot 'spike4'
+$Work = "$OutDir.work"
+$ObjDir = Join-Path $Work 'obj'
+$Layout = $OutDir
+$BuildRoot = Split-Path $Layout -Parent
+$Name = 'SCUWPPGLProbe'
+New-Item -ItemType Directory -Force -Path $Work, $ObjDir, $Layout, $BuildRoot | Out-Null
+
+$KitsRoot = ${env:WindowsSdkDir}
+if (-not $KitsRoot) { $KitsRoot = 'C:\Program Files (x86)\Windows Kits\10\' }
+$SdkVersion = '10.0.26100.0'
+if (-not (Test-Path "$KitsRoot\bin\$SdkVersion")) {
+    $SdkVersion = Get-ChildItem "$KitsRoot\bin" -Directory |
+        Where-Object { $_.Name -match '^10\.0\.' } |
+        Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty Name
+}
+if (-not $SdkVersion) { throw "No Windows SDK found under $KitsRoot\bin" }
+$SdkBin = "$KitsRoot\bin\$SdkVersion\x64"
+$SdkInclude = "$KitsRoot\Include\$SdkVersion"
+$MakeAppx = "$SdkBin\makeappx.exe"
+$SignTool = "$SdkBin\signtool.exe"
+foreach ($tool in @($MakeAppx, $SignTool)) {
+    if (-not (Test-Path $tool)) { throw "SDK tool not found: $tool" }
+}
+Write-Host "Using Windows SDK $SdkVersion"
+
+function Install-PinnedZip {
+    param([string]$Url, [string]$Sha256, [string]$Destination)
+    $archive = Join-Path $Work ([IO.Path]::GetFileName($Url))
+    if (-not (Test-Path $archive)) { Invoke-WebRequest -Uri $Url -OutFile $archive }
+    $actual = (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant()
+    if ($actual -ne $Sha256.ToLowerInvariant()) { throw "SHA-256 mismatch for $Url`: $actual" }
+    if (Test-Path $Destination) { Remove-Item $Destination -Recurse -Force }
+    Expand-Archive -Path $archive -DestinationPath $Destination
+    Write-Host "Verified $Url"
+}
+
+Write-Host '=== 1. Download pinned SDL3-UWP and Mesa-UWP artifacts ==='
+$SDL_SHA = 'f4c22b3c091b71aebe07812bb14f520305b01ab4ea351ece35859b798df60743'
+$MESA_SHA = 'fa21af753668225f1d7c6f180e51f3f1066a5bf01a5a8bb9e6f97e9186d2b083'
+$SdlZip = 'https://github.com/XboxEmulationHub/SDL3-UWP/releases/download/release-uwp-3.4.22-1/SDL-UWP.zip'
+$MesaZip = 'https://github.com/XboxEmulationHub/mesa-uwp/releases/download/26.3.1/26.3.1.zip'
+Install-PinnedZip -Url $SdlZip -Sha256 $SDL_SHA -Destination (Join-Path $Work 'sdl')
+Install-PinnedZip -Url $MesaZip -Sha256 $MESA_SHA -Destination (Join-Path $Work 'mesa')
+
+$SdlDll = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.dll' | Select-Object -First 1
+$SdlLib = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.lib' | Select-Object -First 1
+$SdlHeader = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL.h' | Select-Object -First 1
+if (-not $SdlDll -or -not $SdlLib -or -not $SdlHeader) { throw 'SDL release layout is incomplete' }
+$SdlInclude = $SdlHeader.Directory.Parent.FullName
+$SdlLibDir = $SdlLib.Directory.FullName
+
+Write-Host '=== 2. Locate Microsoft VCLibs framework in the Windows SDK ==='
+$FrameworkRoots = @(
+    "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows Kits\10\ExtensionSDKs",
+    (Join-Path $KitsRoot 'ExtensionSDKs')
+) | Select-Object -Unique
+$FrameworkFiles = @()
+foreach ($root in $FrameworkRoots) {
+    Write-Host "Searching $root"
+    if (Test-Path $root) {
+        $FrameworkFiles += Get-ChildItem $root -Recurse -File -Filter 'Microsoft.VCLibs.140.00_*_x64__8wekyb3d8bbwe.appx' -ErrorAction SilentlyContinue
+    }
+}
+$Framework = $FrameworkFiles |
+    Where-Object { $_.FullName -notmatch '\\Debug\\' } |
+    Sort-Object {
+        if ($_.Name -match '_(\d+\.\d+\.\d+\.\d+)_x64__') { [version]($Matches[1]) } else { [version]'0.0.0.0' }
+    } -Descending |
+    Select-Object -First 1
+if (-not $Framework) {
+    throw "Microsoft VCLibs x64 framework package not found under $($FrameworkRoots -join ', ')"
+}
+if ($Framework.Name -notmatch '^Microsoft\.VCLibs\.140\.00_(\d+\.\d+\.\d+\.\d+)_x64__8wekyb3d8bbwe\.appx$') {
+    throw "Unexpected VCLibs framework filename: $($Framework.Name)"
+}
+$FrameworkVersion = $Matches[1]
+$FrameworkOut = Join-Path $BuildRoot $Framework.Name
+Copy-Item $Framework.FullName $FrameworkOut -Force
+Write-Host "Using Microsoft VCLibs $FrameworkVersion`: $($Framework.Name)"
+
+Write-Host '=== 3. Compile non-XAML probe ==='
+$Sources = @(
+    "$Spike\ProbeMain.cpp",
+    "$Spike\GlProbe.cpp",
+    "$RepoRoot\spike1\Logger.cpp"
+)
+$CommonArgs = @(
+    '/nologo', '/W3', '/EHsc', '/std:c++20', '/MD',
+    '/DWINAPI_FAMILY=WINAPI_FAMILY_APP',
+    '/DUNICODE', '/D_UNICODE', '/DWIN32_LEAN_AND_MEAN', '/DNOMINMAX',
+    "/I$SdlInclude",
+    "/I$RepoRoot\spike1",
+    "/I$Spike",
+    "/I$SdkInclude\um",
+    "/I$SdkInclude\shared",
+    "/I$SdkInclude\winrt",
+    "/I$SdkInclude\cppwinrt",
+    '/c'
+)
+$Objects = @()
+foreach ($src in $Sources) {
+    $obj = Join-Path $ObjDir ([IO.Path]::GetFileNameWithoutExtension($src) + '.obj')
+    $args = @($CommonArgs)
+    if ([IO.Path]::GetFileName($src) -eq 'ProbeMain.cpp') { $args += '/ZW' }
+    Write-Host "  cl $src $($args -join ' ')"
+    & cl.exe @args "/Fo$obj" $src
+    if ($LASTEXITCODE -ne 0) { throw "cl.exe failed on $src" }
+    $Objects += $obj
+}
+
+$ExePath = Join-Path $Layout "$Name.exe"
+$WinmdPath = Join-Path $Layout "$Name.winmd"
+$UmLib = "$KitsRoot\Lib\$SdkVersion\um\x64"
+$UcrtLib = "$KitsRoot\Lib\$SdkVersion\ucrt\x64"
+$LinkArgs = @(
+    '/nologo',
+    "/OUT:$ExePath",
+    '/APPCONTAINER',
+    '/SUBSYSTEM:WINDOWS,6.02',
+    '/WINMD',
+    "/WINMDFILE:$WinmdPath",
+    'WindowsApp.lib',
+    'ws2_32.lib',
+    'SDL3.lib',
+    "/LIBPATH:$SdlLibDir",
+    "/LIBPATH:$UmLib",
+    "/LIBPATH:$UcrtLib"
+)
+if (${env:VCToolsInstallDir}) {
+    $LinkArgs += "/LIBPATH:${env:VCToolsInstallDir}\lib\x64\store"
+    $LinkArgs += "/LIBPATH:${env:VCToolsInstallDir}\lib\x64\store\references"
+}
+$LinkArgs += $Objects
+Write-Host "  link -> $ExePath"
+& link.exe @LinkArgs
+if ($LASTEXITCODE -ne 0) { throw "link.exe failed with exit $LASTEXITCODE" }
+if (-not (Test-Path $ExePath)) { throw 'link produced no executable' }
+if (-not (Test-Path $WinmdPath)) { Write-Host '::warning::link produced no WinMD; CoreApplication entry point will be tested on hardware' }
+
+Write-Host '=== 4. Assemble minimal package layout ==='
+$PackageVersion = "0.1.$PackageBuild.0"
+$ManifestText = Get-Content "$Spike\AppxManifest.xml" -Raw
+if (-not $ManifestText.Contains('Version="0.1.0.0"')) { throw 'Expected manifest version was not found' }
+$ManifestText = $ManifestText.Replace('Version="0.1.0.0"', "Version=`"$PackageVersion`"")
+$ManifestText = $ManifestText.Replace('VCLIBS_MIN_VERSION', $FrameworkVersion)
+Set-Content -Path "$Layout\AppxManifest.xml" -Value $ManifestText -NoNewline
+Copy-Item "$RepoRoot\spike1\Assets" "$Layout\Assets" -Recurse
+Copy-Item $SdlDll.FullName $Layout -Force
+foreach ($dll in @('opengl32.dll', 'libgallium_wgl.dll', 'z-1.dll')) {
+    $file = Get-ChildItem (Join-Path $Work 'mesa') -Recurse -File -Filter $dll | Select-Object -First 1
+    if (-not $file) { throw "Mesa release is missing $dll" }
+    Copy-Item $file.FullName $Layout -Force
+}
+Copy-Item "$Spike\licenses" "$Layout\licenses" -Recurse
+if (Test-Path $WinmdPath) { Write-Host "Packaging $WinmdPath" }
+
+$BuildInfo = @(
+    "packageVersion=$PackageVersion",
+    "sdlRelease=release-uwp-3.4.22-1",
+    "sdlSha256=$SDL_SHA",
+    "mesaRelease=26.3.1",
+    "mesaSha256=$MESA_SHA",
+    "mesaCommit=f7979bc051a6620167a6034cb279bac28aeadcb7",
+    "vclibsFramework=$($Framework.Name)",
+    "vclibsMinVersion=$FrameworkVersion",
+    'assetScan=PENDING',
+    'verification=Windows CI build only; not console-verified'
+)
+Set-Content -Path "$Layout\probe-build-info.txt" -Value $BuildInfo
+
+Write-Host '=== Scanning final layout for prohibited game assets ==='
+$ForbiddenLayout = Get-ChildItem $Layout -Recurse -File | Where-Object {
+    $relative = $_.FullName.Substring($Layout.Length).TrimStart('\', '/')
+    $isOwnAppIcon = $relative -match '(?i)^Assets[\\/]'
+    -not $isOwnAppIcon -and (
+        $relative -match '(?i)(^|[\\/])(gfx|patches|files|isos|mods)([\\/]|$)' -or
+        $_.Extension -match '(?i)^\.(iso|bin|cue|img|rom|mp4|avi|mkv|png|jpe?g|gif|bmp|wav|ogg|flac|ttf|otf)$'
+    )
+}
+if ($ForbiddenLayout) {
+    $ForbiddenLayout | ForEach-Object { Write-Host "Forbidden layout asset: $($_.FullName)" }
+    throw 'Final MSIX layout contains prohibited game assets'
+}
+$BuildInfo = $BuildInfo | ForEach-Object { if ($_ -eq 'assetScan=PENDING') { 'assetScan=PASS' } else { $_ } }
+Set-Content -Path "$Layout\probe-build-info.txt" -Value $BuildInfo
+Get-ChildItem $Layout | Select-Object Name, Length
+
+Write-Host '=== 5. Pack and sign ==='
+$MsixPath = Join-Path $BuildRoot "$Name.msix"
+& $MakeAppx pack /d $Layout /p $MsixPath
+if ($LASTEXITCODE -ne 0) { throw "makeappx failed with exit $LASTEXITCODE" }
+$PfxPath = $env:SCUWPP_PFX_PATH
+if (-not $PfxPath) { $PfxPath = Join-Path $RepoRoot 'certs\SCUWPP-dev.pfx' }
+if (-not (Test-Path $PfxPath)) { throw "No signing cert at $PfxPath (set SCUWPP_PFX_PATH)" }
+& $SignTool sign /fd SHA256 /a /f $PfxPath /p dev $MsixPath
+if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit $LASTEXITCODE" }
+Write-Host "=== Done: $MsixPath ==="
+Write-Host "=== Framework: $FrameworkOut ==="
