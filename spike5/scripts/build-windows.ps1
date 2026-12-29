@@ -60,8 +60,7 @@ $ConfigureLog = Join-Path $Work 'openal-configure.log'
 $CMakeArgs = @(
     '-S', $SourceDir,
     '-B', $OpenALBuild,
-    '-G', 'Visual Studio 18 2026',
-    '-A', 'x64',
+    '-G', 'Ninja',
     '-DCMAKE_SYSTEM_NAME=WindowsStore',
     '-DCMAKE_SYSTEM_VERSION=10.0',
     '-DCMAKE_BUILD_TYPE=Release',
