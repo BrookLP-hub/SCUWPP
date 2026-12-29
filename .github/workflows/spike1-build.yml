@@ -45,14 +45,24 @@ jobs:
         env:
           SCUWPP_PFX_B64: ${{ secrets.SCUWPP_PFX }}
         run: |
+          $usedSecret = $false
           if ($env:SCUWPP_PFX_B64) {
-            $bytes = [Convert]::FromBase64String($env:SCUWPP_PFX_B64)
-            $pfx = Join-Path $env:RUNNER_TEMP 'SCUWPP-dev.pfx'
-            [IO.File]::WriteAllBytes($pfx, $bytes)
-            "SCUWPP_PFX_PATH=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Append
-            Write-Host "Using SCUWPP_PFX secret for signing."
-          } else {
-            Write-Host "::warning::SCUWPP_PFX secret not set; falling back to committed certs/SCUWPP-dev.pfx"
+            try {
+              $bytes = [Convert]::FromBase64String($env:SCUWPP_PFX_B64.Trim())
+              $pfx = Join-Path $env:RUNNER_TEMP 'SCUWPP-dev.pfx'
+              [IO.File]::WriteAllBytes($pfx, $bytes)
+              "SCUWPP_PFX_PATH=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Append
+              $usedSecret = $true
+              Write-Host "Using SCUWPP_PFX secret for signing."
+            } catch {
+              Write-Host "::warning::SCUWPP_PFX secret is not valid base64: $($_.Exception.Message)"
+              Write-Host "::warning::Falling back to committed certs/SCUWPP-dev.pfx"
+              Write-Host "::warning::To fix: base64 -w0 certs/SCUWPP-dev.pfx | clip  (Windows)"
+              Write-Host "::warning::         base64 -w0 certs/SCUWPP-dev.pfx      (Linux/macOS)"
+            }
+          }
+          if (-not $usedSecret) {
+            Write-Host "Using committed certs/SCUWPP-dev.pfx (fallback)."
           }
 
       - name: Build + pack + sign MSIX
