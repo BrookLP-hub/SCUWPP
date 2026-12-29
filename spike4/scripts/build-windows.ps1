@@ -112,7 +112,7 @@ $Sources = @(
     "$RepoRoot\spike1\Logger.cpp"
 )
 $CommonArgs = @(
-    '/nologo', '/W3', '/EHsc', '/std:c++20', '/MD',
+    '/nologo', '/W3', '/EHsc', '/std:c++17', '/MD',
     '/DWINAPI_FAMILY=WINAPI_FAMILY_APP',
     '/DUNICODE', '/D_UNICODE', '/DWIN32_LEAN_AND_MEAN', '/DNOMINMAX',
     "/I$SdlInclude",
