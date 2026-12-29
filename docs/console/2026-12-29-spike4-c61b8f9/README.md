@@ -1,6 +1,8 @@
 # Spike 4 `c61b8f9` — DXIL minimal draw/present passes (partial run)
 
-**Verification: physical Xbox Series S Dev Mode hardware, 2026-12-29. The run was stopped by automation after 20 seconds; it is not a complete-run or visible-output claim.**
+**Verification: physical Xbox Series S Dev Mode hardware, 2026-12-29. The original run was stopped by automation after 20 seconds; it is not a complete-run or visible-output claim.**
+
+> **Follow-up:** A later automatic run of the same MSIX completed with `ok=true`, two screenshots, `INPUT=PASS`, `FRAMES=6758`, and a final marker. See [complete-run evidence](../2026-12-29-spike4-c61b8f9-complete/README.md). The user also reported **“Dreieck + Farbwechsel”** for the minimal native probe; this is a user observation limited to that probe, not full-game rendering verification. The original partial-run log below is unchanged.
 
 - Release: `spike4-c61b8f9`, package `0.1.12.0`.
 - MSIX SHA-256: `a190b0408b61d13de6af805b4a2fdcb30acb6df1fee0fc98fa5e23db1239dc38`.

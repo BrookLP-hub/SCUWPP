@@ -21,7 +21,7 @@ native shaderc and then SPIRV-Cross to produce GLSL ES 3.20. Choosing ANGLE
 would therefore be an explicit renderer/toolchain port. SDL3-UWP also excludes
 its EGL implementation for Xbox One/Series and rejects OpenGL in XAML mode.
 
-## Selected next probe
+## Selected renderer and probe scope
 
 Use **SDL3-UWP + Mesa-UWP WGL in a non-XAML CoreWindow app**. This matches the
 upstream LWJGL 3.4.3 SDL3 bindings and preserves the original desktop GL
@@ -38,8 +38,15 @@ The separate Spike 4 package tests:
 - UBO, integer texture, LogicOp, and sRGB capability checks;
 - SDL gamepad presence and observed input changes.
 
-These are platform probes, not Severed Chains rendering. A presented frame is
-not proof of visual output until hardware logs and a screenshot are collected.
+These are platform probes, not Severed Chains rendering. The complete
+[`spike4-c61b8f9` hardware run](console/2026-12-29-spike4-c61b8f9-complete/README.md)
+verified minimal offscreen/default-FBO draws, presentation, 6758 draw-loop
+frames, input changes, two captured screenshots, and a final marker. The user
+reported a triangle and controller-driven color changes for this minimal probe.
+Basic VBO/attribute draws, geometry shaders, UBO, integer textures, LogicOp,
+and sRGB remain `NOT_TESTED`; they are the next batched probe before real
+renderer integration. A presented frame or frame count alone is not proof of
+visible output or gameplay.
 
 ## Dependency and license boundaries
 
