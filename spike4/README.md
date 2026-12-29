@@ -47,6 +47,7 @@ All probe shaders, geometry, and Java smoke code are original minimal test code.
 
 - No file (default): `render` mode — real upstream `RenderEngine.init()` + `GPU.init()` on the real SDL window via the new `GameEngine.startRendererProbe()` hook (`engine/patches/scuwpp-renderer-probe.patch`).
 - File content `sdl`: the previous `850ef80` flow (headless `GameEngine.start()` plus separate real `SdlPlatformManager`/`SdlWindow`/`GlApi` clear loop) is preserved unchanged as a fallback.
+- File content `boot`: the real `GameEngine.start()` / `Unpacker.unpack()` / `ScriptPatcher` path with stage markers, real Opus XA conversion, and the upstream title state. This mode is described below.
 
 `render` mode writes these markers to `scuwpp-gl-result.txt` and `stderr.log`:
 
@@ -82,6 +83,18 @@ Without them the probe still runs and reports every missing file plus the exact 
 - **Linux-verified** (Xvfb + Mesa llvmpipe OpenGL 4.5 Core, Corretto 25.0.5.1.2, host-equivalent JVM flags `--add-opens java.base/java.util` etc.): all six upstream shader programs compile and link (Simple, Copy, Post, Standard, TMD with geometry shader, Battle TMD), `SCUWPP-ASSET-SCAN missing=0 total=15`, `SCUWPP-RENDER-INIT-PASS`, 4190 frames in 70 s, readback `pixel=0,0,0,255 glError=0` (black is expected with no game content loaded), `SCUWPP-RENDER-PASS`, clean shutdown. Missing-asset run fails cleanly at `simple.vsh` with the full marker set. Legacy `sdl` mode re-verified PASS. The Linux rehearsal also confirmed the host's existing `--add-opens=java.base/java.util=ALL-UNNAMED` flag is required (`legend.core.Sort` reflects on `java.util.TimSort`) — the host already passes it.
 - **Windows CI:** build/javac/pack/sign + asset scans (see below).
 - **Physical Xbox:** `467d2b9` completed R0/R1 with the LocalState path canary and a controlled missing-shader stop. After external hash-verified provisioning, `7d5d529` reported `missing=0 total=14` (the scan gained `default.png` afterward, making the current total 15), compiled/linked all six upstream shader programs, completed full renderer/GPU init, and finished 4159 real frames with `SCUWPP-RENDER-PASS` and `SCUWPP-SDL-HOST-PASS`. Readback was `pixel=0,0,0,255 glError=0`; visible game output and ROM boot remain unclaimed. See [`467d2b9`](../docs/console/2026-12-29-spike4-467d2b9-renderer-probe/README.md) and [`7d5d529`](../docs/console/2026-12-29-spike4-7d5d529-renderer-pass/README.md).
+
+## Boot probe mode
+
+`boot` calls the real `GameEngine.start()` directly. The unpack thread runs the real `Unpacker.unpack()` and `ScriptPatcher`; the renderer runs the real loading path and queues the upstream title state after loading. Updater, Discord, OpenAL, the legacy sound thread, the FFmpeg intro and the opening FMV are explicitly disabled **only for this probe** and logged as skipped. Opus is not disabled: XA conversion during extraction requires it. The pinned LWJGL 3.4.3 `opus.dll` is packaged with SHA-256 checks and its Opus/Opusfile BSD notices; `SCUWPP-BOOT-OPUS-PASS` performs a real 960-sample encode before engine start.
+
+The native host now calls `SetCurrentDirectoryW(LocalState)` before `JNI_CreateJavaVM` and records `SCUWPP-SDL-HOST-CWD-SET`. Microsoft documents this API for UWP. This is required in addition to `-Duser.dir`: Linux rehearsal showed that NIO found the runtime while `RandomAccessFile` and STB still used the process CWD and could not open the disc or icon. With the process CWD set to the same runtime directory, those accesses succeeded.
+
+The boot scan checks 25 key runtime files and logs every user disc name/size without hashing or packaging it. Stage markers cover platform, mods, config, audio/SPU, renderer/GPU, unpack start/complete/failure, script patching, loading, transition and title stages. Missing runtime files fail before engine start. Fewer than four disc files default to a bounded 20-second wait; `LocalState\scuwpp-boot-timeout-ms.txt` can override the wait from 0 to 3,600,000 ms. The external boot automation allows up to 900 seconds so a long extraction is not killed after the render probe's 90 seconds.
+
+`SCUWPP-BOOT-PASS` requires the real `Ttle` render path with `loadingStage=3`, `menuLoadingStage=3`, textures and fire loaded, followed by 120 title frames and center-pixel readbacks. The title remains visible after the marker so automation can screenshot it immediately. This is an engine-level milestone only: visible title output still requires screenshot review and independent human confirmation. `SCUWPP-BOOT-COMPLETE` is written only if the engine later shuts down after that pass; earlier shutdown is `SCUWPP-BOOT-FAIL` with a stack trace.
+
+Current verification is **Linux/source only** for the new boot code: all four patches apply in order, Gradle and `javac --release 25` pass, Opus encoded a test frame, an invalid synthetic disc reached the controlled timeout with full markers, legacy `sdl` passed 122 frames, and the existing render mode passed 4198 frames. **Xbox provisioning only:** PR #62 read back all 433 runtime files with matching hashes and confirmed all four user BIN target sizes on physical hardware at `2026-12-29T08:44:33Z`. Commercial disc IDs, real extraction, script patching, title frames and visible output remain unverified until the boot MSIX runs.
 
 ## Deploy and run
 

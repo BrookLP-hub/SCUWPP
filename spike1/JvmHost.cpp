@@ -337,6 +337,8 @@ bool runJavaSdlSmoke(const std::wstring& packageRoot, const std::wstring& localS
     appendResult(localState, std::string("MIMALLOC_NATIVE_LOAD=") + (mimallocDll ? "PASS" : "FAIL") + "\n");
     const HMODULE stbDll = loadStep(L"lwjgl_stb.dll", "lwjgl_stb.dll");
     appendResult(localState, std::string("LWJGL_STB_NATIVE_LOAD=") + (stbDll ? "PASS" : "FAIL") + "\n");
+    const HMODULE opusDll = loadStep(L"opus.dll", "opus.dll");
+    appendResult(localState, std::string("OPUS_NATIVE_LOAD=") + (opusDll ? "PASS" : "FAIL") + "\n");
 
     appendResult(localState, "SCUWPP-SDL-HOST-GETPROC-BEGIN\n");
     const CreateJavaVM_t createJavaVM = (CreateJavaVM_t)::GetProcAddress(jvmDll, "JNI_CreateJavaVM");
@@ -375,6 +377,19 @@ bool runJavaSdlSmoke(const std::wstring& packageRoot, const std::wstring& localS
     args.nOptions = (jint)(sizeof(options) / sizeof(options[0]));
     args.options = options;
     args.ignoreUnrecognized = JNI_FALSE;
+
+    const auto currentDirectory = [&]() {
+        std::wstring value(32768, L'\0');
+        const DWORD length = ::GetCurrentDirectoryW(static_cast<DWORD>(value.size()), value.data());
+        value.resize(length);
+        return value;
+    };
+    const std::wstring previousCwd = currentDirectory();
+    if (!::SetCurrentDirectoryW(localState.c_str())) {
+        appendResult(localState, "SCUWPP-SDL-HOST-FAIL SetCurrentDirectoryW gle=" + std::to_string(::GetLastError()) + "\nSCUWPP-GL-END\n");
+        return false;
+    }
+    appendResult(localState, "SCUWPP-SDL-HOST-CWD-SET=PASS previous=" + utf16ToUtf8(previousCwd) + " current=" + utf16ToUtf8(currentDirectory()) + "\n");
 
     JavaVM* jvm = nullptr;
     JNIEnv* env = nullptr;

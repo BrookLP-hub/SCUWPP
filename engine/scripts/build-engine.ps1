@@ -43,6 +43,12 @@ if ($LASTEXITCODE -ne 0) { throw "SCUWPP renderer probe patch does not apply to 
 & git -C $Upstream apply (Join-Path $EngineRoot 'patches\scuwpp-renderer-probe.patch')
 if ($LASTEXITCODE -ne 0) { throw "SCUWPP renderer probe patch failed" }
 
+Write-Host "=== Applying SCUWPP boot probe patch ==="
+& git -C $Upstream apply --check (Join-Path $EngineRoot 'patches\scuwpp-boot-probe.patch')
+if ($LASTEXITCODE -ne 0) { throw "SCUWPP boot probe patch does not apply to $Commit" }
+& git -C $Upstream apply (Join-Path $EngineRoot 'patches\scuwpp-boot-probe.patch')
+if ($LASTEXITCODE -ne 0) { throw "SCUWPP boot probe patch failed" }
+
 $SmokeDir = Join-Path $Upstream 'src\main\java\scuwpp'
 New-Item -ItemType Directory -Force -Path $SmokeDir | Out-Null
 Copy-Item (Join-Path $EngineRoot 'src\scuwpp\*.java') $SmokeDir -Force
@@ -84,6 +90,7 @@ Copy-Item (Join-Path $EngineRoot 'README.md') (Join-Path $LicenseOut 'SCUWPP-eng
 Copy-Item (Join-Path $EngineRoot 'patches\scuwpp-headless.patch') (Join-Path $LicenseOut 'scuwpp-headless.patch') -Force
 Copy-Item (Join-Path $EngineRoot 'patches\scuwpp-disc-images.patch') (Join-Path $LicenseOut 'scuwpp-disc-images.patch') -Force
 Copy-Item (Join-Path $EngineRoot 'patches\scuwpp-renderer-probe.patch') (Join-Path $LicenseOut 'scuwpp-renderer-probe.patch') -Force
+Copy-Item (Join-Path $EngineRoot 'patches\scuwpp-boot-probe.patch') (Join-Path $LicenseOut 'scuwpp-boot-probe.patch') -Force
 
 Write-Host "=== Scanning engine JAR for prohibited assets ==="
 $Entries = & jar tf $EngineJar

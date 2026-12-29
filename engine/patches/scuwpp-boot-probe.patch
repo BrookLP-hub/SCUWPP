@@ -1,0 +1,375 @@
+diff --git a/src/main/java/legend/core/GameEngine.java b/src/main/java/legend/core/GameEngine.java
+index d85bc1dd..fcdce2a9 100644
+--- a/src/main/java/legend/core/GameEngine.java
++++ b/src/main/java/legend/core/GameEngine.java
+@@ -89,6 +89,10 @@ public final class GameEngine {
+ 
+   public static final boolean IS_WINDOWS = System.getProperty("os.name").startsWith("Windows");
+   public static final boolean HEADLESS = Boolean.getBoolean("scuwpp.headless");
++  public static final boolean BOOT_PROBE = Boolean.getBoolean("scuwpp.bootProbe");
++  public static Consumer<String> BOOT_STAGE = message -> { };
++  public static Runnable BOOT_FRAME = () -> { };
++  public static volatile boolean BOOT_TITLE_READY;
+ 
+   private static ModManager.Access MOD_ACCESS;
+   private static LangManager.Access LANG_ACCESS;
+@@ -171,6 +175,30 @@ public final class GameEngine {
+ 
+   private static boolean engineLoading = true;
+   private static boolean unpackerLoading = true;
++  private static long lastBootStatusTime;
++
++  public static void bootStage(final String stage) {
++    if(!BOOT_PROBE) {
++      return;
++    }
++
++    final String marker = "SCUWPP-BOOT-STAGE " + stage;
++    LOGGER.info(marker);
++    System.err.println(marker);
++    BOOT_STAGE.accept(marker);
++  }
++
++  private static synchronized void bootUnpackerStatus(final String status) {
++    if(!BOOT_PROBE) {
++      return;
++    }
++
++    final long now = System.nanoTime();
++    if(lastBootStatusTime == 0 || now - lastBootStatusTime >= 5_000_000_000L || status.isEmpty()) {
++      lastBootStatusTime = now;
++      bootStage("unpacker " + status.replace("\r", " ").replace("\n", " | "));
++    }
++  }
+ 
+   public static boolean isLoading() {
+     return engineLoading || unpackerLoading;
+@@ -188,44 +216,61 @@ public final class GameEngine {
+       return;
+     }
+ 
+-    UPDATE_CHECK_FINISHED = false;
+-    UPDATE = null;
+-    UPDATER.check(release -> {
+-      synchronized(UPDATER_LOCK) {
+-        UPDATE_CHECK_FINISHED = true;
+-        UPDATE = release;
+-      }
+-    });
++    if(BOOT_PROBE) {
++      UPDATE_CHECK_FINISHED = true;
++      UPDATE = null;
++      bootStage("start updater-skipped");
++    } else {
++      UPDATE_CHECK_FINISHED = false;
++      UPDATE = null;
++      UPDATER.check(release -> {
++        synchronized(UPDATER_LOCK) {
++          UPDATE_CHECK_FINISHED = true;
++          UPDATE = release;
++        }
++      });
++    }
+ 
+-    loadLangOverrides(Main.ORIGINAL_LOCALE);
++    loadLangOverrides(BOOT_PROBE ? Locale.US : Main.ORIGINAL_LOCALE);
+ 
+     final Thread thread = new Thread(() -> {
+       try {
+         LOGGER.info("Severed Chains %s commit %s built %s starting", Version.FULL_VERSION, Version.HASH, Version.TIMESTAMP);
++        bootStage("unpack-thread-start");
+ 
+         RENDERER.setRenderCallback(GameEngine::loadGfx);
+ 
+         Files.createDirectories(Path.of("saves"));
+ 
+         synchronized(INIT_LOCK) {
+-          Unpacker.setStatusListener(status -> statusText = status);
++          Unpacker.setStatusListener(status -> {
++            statusText = status;
++            bootUnpackerStatus(status);
++          });
+ 
++          bootStage("unpack-start");
+           try {
+             Unpacker.unpack();
++            bootStage("unpack-complete");
+           } catch(final UnpackerException e) {
++            bootStage("unpack-fail " + e);
+             statusText = I18n.translate("unpacker.failed", e.getMessage());
+             LOGGER.error("Failed to unpack files", e);
+             skip();
+             return;
+           } catch(final UnpackerStoppedRuntimeException e) {
++            bootStage("unpack-stopped");
+             LOGGER.info("Unpacking stopped");
+             return;
+           }
+ 
+           statusText = I18n.translate("unpacker.patching_scripts");
++          bootStage("script-patch-start");
+           try {
+             new ScriptPatcher(Path.of("./patches"), Path.of("./files"), Path.of("./files/patches/cache"), Path.of("./files/patches/backups")).apply();
++            bootStage("script-patch-complete");
+           } catch(final Exception e) {
++            bootStage("script-patch-fail " + e);
+             statusText = I18n.translate("unpacker.patching_failed");
+             throw e;
+           }
+@@ -239,43 +284,69 @@ public final class GameEngine {
+           }
+ 
+           unpackerLoading = false;
++          bootStage("unpack-thread-complete");
+         }
+       } catch(final Exception e) {
++        bootStage("unpack-thread-fail " + e);
+         throw new RuntimeException(e);
+       }
+     });
+ 
++    bootStage("platform-init");
+     PLATFORM.init();
++    bootStage("platform-init-complete");
+ 
+     thread.start();
+ 
+-    // Find and load all mods so their global config can be shown in the title screen options menu
++    bootStage("mods");
+     MOD_ACCESS.findMods(Path.of("./mods"), Version.VERSION);
+     bootMods(MODS.getAllModIds());
++    bootStage("mods-complete");
+ 
++    bootStage("config");
+     ConfigStorage.loadConfig(CONFIG, ConfigStorageLocation.GLOBAL, Path.of("config.dcnf"));
+ 
+     DEFAULT_FONT = FONTS.get(Path.of("gfx", "fonts", CONFIG.getConfig(CoreMod.RETAIL_FONT_CONFIG.get())));
+ 
++    bootStage("audio-init");
+     AUDIO_THREAD.init();
+     AUDIO_THREAD.setMusicPlayerVolume(CONFIG.getConfig(CoreMod.MUSIC_VOLUME_CONFIG.get()) * CONFIG.getConfig(CoreMod.MASTER_VOLUME_CONFIG.get()));
+     AUDIO_THREAD.changeInterpolationBitDepth(CONFIG.getConfig(CoreMod.MUSIC_INTERPOLATION_PRECISION_CONFIG.get()));
+     AUDIO_THREAD.changePitchResolution(CONFIG.getConfig(CoreMod.MUSIC_PITCH_RESOLUTION_CONFIG.get()));
+     AUDIO_THREAD.changeEffectsOverTimeGranularity(CONFIG.getConfig(CoreMod.MUSIC_EFFECTS_OVER_TIME_GRANULARITY_CONFIG.get()));
++    bootStage("audio-init-complete");
+ 
++    bootStage("spu-init");
+     SPU.init();
++    bootStage("spu-init-complete");
++    bootStage("renderer-init");
+     RENDERER.init();
++    bootStage("renderer-init-complete");
+     RENDERER.events().onClose(Async::shutdown);
++    bootStage("window-icon");
+     RENDERER.window().setWindowIcon(Path.of("gfx/textures/icon.png"));
++    bootStage("window-icon-complete");
++    bootStage("gpu-init");
+     GPU.init();
+-    DISCORD.init();
+-    openalThread.start();
++    bootStage("gpu-init-complete");
++
++    if(BOOT_PROBE) {
++      bootStage("discord-skipped");
++      bootStage("openal-thread-skipped");
++      RENDERER.window().events().onDraw(() -> BOOT_FRAME.run());
++    } else {
++      DISCORD.init();
++      openalThread.start();
++    }
+ 
+     time = System.nanoTime();
+ 
++    bootStage("render-run");
+     try {
+       RENDERER.run();
++      bootStage("render-run-complete");
+     } finally {
++      bootStage("shutdown");
+       DISCORD.destroy();
+       AUDIO_THREAD.destroy();
+       RENDERER.delete();
+@@ -476,6 +547,7 @@ public final class GameEngine {
+   }
+ 
+   private static void transitionToGame() {
++    bootStage("transition-to-game");
+     RENDERER.api().translucency(null);
+ 
+     if(eyeTexture != null) {
+@@ -519,23 +591,37 @@ public final class GameEngine {
+     }
+ 
+     synchronized(INIT_LOCK) {
++      bootStage("game-main");
+       Scus94491BpeSegment.main();
++      bootStage("game-main-complete");
+ 
+       TmdObjLoader.fromModel("Shadow", shadowModel_800bda10);
+       for(int i = 0; i < shadowModel_800bda10.modelParts_00.length; i++) {
+         shadowModel_800bda10.modelParts_00[i].tmd_08.getObj().persistent = true;
+       }
+ 
++      bootStage("menu-assets");
+       loadMenuAssets();
+       initTextboxGeometry();
+       battleUiParts.init();
+-      startSound();
++      bootStage("menu-assets-complete");
++      if(BOOT_PROBE) {
++        bootStage("sound-thread-skipped");
++      } else {
++        startSound();
++      }
+       bindRendererEvents();
+-      Fmv.playCurrentFmv(0, CoreEngineStateTypes.TITLE.get());
++      if(BOOT_PROBE) {
++        bootStage("opening-fmv-skipped title-queued");
++        legend.game.EngineStates.engineStateOnceLoaded_8004dd24 = CoreEngineStateTypes.TITLE.get();
++      } else {
++        Fmv.playCurrentFmv(0, CoreEngineStateTypes.TITLE.get());
++      }
+     }
+   }
+ 
+   private static void loadGfx() {
++    bootStage("load-gfx");
+     RENDERER.api().translucency(Translucency.HALF_B_PLUS_HALF_F);
+ 
+     UI_TEXTURE = Texture.png("UI", Path.of("gfx", "ui", "ui.png"));
+@@ -550,14 +636,20 @@ public final class GameEngine {
+       .uvSize(1.0f, 1.0f)
+       .build();
+ 
+-    try {
+-      VideoPlayer.play(Path.of("gfx/intro.mp4"), GameEngine::renderIntro, () -> {
+-        cinematicFinished = true;
+-        RENDERER.setRenderCallback(GameEngine::renderIntro);
+-      });
+-    } catch(final IOException e) {
+-      LOGGER.warn("Failed to play intro", e);
++    if(BOOT_PROBE) {
++      cinematicFinished = true;
+       RENDERER.setRenderCallback(GameEngine::renderIntro);
++      bootStage("intro-video-skipped");
++    } else {
++      try {
++        VideoPlayer.play(Path.of("gfx/intro.mp4"), GameEngine::renderIntro, () -> {
++          cinematicFinished = true;
++          RENDERER.setRenderCallback(GameEngine::renderIntro);
++        });
++      } catch(final IOException e) {
++        LOGGER.warn("Failed to play intro", e);
++        RENDERER.setRenderCallback(GameEngine::renderIntro);
++      }
+     }
+ 
+     onKeyPressed = RENDERER.events().onKeyPress((window, key, scancode, mods, repeat) -> {
+@@ -610,6 +702,7 @@ public final class GameEngine {
+       } else {
+         synchronized(UPDATER_LOCK) {
+           if(UPDATE_CHECK_FINISHED) {
++            bootStage("transition-ready");
+             transitionToGame();
+             return;
+           }
+diff --git a/src/main/java/legend/core/audio/AudioThread.java b/src/main/java/legend/core/audio/AudioThread.java
+index 9c486e0a..2a80de8e 100644
+--- a/src/main/java/legend/core/audio/AudioThread.java
++++ b/src/main/java/legend/core/audio/AudioThread.java
+@@ -42,6 +42,7 @@ import static org.lwjgl.system.MemoryUtil.memFree;
+ public final class AudioThread implements Runnable {
+   private static final Logger LOGGER = LogManager.getFormatterLogger(AudioThread.class);
+   private static final Marker AUDIO_THREAD_MARKER = MarkerManager.getMarker("AUDIO_THREAD");
++  private static final boolean DISABLED = Boolean.getBoolean("scuwpp.audioDisabled");
+ 
+   private final int nanosPerTick;
+   private long audioContext;
+@@ -69,6 +70,10 @@ public final class AudioThread implements Runnable {
+   private volatile boolean deviceChanged;
+ 
+   public static List<String> getDevices() {
++    if(DISABLED) {
++      return List.of();
++    }
++
+     if(ALC.getCapabilities().ALC_ENUMERATE_ALL_EXT) {
+       return ALUtil.getStringList(0, ALC_ALL_DEVICES_SPECIFIER);
+     }
+@@ -86,6 +91,13 @@ public final class AudioThread implements Runnable {
+   }
+ 
+   public void init() {
++    if(DISABLED) {
++      LOGGER.warn("SCUWPP-BOOT-AUDIO-DISABLED");
++      this.addDefaultSources();
++      this.paused = true;
++      return;
++    }
++
+     this.initInternal();
+     this.addDefaultSources();
+ 
+@@ -113,6 +125,10 @@ public final class AudioThread implements Runnable {
+   }
+ 
+   public void reinit() {
++    if(DISABLED) {
++      return;
++    }
++
+     LOGGER.info("Reinitializing audio");
+ 
+     synchronized(this) {
+@@ -280,6 +296,10 @@ public final class AudioThread implements Runnable {
+ 
+   @Override
+   public void run() {
++    if(DISABLED) {
++      return;
++    }
++
+     this.running = true;
+ 
+     while(this.running) {
+diff --git a/src/main/java/legend/game/title/Ttle.java b/src/main/java/legend/game/title/Ttle.java
+index df344dee..79a799f0 100644
+--- a/src/main/java/legend/game/title/Ttle.java
++++ b/src/main/java/legend/game/title/Ttle.java
+@@ -3,6 +3,7 @@ package legend.game.title;
+ import de.jcm.discordgamesdk.activity.Activity;
+ import it.unimi.dsi.fastutil.objects.Object2BooleanFunction;
+ import legend.core.Async;
++import legend.core.GameEngine;
+ import legend.core.MathHelper;
+ import legend.core.SelfUpdater;
+ import legend.core.Updater;
+@@ -191,6 +192,8 @@ public class Ttle extends EngineState<Ttle> {
+   private static WindowEvents.KeyPressed onKeyPressed;
+   private static WindowEvents.ButtonPressed onButtonPressed;
+   private static WindowEvents.InputActionPressed onInputActionPressed;
++  private static int scuwppLoadingStage = -1;
++  private static int scuwppMenuLoadingStage = -1;
+ 
+   public Ttle() {
+     super(CoreEngineStateTypes.TITLE.get());
+@@ -241,6 +244,19 @@ public class Ttle extends EngineState<Ttle> {
+       case 10 -> this.fadeOutForMemcard();
+       case 11 -> this.fadeOutForLinks();
+     }
++
++    if(GameEngine.BOOT_PROBE) {
++      if(scuwppLoadingStage != this.loadingStage || scuwppMenuLoadingStage != this.menuLoadingStage) {
++        scuwppLoadingStage = this.loadingStage;
++        scuwppMenuLoadingStage = this.menuLoadingStage;
++        GameEngine.bootStage("title-stage loading=" + this.loadingStage + " menu=" + this.menuLoadingStage + " textures=" + this.texturesLoaded + " fire=" + this.fireLoaded);
++      }
++
++      if(!GameEngine.BOOT_TITLE_READY && this.loadingStage == 3 && this.menuLoadingStage == 3 && this.texturesLoaded && this.fireLoaded) {
++        GameEngine.BOOT_TITLE_READY = true;
++        GameEngine.bootStage("title-ready");
++      }
++    }
+   }
+ 
+   @Method(0x800c77e4L)

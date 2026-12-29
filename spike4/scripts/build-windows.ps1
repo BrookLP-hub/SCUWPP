@@ -95,10 +95,13 @@ $LwjglVersion = '3.4.3'
 $LwjglSha = '46eeca5471833c3cf5da3c1da015b41e3bb3eb16dd3da03f366886da10096751'
 $LwjglSdlSha = 'dcb33abcbd946553176bb668be80d7adc60cb9d919ab5c71fb01fc51cacc4c8f'
 $LwjglOpenglSha = 'a92cf30f25b6fb6066f3508511f83c5c4fe2a0cff14fc2e7373bc1f6c726374f'
+$LwjglOpusSha = '11d1975a613b14374d157d698adf43a93f2ee618a3d526d3c0e1e9df697a0663'
 $LwjglNativeSha = '19949bca7b780f55e5d2db12ac061a7657a4c1b7c860c30607f5406e7017aa2b'
 $LwjglOpenglNativeSha = '0e082b9203ca4112c740735789cc4dd9dcaf2032212b64ba9089ac7dca035a40'
 $LwjglMimallocNativeSha = 'cdd7741c3e9716bb4a1f6516da5a8e68e857bd9b52afe99fdd9bd91ee7566710'
 $LwjglStbNativeSha = '28dc585f78f577c9773078bd7545d3e97700dfaa2f440c2e31f286321e26063d'
+$LwjglOpusNativeSha = 'fc0e9d025c768912326799f0c3735cfd17ee0626507dbbb0e72bb6131e2baecc'
+$OpusDllSha = 'bc1240dfd016ad78be063973de87eb3e82ef9bbe0a05205685300df778ff8acb'
 $JavaLibDir = Join-Path $Work 'java-libs'
 New-Item -ItemType Directory -Force -Path $JavaLibDir | Out-Null
 $MavenRoot = "https://repo1.maven.org/maven2/org/lwjgl"
@@ -109,6 +112,7 @@ Install-PinnedZip -Url "$MavenRoot/lwjgl/$LwjglVersion/lwjgl-$LwjglVersion-nativ
 Install-PinnedZip -Url "$MavenRoot/lwjgl-opengl/$LwjglVersion/lwjgl-opengl-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglOpenglNativeSha -Destination (Join-Path $Work 'lwjgl-opengl-native')
 Install-PinnedZip -Url "$MavenRoot/lwjgl-mimalloc/$LwjglVersion/lwjgl-mimalloc-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglMimallocNativeSha -Destination (Join-Path $Work 'lwjgl-mimalloc-native')
 Install-PinnedZip -Url "$MavenRoot/lwjgl-stb/$LwjglVersion/lwjgl-stb-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglStbNativeSha -Destination (Join-Path $Work 'lwjgl-stb-native')
+Install-PinnedZip -Url "$MavenRoot/lwjgl-opus/$LwjglVersion/lwjgl-opus-$LwjglVersion-natives-windows.jar" -Sha256 $LwjglOpusNativeSha -Destination (Join-Path $Work 'lwjgl-opus-native')
 
 $EngineOut = Join-Path $Work 'engine-output'
 & (Join-Path $RepoRoot 'engine\scripts\build-engine.ps1') -RepoRoot $RepoRoot -OutDir $EngineOut
@@ -123,6 +127,7 @@ function Assert-EngineJarHash {
 Assert-EngineJarHash -Name "lwjgl-$LwjglVersion.jar" -Expected $LwjglSha
 Assert-EngineJarHash -Name "lwjgl-sdl-$LwjglVersion.jar" -Expected $LwjglSdlSha
 Assert-EngineJarHash -Name "lwjgl-opengl-$LwjglVersion.jar" -Expected $LwjglOpenglSha
+Assert-EngineJarHash -Name "lwjgl-opus-$LwjglVersion.jar" -Expected $LwjglOpusSha
 
 $SdlDll = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.dll' | Select-Object -First 1
 $SdlLib = Get-ChildItem (Join-Path $Work 'sdl') -Recurse -File -Filter 'SDL3.lib' | Select-Object -First 1
@@ -278,6 +283,10 @@ Copy-Item (Join-Path $Work 'lwjgl-native\windows\x64\org\lwjgl\lwjgl.dll') $Layo
 Copy-Item (Join-Path $Work 'lwjgl-opengl-native\windows\x64\org\lwjgl\opengl\lwjgl_opengl.dll') $Layout -Force
 Copy-Item (Join-Path $Work 'lwjgl-mimalloc-native\windows\x64\org\lwjgl\mimalloc\mimalloc.dll') $Layout -Force
 Copy-Item (Join-Path $Work 'lwjgl-stb-native\windows\x64\org\lwjgl\stb\lwjgl_stb.dll') $Layout -Force
+$OpusDll = Join-Path $Work 'lwjgl-opus-native\windows\x64\org\lwjgl\opus\opus.dll'
+$actual = (Get-FileHash -Algorithm SHA256 $OpusDll).Hash.ToLowerInvariant()
+if ($actual -ne $OpusDllSha) { throw "Opus DLL SHA-256 mismatch: $actual" }
+Copy-Item $OpusDll $Layout -Force
 
 $JreDir = Join-Path $Layout 'jre'
 New-Item -ItemType Directory -Force -Path $JreDir | Out-Null
@@ -314,10 +323,13 @@ $BuildInfo = @(
     "lwjglSha256=$LwjglSha",
     "lwjglSdlSha256=$LwjglSdlSha",
     "lwjglOpenglSha256=$LwjglOpenglSha",
+    "lwjglOpusSha256=$LwjglOpusSha",
     "lwjglNativeSha256=$LwjglNativeSha",
     "lwjglOpenglNativeSha256=$LwjglOpenglNativeSha",
     "lwjglMimallocNativeSha256=$LwjglMimallocNativeSha",
     "lwjglStbNativeSha256=$LwjglStbNativeSha",
+    "lwjglOpusNativeSha256=$LwjglOpusNativeSha",
+    "opusDllSha256=$OpusDllSha",
     "javaSdlSmoke=scuwpp.EngineSdlSmoke",
     "engineUpstreamCommit=$EngineCommit",
     "engineBuildInfo=engine-build-info.txt",

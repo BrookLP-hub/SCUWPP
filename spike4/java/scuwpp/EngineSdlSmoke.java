@@ -4,12 +4,18 @@ import legend.core.GameEngine;
 import legend.core.platform.SdlPlatformManager;
 import legend.core.platform.Window;
 import legend.core.renderer.RenderApi;
+import legend.game.EngineStates;
+import legend.game.modding.coremod.CoreEngineStateTypes;
+import legend.game.unpacker.Unpacker;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.util.opus.Opus;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.ByteBuffer;
+import java.nio.ShortBuffer;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -35,11 +41,24 @@ public final class EngineSdlSmoke {
     "gfx/shaders/battle_tmd.fsh",
   };
 
+  private static final String[] REQUIRED_BOOT_FILES = {
+    "gfx/ui/ui.png",
+    "gfx/ui/logo.png",
+    "gfx/ui/title_menu.png",
+    "gfx/textures/loading.png",
+    "gfx/textures/noslop.png",
+    "gfx/textures/icon.png",
+    "gfx/intro.mp4",
+    "lang/unpacker.en.lang",
+    "patches/scripts.csv",
+    "patches/libs/widescreen.txt",
+  };
+
   private static Path result;
 
   private EngineSdlSmoke() { }
 
-  private static void record(final String text) {
+  private static synchronized void record(final String text) {
     try {
       Files.writeString(result, text + '\n', StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     } catch(final Throwable t) {
@@ -219,6 +238,172 @@ public final class EngineSdlSmoke {
     }
   }
 
+  private static void verifyOpus() {
+    final long encoder = Opus.opus_encoder_create(48_000, 1, Opus.OPUS_APPLICATION_AUDIO, null);
+    if(encoder == 0) {
+      throw new IllegalStateException("Opus encoder creation failed");
+    }
+
+    try {
+      final ShortBuffer input = BufferUtils.createShortBuffer(960);
+      final ByteBuffer output = BufferUtils.createByteBuffer(500);
+      final int encoded = Opus.opus_encode(encoder, input, 960, output);
+      if(encoded <= 0) {
+        throw new IllegalStateException("Opus encode failed: " + encoded);
+      }
+      record("SCUWPP-BOOT-OPUS-PASS version=" + Opus.opus_get_version_string() + " encoded=" + encoded);
+    } finally {
+      Opus.opus_encoder_destroy(encoder);
+    }
+  }
+
+  private static long readBootTimeout(final Path localState, final long defaultValue) {
+    try {
+      final Path file = localState.resolve("scuwpp-boot-timeout-ms.txt");
+      if(Files.exists(file)) {
+        final long value = Long.parseLong(Files.readString(file).trim());
+        if(value < 0 || value > 3_600_000) {
+          throw new IllegalArgumentException("Boot timeout outside 0..3600000 ms: " + value);
+        }
+        return value;
+      }
+    } catch(final Throwable t) {
+      record("SCUWPP-BOOT-TIMEOUT-FAIL " + t);
+    }
+    return defaultValue;
+  }
+
+  private static void runBootProbe(final Path localState) {
+    try {
+      record("SCUWPP-BOOT-START");
+      System.setProperty("scuwpp.headless", "false");
+      System.setProperty("scuwpp.bootProbe", "true");
+      System.setProperty("scuwpp.audioDisabled", "true");
+      System.setProperty("log4j.skipJansi", "true");
+      System.setProperty("user.dir", localState.toString());
+      System.setProperty("scuwpp.logDir", localState.toString());
+      System.setProperty("log4j2.configurationFile", "scuwpp-log4j2.xml");
+      for(final String directory : new String[] {"isos", "files", "patches", "mods", "saves", "lang"}) {
+        Files.createDirectories(localState.resolve(directory));
+      }
+
+      record("SCUWPP-PATH-CWD " + Path.of("").toAbsolutePath());
+      record("SCUWPP-PATH-ISOS " + Path.of("isos").toAbsolutePath());
+      record("SCUWPP-PATH-LOCALSTATE " + localState);
+
+      int missing = 0;
+      int total = 0;
+      for(final String[] files : new String[][] {REQUIRED_RUNTIME_FILES, REQUIRED_BOOT_FILES}) {
+        for(final String file : files) {
+          total++;
+          final Path path = Path.of(file);
+          final boolean exists = Files.isRegularFile(path);
+          if(!exists) {
+            missing++;
+          }
+          record("SCUWPP-BOOT-ASSET " + (exists ? "EXISTS " : "MISSING ") + file + " -> " + path.toAbsolutePath());
+        }
+      }
+      record("SCUWPP-BOOT-ASSET-SCAN missing=" + missing + " total=" + total);
+      if(missing != 0) {
+        throw new IllegalStateException("Boot runtime is incomplete: missing=" + missing + " total=" + total);
+      }
+
+      int discCount = 0;
+      try(final DirectoryStream<Path> discs = Files.newDirectoryStream(localState.resolve("isos"))) {
+        for(final Path disc : discs) {
+          if(Files.isRegularFile(disc)) {
+            discCount++;
+            record("SCUWPP-BOOT-DISC " + disc.getFileName() + " bytes=" + Files.size(disc));
+          }
+        }
+      }
+      record("SCUWPP-BOOT-DISC-COUNT=" + discCount);
+      if(discCount == 0) {
+        throw new IllegalStateException("No user disc images found in LocalState\\isos");
+      }
+
+      final int bootDiscCount = discCount;
+      verifyOpus();
+
+      final AtomicInteger frames = new AtomicInteger();
+      final AtomicInteger titleFrames = new AtomicInteger();
+      final AtomicBoolean titleStateLogged = new AtomicBoolean();
+      GameEngine.BOOT_TITLE_READY = false;
+      GameEngine.BOOT_STAGE = EngineSdlSmoke::record;
+      GameEngine.BOOT_FRAME = () -> {
+        final int count = frames.incrementAndGet();
+        if(count == 1) {
+          record("SCUWPP-BOOT-FIRST-FRAME");
+        }
+        if(count % 120 == 0) {
+          final Runtime runtime = Runtime.getRuntime();
+          record("SCUWPP-BOOT-MEMORY frames=" + count + " used=" + (runtime.totalMemory() - runtime.freeMemory()) + " total=" + runtime.totalMemory() + " max=" + runtime.maxMemory());
+        }
+        if(EngineStates.currentEngineState_8004dd04 != null && EngineStates.currentEngineState_8004dd04.is(CoreEngineStateTypes.TITLE.get()) && titleStateLogged.compareAndSet(false, true)) {
+          record("SCUWPP-BOOT-TITLE-STATE " + EngineStates.currentEngineState_8004dd04.getClass().getName());
+        }
+        if(!GameEngine.BOOT_TITLE_READY) {
+          return;
+        }
+
+        final int titleCount = titleFrames.incrementAndGet();
+        if(titleCount == 1 || titleCount == 30) {
+          try {
+            final int width = GameEngine.RENDERER.window().getWidth();
+            final int height = GameEngine.RENDERER.window().getHeight();
+            final ByteBuffer pixel = BufferUtils.createByteBuffer(4);
+            GL11C.glReadPixels(width / 2, height / 2, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, pixel);
+            record("SCUWPP-BOOT-TITLE-READBACK frame=" + titleCount + " pixel=" + (pixel.get(0) & 0xff) + "," + (pixel.get(1) & 0xff) + "," + (pixel.get(2) & 0xff) + "," + (pixel.get(3) & 0xff) + " glError=" + GL11C.glGetError());
+          } catch(final Throwable t) {
+            record("SCUWPP-BOOT-TITLE-READBACK-FAIL " + t);
+          }
+        }
+        if(titleCount == 120) {
+          record("SCUWPP-BOOT-TITLE-FRAMES=120");
+          record("SCUWPP-BOOT-PASS discs=" + bootDiscCount + " frames=" + frames.get() + " titleFrames=" + titleCount);
+        }
+      };
+
+      final long timeoutMs = readBootTimeout(localState, discCount < 4 ? 20_000 : 0);
+      Thread stopper = null;
+      if(timeoutMs > 0) {
+        stopper = new Thread(() -> {
+          try {
+            Thread.sleep(timeoutMs);
+            record("SCUWPP-BOOT-STOP timeoutMs=" + timeoutMs + " frames=" + frames.get() + " titleFrames=" + titleFrames.get());
+            Unpacker.stop();
+            GameEngine.PLATFORM.stop();
+          } catch(final InterruptedException e) {
+            Thread.currentThread().interrupt();
+          }
+        });
+        stopper.setName("SCUWPP-boot-stop");
+        stopper.setDaemon(true);
+        stopper.start();
+      }
+
+      try {
+        GameEngine.start();
+      } finally {
+        if(stopper != null) {
+          stopper.interrupt();
+        }
+      }
+
+      record("SCUWPP-BOOT-FRAMES-TOTAL=" + frames.get() + " titleFrames=" + titleFrames.get());
+      if(titleFrames.get() < 120) {
+        throw new IllegalStateException("Boot ended before 120 ready title frames: frames=" + frames.get() + " titleFrames=" + titleFrames.get());
+      }
+      record("SCUWPP-BOOT-COMPLETE discs=" + discCount + " frames=" + frames.get() + " titleFrames=" + titleFrames.get());
+    } catch(final Throwable t) {
+      final StringWriter stack = new StringWriter();
+      t.printStackTrace(new PrintWriter(stack));
+      record("SCUWPP-ENGINE-FAIL SCUWPP-BOOT-FAIL " + t + '\n' + stack);
+      throw new RuntimeException("SCUWPP boot probe failed", t);
+    }
+  }
+
   public static void main(final String[] args) {
     final Path localState = args.length == 0 ? Path.of(".").toAbsolutePath().normalize() : Path.of(args[0]).toAbsolutePath().normalize();
     result = localState.resolve("scuwpp-gl-result.txt");
@@ -226,6 +411,8 @@ public final class EngineSdlSmoke {
     record("SCUWPP-PROBE-MODE=" + mode);
     if("sdl".equals(mode)) {
       runLegacySdlSmoke(localState);
+    } else if("boot".equals(mode)) {
+      runBootProbe(localState);
     } else {
       runRendererProbe(localState);
     }

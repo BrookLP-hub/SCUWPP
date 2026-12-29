@@ -19,6 +19,12 @@ port.
   stage markers, a per-frame callback, and a post-init hook, and adds
   `SCUWPP-SHADER-LOAD/COMPILE/LINK` diagnostics to `GlShader` (compile/link
   status and info logs to `stderr`). It changes no rendering behavior.
+- `patches/scuwpp-boot-probe.patch` (applied last) adds the opt-in
+  `scuwpp.bootProbe` path through the real `GameEngine.start()`, Unpacker,
+  ScriptPatcher and title state, with stage markers and explicit probe-only
+  updater/Discord/OpenAL/intro/FMV switches. It also adds the opt-in
+  `scuwpp.audioDisabled` source initialization and title-ready markers. Desktop
+  defaults remain unchanged when those properties are absent.
 
 No upstream `gfx`, `patches`, `files`, `isos`, mods, ROMs, ISOs, BINs, videos,
 images, or extracted game assets are copied into the MSIX. The engine JAR
@@ -63,12 +69,13 @@ and `SCUWPP-ENGINE-PASS`. Both patches also applied cleanly to a fresh checkout
 of `f69e89944bf299c98938e96949c3c6f362853d94`. These are Linux/source-check
 results only; Windows CI and physical Xbox results must be recorded separately.
 
-The renderer-probe patch was additionally verified on Linux (2026-12-29,
-Corretto 25.0.5.1.2, Xvfb + Mesa llvmpipe): all three patches applied cleanly in
-build order, `gradlew classes copyLibs` succeeded, and the real
-`RenderEngine.init()` compiled and linked all six upstream shader programs,
-initialized the GPU, and rendered 4173 frames with `SCUWPP-RENDER-PASS` when the
-user-provisioned `gfx/fonts` + `gfx/shaders` runtime files were present in the
-runtime directory (local test only; never committed or packaged). Without those
-files the probe fails cleanly at `gfx/shaders/simple.vsh` with full markers.
-Physical-Xbox verification of this mode is still pending.
+The renderer and boot patches were additionally verified on Linux (2026-12-29,
+Corretto 25.0.5.1.2, Xvfb + Mesa llvmpipe): all four patches applied cleanly in
+build order, `gradlew classes copyLibs` and `javac --release 25` succeeded, and
+the real `RenderEngine.init()` compiled and linked all six upstream shader
+programs before 4198 frames ended in `SCUWPP-RENDER-PASS`. Legacy `sdl` mode
+passed 122 frames. The boot probe encoded a real Opus frame and reached its
+controlled timeout with an invalid synthetic disc and complete stage markers;
+this is not a commercial-disc or title-screen test. Runtime files used for these
+local tests were never committed or packaged. Physical-Xbox results are recorded
+separately in `docs/console/`; provisioning alone is not extraction proof.

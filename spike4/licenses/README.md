@@ -16,9 +16,19 @@
 
 - `LWJGL/LICENSE.md` is the BSD-3-Clause license from LWJGL tag `3.4.3`,
   SHA-256 `4c2f770897d0cfda4d9a65bb4d6d6983dccfd57d4c7eb74ea5ded0762cbc0e75`.
-  CI verifies the Java JARs and the `lwjgl.dll` / `lwjgl_opengl.dll` native
-  JARs against their pinned SHA-256 hashes. The stock Maven `SDL3.dll` is not
-  used; the package retains the SDL3-UWP binary above.
+  CI verifies the Java JARs and the LWJGL native JARs against their pinned
+  SHA-256 hashes. The stock Maven `SDL3.dll` is not used; the package retains
+  the SDL3-UWP binary above.
+- `Opus/OPUS-COPYING.txt` is the BSD-3-Clause license from `xiph/opus` commit
+  `f8f99516092f4311a9b0784f190ff982df8eb2e6`, SHA-256
+  `01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551`.
+  `Opus/OPUSFILE-COPYING.txt` is the BSD-3-Clause license from `xiph/opusfile`
+  commit `3ecc22aa0a4430f61c2403d57370a089536d197a`, SHA-256
+  `0267ae795ab744c4e0f9c45e249440fdf2e75dac8c804f36066b28649bf74aaf`.
+  The LWJGL 3.4.3 Windows x64 native JAR has SHA-256
+  `fc0e9d025c768912326799f0c3735cfd17ee0626507dbbb0e72bb6131e2baecc`;
+  its `opus.dll` has SHA-256
+  `bc1240dfd016ad78be063973de87eb3e82ef9bbe0a05205685300df778ff8acb`.
 - `Corretto/` and `Corretto/legal/` are copied at build time from the pinned
   Corretto `25.0.5.1.2` Windows x64 archive, SHA-256
   `7536e55e8cd5f43ad2f91ece72255afb55cd1d467406c3019c49f518675ce24f`.
