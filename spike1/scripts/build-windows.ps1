@@ -170,6 +170,7 @@ $Sources = @(
     "$Spike\App.cpp",
     "$Spike\Logger.cpp",
     "$Spike\JvmHost.cpp",
+    "$Spike\NativeProbe.cpp",
     "$Spike\module.cpp"
 )
 
@@ -208,6 +209,8 @@ $LinkArgs = @(
     '/SUBSYSTEM:WINDOWS,6.02',
     'WindowsApp.lib',
     'ws2_32.lib',
+    'd3d11.lib',
+    'dxgi.lib',
     "/LIBPATH:$UmLib",
     "/LIBPATH:$UcrtLib"
 ) + $Objects

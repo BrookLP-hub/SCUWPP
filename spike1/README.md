@@ -1,4 +1,28 @@
-# Spike 1 — UWP shell + log sidecar + embedded Corretto 25 JIT
+# SCUWPP — UWP shell, embedded JVM, engine and native platform spikes
+
+## Current milestone: Spike 2 + Spike 3
+
+- **Spike 2, CI-verified:** release `spike1-e09f136` / package `0.1.30.0`
+  built on `windows-latest`. The exact engine JAR and 58 runtime JARs extracted
+  from that MSIX also passed the real headless engine bootstrap on Linux with
+  exit code 0 and `SCUWPP-ENGINE-PASS`. This is **not yet Xbox-verified** and
+  makes no rendering, audio, input, or disc-extraction claim.
+- **Spike 3, implementation under CI verification:** adds a native D3D11
+  `SwapChainPanel` presentation probe and `Windows.Gaming.Input` gamepad
+  polling. A moving color proves presented frames; buttons and sticks change
+  the color and are logged. This is a platform probe, not the Severed Chains
+  renderer. D3D `PASS` means a frame was presented, not that visual output was
+  seen on hardware. Input `PASS` requires an observed reading change;
+  `CONNECTED` means no input was tested.
+
+After a Spike 3 console run, send `scuwpp.log`, `engine.log`, `jit.log`,
+`spike1-result.txt`, `scuwpp-engine-result.txt`, and
+`scuwpp-native-result.txt` from `LocalState`, plus a screenshot and whether
+controller input changed the color. The expected runtime directories are
+`LocalState\isos` (user-supplied ISO/BIN images only), `files`, `patches`,
+`mods`, `saves`, and `lang`; no game assets are included in Git or the MSIX.
+
+## Spike 1 — console-verified foundation
 
 **Status: fully console-verified on a physical Xbox Series S in Dev Mode with
 package `0.1.28.0` (release `spike1-22161db`).** All six pass criteria below
@@ -40,6 +64,7 @@ spike1/
   module.cpp              cppwinrt factory aggregator (answers EntryPoint)
   Logger.h/.cpp           log sidecar: LocalState\scuwpp.log + ODS + TCP 9001
   JvmHost.h/.cpp          W^X probe + JNI_CreateJavaVM bootstrap
+  NativeProbe.h/.cpp      D3D11 SwapChainPanel + Xbox gamepad probe
   jni/                    jni.h + jni_md.h (from the Corretto 25 Windows JDK,
                           GPLv2+CE; the DLLs stay Corretto's own)
   java/spike/JitTest.java C2 workload (java.base only)

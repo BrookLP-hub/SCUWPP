@@ -3,6 +3,7 @@
 #include "App.h"
 #include "JvmHost.h"
 #include "Logger.h"
+#include "NativeProbe.h"
 
 #include <thread>
 
@@ -30,23 +31,14 @@ void logMemory() {
     }
 }
 
-void runSpike() {
+void runSpike(const std::wstring& pkgRoot, const std::wstring& localState) {
     LOG("=== SCUWPP Spike 2 start: JIT plus real engine headless bootstrap ===");
+    std::thread(NativeProbe::runGamepadProbe).detach();
     logMemory();
 
     LOG("[wx] running code-generation / W^X probe");
     const bool wxOk = Spike1::probeCodeGeneration();
     LOG("[wx] probe result: %s", wxOk ? "PASS" : "FAIL");
-
-    std::wstring pkgRoot, localState;
-    try {
-        pkgRoot = std::wstring(winrt::Windows::ApplicationModel::Package::Current().InstalledLocation().Path());
-        LOG("[fs] package root: %s", narrow(pkgRoot).c_str());
-        localState = std::wstring(winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path());
-        LOG("[fs] localState: %s", narrow(localState).c_str());
-    } catch (winrt::hresult_error& e) {
-        LOG("[fs] WinRT path query threw hr=0x%08lX", (unsigned long)e.code().value);
-    }
 
     bool engineOk = false;
     const bool javaOk = Spike1::runJava(pkgRoot, localState, &engineOk);
@@ -69,10 +61,22 @@ void App::OnLaunched(
     // background thread does the JIT/JVM probe. The Xbox activation
     // watchdog kills apps that block activation.
     auto window = Window::Current();
-    window.Content(winrt::Windows::UI::Xaml::Controls::Grid{});
+    winrt::Windows::UI::Xaml::Controls::SwapChainPanel panel;
+    window.Content(panel);
     window.Activate();
 
-    std::thread(runSpike).detach();
+    std::wstring pkgRoot, localState;
+    try {
+        pkgRoot = std::wstring(winrt::Windows::ApplicationModel::Package::Current().InstalledLocation().Path());
+        LOG("[fs] package root: %s", narrow(pkgRoot).c_str());
+        localState = std::wstring(winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path());
+        LOG("[fs] localState: %s", narrow(localState).c_str());
+    } catch (winrt::hresult_error& e) {
+        LOG("[fs] WinRT path query threw hr=0x%08lX", (unsigned long)e.code().value);
+    }
+
+    NativeProbe::initialize(panel, localState);
+    std::thread([pkgRoot, localState]() { runSpike(pkgRoot, localState); }).detach();
 }
 
 } // namespace winrt::scuwpp::implementation

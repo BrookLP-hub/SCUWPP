@@ -38,7 +38,7 @@
     <Application Id="App" Executable="SCUWPP.exe" EntryPoint="scuwpp.App">
       <uap:VisualElements
         DisplayName="SCUWPP Spike 1"
-        Description="UWP shell + embedded Java 25 JIT smoke test"
+        Description="Embedded Java 25 engine smoke + native D3D11 and Xbox gamepad probe"
         BackgroundColor="#202020"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

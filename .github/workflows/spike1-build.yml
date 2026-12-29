@@ -95,13 +95,13 @@ jobs:
           TAG="spike1-$SHORT_SHA"
           # Versioned non-draft release for the autoloop (unauthenticated API visible)
           gh release create "$TAG" --target "$GITHUB_SHA" \
-            --title "Spike 2 build $SHORT_SHA (UWP JVM + real engine headless smoke)" \
+            --title "Spike 3 build $SHORT_SHA (engine smoke + native D3D/gamepad probe)" \
             --notes "Built on windows-latest (MSVC + Windows SDK) from $GITHUB_SHA. Deploy steps: spike1/README.md. Console prep: install SCUWPP-dev.cer via Device Portal once." 2>/dev/null || true
           gh release upload "$TAG" --clobber \
             spike1/build/SCUWPP-Spike1.msix spike1/build/layout/engine-build-info.txt certs/SCUWPP-dev.cer
           # Also update the rolling `spike1` draft for manual phone downloads
           gh release create spike1 --draft --target "$GITHUB_SHA" \
-            --title "Spike 2 build (UWP JVM + real engine headless smoke)" \
+            --title "Spike 3 build (engine smoke + native D3D/gamepad probe)" \
             --notes "Cross-built from $GITHUB_SHA. Deploy steps: spike1/README.md." 2>/dev/null || true
           gh release upload spike1 --clobber \
             spike1/build/SCUWPP-Spike1.msix certs/SCUWPP-dev.cer
