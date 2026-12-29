@@ -589,6 +589,30 @@ std::string drawOffscreenStage(GlApi& gl, OffscreenTarget& target, GLuint progra
     return errors;
 }
 
+template <typename Mark>
+std::string presentClearStage(GlApi& gl, SDL_Window* window, Result& result, Mark mark,
+    const std::string& prefix, int width, int height, float red, float green, float blue) {
+    std::string errors;
+    gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
+    gl.DrawBuffer(GL_BACK);
+    appendErrors(errors, glErrors(gl));
+    GLint drawBuffer = 0;
+    gl.GetIntegerv(GL_DRAW_BUFFER, &drawBuffer);
+    record(result, prefix + "_DRAW_BUFFER", enumText(drawBuffer));
+    gl.Viewport(0, 0, width, height);
+    gl.ClearColor(red, green, blue, 1.0f);
+    mark(prefix + "-clear-start");
+    gl.Clear(GL_COLOR_BUFFER_BIT);
+    mark(prefix + "-clear-returned");
+    flushFinish(gl, mark, prefix);
+    appendErrors(errors, glErrors(gl));
+    mark(prefix + "-swap-start");
+    const bool swapped = SDL_GL_SwapWindow(window);
+    mark(prefix + "-swap-returned");
+    if (!swapped) appendErrors(errors, safe(SDL_GetError()));
+    return errors;
+}
+
 }
 
 int SDLCALL runGlProbe(int, char**) {
@@ -605,6 +629,8 @@ int SDLCALL runGlProbe(int, char**) {
     record(result, "LOGIC_OP", "NOT_TESTED");
     record(result, "SRGB", "NOT_TESTED");
     record(result, "INPUT", "NOT_TESTED");
+    record(result, "PRESENT", "NOT_TESTED");
+    record(result, "CLEAR_ONLY", "1");
     record(result, "FRAME_STAGE", "NOT_TESTED");
     record(result, "STAGE_A", "NOT_TESTED");
     record(result, "STAGE_B1", "NOT_TESTED");
@@ -613,6 +639,8 @@ int SDLCALL runGlProbe(int, char**) {
     record(result, "STAGE_B2P", "NOT_TESTED");
     record(result, "STAGE_C", "NOT_TESTED");
     record(result, "STAGE_D", "NOT_TESTED");
+    record(result, "STAGE_P0", "NOT_TESTED");
+    record(result, "STAGE_P1", "NOT_TESTED");
     result.write(false);
     const auto frameStage = [&result](const std::string& stage) {
         record(result, "FRAME_STAGE", stage);
@@ -769,143 +797,12 @@ int SDLCALL runGlProbe(int, char**) {
     SDL_GL_GetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, &actualSrgb);
     LOG("[gl] SDL actual context=%d.%d profile=0x%x sRGB=%d", actualMajor, actualMinor, actualProfile, actualSrgb);
 
-    Programs programs;
-    buildMinimalProgram(gl, result, programs);
-    GLuint minimalVao = 0;
-    if (programs.minimal) {
-        gl.GenVertexArrays(1, &minimalVao);
-        gl.BindVertexArray(minimalVao);
-    }
-    const std::string b2mErrors = drawOffscreenStage(gl, offscreen, programs.minimal, minimalVao,
-        result, frameStage, "B2M", "B2M_PIXEL", 0.02f, 0.03f, 0.04f, "51,153,204,255");
-    record(result, "STAGE_B2M", b2mErrors.empty() ? "PASS" : "FAIL " + b2mErrors);
-    if (minimalVao) gl.DeleteVertexArrays(1, &minimalVao);
-
-    buildBasicProgram(gl, result, programs);
-    GLuint vao = 0;
-    GLuint vertexBuffer = 0;
-    const float vertices[] = {
-        -0.65f, -0.55f, 1.0f, 0.15f, 0.10f,
-         0.65f, -0.55f, 0.10f, 1.0f, 0.20f,
-         0.00f,  0.65f, 0.15f, 0.35f, 1.0f
-    };
-    if (programs.basic) {
-        gl.GenVertexArrays(1, &vao);
-        gl.GenBuffers(1, &vertexBuffer);
-        gl.BindVertexArray(vao);
-        gl.BindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
-        gl.BufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-        gl.EnableVertexAttribArray(0);
-        gl.VertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), reinterpret_cast<void*>(0));
-        gl.EnableVertexAttribArray(1);
-        gl.VertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float)));
-        const std::string errors = glErrors(gl);
-        if (!errors.empty()) {
-            record(result, "SHADER_BASIC", "FAIL setup " + errors);
-            gl.DeleteProgram(programs.basic);
-            programs.basic = 0;
-        }
-    }
-
-    const std::string b2Errors = drawOffscreenStage(gl, offscreen, programs.basic, vao,
-        result, frameStage, "B2", "B2_PIXEL", 0.05f, 0.20f, 0.30f);
-    record(result, "STAGE_B2", b2Errors.empty() ? "PASS" : "FAIL " + b2Errors);
-
-    buildAdditionalPrograms(gl, result, programs);
-    const std::string b2pErrors = drawOffscreenStage(gl, offscreen, programs.basic, vao,
-        result, frameStage, "B2P", "B2P_PIXEL", 0.07f, 0.10f, 0.15f);
-    record(result, "STAGE_B2P", b2pErrors.empty() ? "PASS" : "FAIL " + b2pErrors);
-
-    std::string cErrors;
-    gl.DrawBuffer(GL_BACK);
-    appendErrors(cErrors, glErrors(gl));
-    GLint cDrawBuffer = 0;
-    gl.GetIntegerv(GL_DRAW_BUFFER, &cDrawBuffer);
-    record(result, "C_DRAW_BUFFER", enumText(cDrawBuffer));
-    gl.Viewport(0, 0, width, height);
-    gl.ClearColor(0.20f, 0.10f, 0.35f, 1.0f);
-    frameStage("C-clear-start");
-    gl.Clear(GL_COLOR_BUFFER_BIT);
-    frameStage("C-clear-returned");
-    flushFinish(gl, frameStage, "C");
-    appendErrors(cErrors, glErrors(gl));
-    record(result, "STAGE_C", cErrors.empty() ? "PASS" : "FAIL " + cErrors);
-
-    std::string dErrors;
-    if (programs.basic && vao) {
-        gl.DrawBuffer(GL_BACK);
-        appendErrors(dErrors, glErrors(gl));
-        frameStage("D-draw-start");
-        appendErrors(dErrors, drawAndCheck(gl, programs.basic, vao));
-        frameStage("D-draw-returned");
-        flushFinish(gl, frameStage, "D");
-        appendErrors(dErrors, glErrors(gl));
-        frameStage("D-swap-start");
-        const bool stageDSwapped = SDL_GL_SwapWindow(window);
-        frameStage("D-swap-returned");
-        if (!stageDSwapped) appendErrors(dErrors, safe(SDL_GetError()));
-    } else {
-        dErrors = "basic program or VAO unavailable";
-    }
-    record(result, "STAGE_D", dErrors.empty() ? "PASS" : "FAIL " + dErrors);
-
-    if (programs.geometry && vao) {
-        const std::string errors = drawAndCheck(gl, programs.geometry, vao);
-        record(result, "GEOMETRY_SHADER", errors.empty() ? "PASS" : "FAIL draw " + errors);
-    }
-
-    GLuint ubo = 0;
-    if (programs.ubo && vao && available(gl.GetUniformBlockIndex, gl.UniformBlockBinding, gl.BindBufferBase)) {
-        const GLuint block = gl.GetUniformBlockIndex(programs.ubo, "ProbeBlock");
-        if (block == GL_INVALID_INDEX) {
-            record(result, "UBO", "FAIL block not found");
-        } else {
-            const float tint[] = { 0.85f, 0.90f, 1.0f, 1.0f };
-            gl.GenBuffers(1, &ubo);
-            gl.BindBuffer(GL_UNIFORM_BUFFER, ubo);
-            gl.BufferData(GL_UNIFORM_BUFFER, sizeof(tint), tint, GL_STATIC_DRAW);
-            gl.UniformBlockBinding(programs.ubo, block, 0);
-            gl.BindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
-            const std::string errors = drawAndCheck(gl, programs.ubo, vao);
-            record(result, "UBO", errors.empty() ? "PASS" : "FAIL draw " + errors);
-        }
-    } else {
-        record(result, "UBO", programs.ubo ? "NOT_TESTED entry points missing" : "FAIL shader");
-    }
-
-    if (available(gl.GenTextures, gl.BindTexture, gl.TexImage2D, gl.TexParameteri, gl.DeleteTextures)) {
-        const GLuint pixels[] = { 1, 2, 3, 4 };
-        GLuint texture = 0;
-        gl.GenTextures(1, &texture);
-        gl.BindTexture(GL_TEXTURE_2D, texture);
-        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        gl.TexImage2D(GL_TEXTURE_2D, 0, GL_R32UI, 2, 2, 0, GL_RED_INTEGER, GL_UNSIGNED_INT, pixels);
-        const std::string errors = glErrors(gl);
-        record(result, "INTEGER_TEXTURE", errors.empty() ? "PASS" : "FAIL " + errors);
-        gl.DeleteTextures(1, &texture);
-    } else {
-        record(result, "INTEGER_TEXTURE", "NOT_TESTED entry points missing");
-    }
-
-    if (programs.basic && vao && gl.LogicOp) {
-        gl.Enable(GL_COLOR_LOGIC_OP);
-        gl.LogicOp(GL_XOR);
-        const std::string errors = drawAndCheck(gl, programs.basic, vao);
-        const bool enabled = gl.IsEnabled(GL_COLOR_LOGIC_OP) == GL_TRUE;
-        gl.Disable(GL_COLOR_LOGIC_OP);
-        record(result, "LOGIC_OP", errors.empty() && enabled ? "PASS" : "FAIL " + errors);
-    } else {
-        record(result, "LOGIC_OP", "NOT_TESTED entry points missing");
-    }
-
-    if (programs.basic && vao) {
-        gl.Enable(GL_FRAMEBUFFER_SRGB);
-        const bool enabled = gl.IsEnabled(GL_FRAMEBUFFER_SRGB) == GL_TRUE;
-        const std::string errors = drawAndCheck(gl, programs.basic, vao);
-        gl.Disable(GL_FRAMEBUFFER_SRGB);
-        record(result, "SRGB", errors.empty() && enabled ? "PASS" : "FAIL " + errors);
-    }
+    const std::string p0Errors = presentClearStage(gl, window, result, frameStage,
+        "P0", width, height, 0.20f, 0.10f, 0.35f);
+    record(result, "STAGE_P0", p0Errors.empty() ? "PASS" : "FAIL " + p0Errors);
+    const std::string p1Errors = presentClearStage(gl, window, result, frameStage,
+        "P1", width, height, 0.05f, 0.35f, 0.20f);
+    record(result, "STAGE_P1", p1Errors.empty() ? "PASS" : "FAIL " + p1Errors);
 
     SDL_Gamepad* gamepad = nullptr;
     int gamepadCount = 0;
@@ -928,7 +825,7 @@ int SDLCALL runGlProbe(int, char**) {
     Sint16 currentX = 0;
     Sint16 currentY = 0;
     const Uint64 started = SDL_GetTicks();
-    const Uint64 duration = programs.basic ? 75000 : 5000;
+    const Uint64 duration = 75000;
     frameStage("loop-start");
     while (running && SDL_GetTicks() - started < duration) {
         SDL_Event event;
@@ -959,49 +856,42 @@ int SDLCALL runGlProbe(int, char**) {
             previousY = currentY;
         }
 
-        if (programs.basic && vao) {
-            const bool firstFrame = frames == 0;
-            const float red = 0.08f + 0.35f * static_cast<float>(currentX + 32768) / 65535.0f;
-            const float green = currentButtons ? 0.75f : 0.20f;
-            gl.DrawBuffer(GL_BACK);
-            std::string errors = glErrors(gl);
-            if (firstFrame) frameStage("clear-color-start");
-            gl.ClearColor(red, green, 0.35f, 1.0f);
-            if (firstFrame) frameStage("clear-start");
-            gl.Clear(GL_COLOR_BUFFER_BIT);
-            if (firstFrame) frameStage("draw-start");
-            appendErrors(errors, drawAndCheck(gl, programs.basic, vao));
-            if (firstFrame) frameStage("draw-returned");
-            if (firstFrame) {
-                frameStage("flush-start");
-                gl.Flush();
-                frameStage("finish-start");
-                gl.Finish();
-                frameStage("finish-returned");
-                const std::string syncErrors = glErrors(gl);
-                if (!syncErrors.empty()) {
-                    if (!errors.empty()) errors += ",";
-                    errors += syncErrors;
-                }
-            }
-            if (!errors.empty()) {
-                record(result, "SHADER_BASIC", "FAIL frame " + errors);
-                gl.DeleteProgram(programs.basic);
-                programs.basic = 0;
+        const bool firstFrame = frames == 0;
+        const Uint64 now = SDL_GetTicks();
+        const float red = 0.08f + 0.35f * static_cast<float>(currentX + 32768) / 65535.0f;
+        const float green = currentButtons ? 0.75f : 0.20f;
+        const float blue = ((now / 2000) % 2) == 0 ? 0.25f : 0.65f;
+        gl.DrawBuffer(GL_BACK);
+        std::string errors = glErrors(gl);
+        if (firstFrame) frameStage("clear-color-start");
+        gl.ClearColor(red, green, blue, 1.0f);
+        if (firstFrame) frameStage("clear-start");
+        gl.Clear(GL_COLOR_BUFFER_BIT);
+        appendErrors(errors, glErrors(gl));
+        if (firstFrame) {
+            frameStage("flush-start");
+            gl.Flush();
+            frameStage("flush-returned");
+            frameStage("finish-start");
+            gl.Finish();
+            frameStage("finish-returned");
+            appendErrors(errors, glErrors(gl));
+        }
+        if (!errors.empty()) {
+            record(result, "PRESENT", "FAIL frame " + errors);
+            running = false;
+        } else {
+            if (firstFrame) frameStage("swap-start");
+            const bool swapped = SDL_GL_SwapWindow(window);
+            if (firstFrame) frameStage("swap-returned");
+            if (!swapped) {
+                record(result, "PRESENT", "FAIL swap " + safe(SDL_GetError()));
+                running = false;
             } else {
-                if (firstFrame) frameStage("swap-start");
-                const bool swapped = SDL_GL_SwapWindow(window);
-                if (firstFrame) frameStage("swap-returned");
-                if (!swapped) {
-                    record(result, "SHADER_BASIC", "FAIL swap " + safe(SDL_GetError()));
-                    gl.DeleteProgram(programs.basic);
-                    programs.basic = 0;
-                } else {
-                    ++frames;
-                    if (frames == 1) {
-                        record(result, "SHADER_BASIC", "PASS");
-                        frameStage("frame-1-complete");
-                    }
+                ++frames;
+                if (frames == 1) {
+                    record(result, "PRESENT", "PASS");
+                    frameStage("frame-1-complete");
                 }
             }
         }
@@ -1022,10 +912,11 @@ int SDLCALL runGlProbe(int, char**) {
     const std::string logicOpStatus = result.get("LOGIC_OP");
     const std::string srgbStatus = result.get("SRGB");
     const std::string inputStatus = result.get("INPUT");
+    const std::string presentStatus = result.get("PRESENT");
     char marker[1024];
     std::snprintf(marker, sizeof(marker),
-        "=== SCUWPP Spike 4 GL end: context=%s basic=%s geometry=%s ubo=%s integer=%s logicop=%s srgb=%s input=%s frames=%llu (native probe; not engine rendering) ===",
-        contextStatus.c_str(), basicStatus.c_str(), geometryStatus.c_str(), uboStatus.c_str(),
+        "=== SCUWPP Spike 4 GL end: context=%s present=%s clear-only=1 basic=%s geometry=%s ubo=%s integer=%s logicop=%s srgb=%s input=%s frames=%llu (native probe; not engine rendering) ===",
+        contextStatus.c_str(), presentStatus.c_str(), basicStatus.c_str(), geometryStatus.c_str(), uboStatus.c_str(),
         integerStatus.c_str(), logicOpStatus.c_str(), srgbStatus.c_str(), inputStatus.c_str(),
         static_cast<unsigned long long>(frames));
     result.set("FINAL_MARKER", marker);
@@ -1033,11 +924,7 @@ int SDLCALL runGlProbe(int, char**) {
     LOG("%s", marker);
 
     if (gamepad) SDL_CloseGamepad(gamepad);
-    if (ubo) gl.DeleteBuffers(1, &ubo);
-    if (vertexBuffer) gl.DeleteBuffers(1, &vertexBuffer);
-    if (vao) gl.DeleteVertexArrays(1, &vao);
     destroyOffscreenTarget(gl, offscreen);
-    destroyPrograms(gl, programs);
     SDL_GL_DestroyContext(context);
     SDL_DestroyWindow(window);
     SDL_Quit();
