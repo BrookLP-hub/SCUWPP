@@ -1,0 +1,47 @@
+{
+  "verification": "Xbox Series S Dev Mode hardware automation result; visible title still requires independent human confirmation",
+  "completedTag": "spike4-0f701b9",
+  "retries": 0,
+  "run": {
+    "at": "2026-12-29T09:08:09.604Z",
+    "tag": "spike4-0f701b9",
+    "ok": true,
+    "error": "",
+    "logDir": "/storage/emulated/0/XboxLogs/2026-12-29T09-08-08-414Z",
+    "markers": [
+      "SCUWPP-BOOT-PASS discs=4 frames=2317 titleFrames=120"
+    ],
+    "terminalFailure": null,
+    "terminalSuccess": {
+      "file": "scuwpp-gl-result.txt",
+      "line": "SCUWPP-BOOT-PASS discs=4 frames=2317 titleFrames=120",
+      "success": true
+    },
+    "probeMode": "boot",
+    "screenshots": [
+      "/storage/emulated/0/XboxLogs/scuwpp-spike4-0f701b9-1798535245018.png",
+      "/storage/emulated/0/XboxLogs/scuwpp-spike4-0f701b9-1798535280332.png"
+    ],
+    "steps": [
+      "Framework in Benutzung; Redeploy als vorhanden übersprungen",
+      "MSIX installiert",
+      "Probe-Modus: boot",
+      "Alte Probe-Ergebnisdateien entfernt: 2",
+      "App gestartet",
+      "Boot-Pass-Marker in scuwpp-gl-result.txt: SCUWPP-BOOT-PASS discs=4 frames=2317 titleFrames=120",
+      "Logs und Resultdateien gesichert"
+    ],
+    "msixSha256": "9d73b82df58730b08c17bff0d4a258856a0a82bf56bf6aafa4f77993cdf686dd",
+    "certSha256": "b4d9bad5129e4ea9c33fb9f793e723ce17973e83af148d485808e415afad4cd0"
+  },
+  "resultFiles": {
+    "scuwpp-gl-result.txt": {
+      "path": "/storage/emulated/0/XboxLogs/2026-12-29T09-08-08-414Z/scuwpp-gl-result.txt",
+      "characters": 8000
+    },
+    "scuwpp-gl-extensions.txt": {
+      "path": "/storage/emulated/0/XboxLogs/2026-12-29T09-08-08-414Z/scuwpp-gl-extensions.txt",
+      "characters": 5308
+    }
+  }
+}

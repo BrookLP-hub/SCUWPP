@@ -1,0 +1,12 @@
+19:52:14.667 [d3d] first frame presented: PASS (presentation only; visual output not yet verified)
+19:52:14.798 [input] GamepadAdded event
+19:52:14.821 [input] buttons=0x00000000 left=(0,0) right=(0,0) triggers=(0.000,0.000)
+19:52:41.083 [input] buttons=0x00000000 left=(-2934,-511) right=(0,0) triggers=(0.000,0.000)
+19:52:41.290 [input] buttons=0x00000000 left=(-2934,0) right=(0,0) triggers=(0.000,0.000)
+19:53:00.280 [input] buttons=0x00000000 left=(-2934,-511) right=(0,0) triggers=(0.000,0.000)
+19:53:01.191 [input] buttons=0x00000000 left=(-2934,0) right=(0,0) triggers=(0.000,0.000)
+19:53:19.372 [input] buttons=0x00000000 left=(-2934,-511) right=(0,0) triggers=(0.000,0.000)
+19:53:20.283 [input] buttons=0x00000000 left=(-2934,0) right=(0,0) triggers=(0.000,0.000)
+19:53:23.517 [input] buttons=0x00000000 left=(-2934,-511) right=(0,0) triggers=(0.000,0.000)
+19:53:24.529 [input] buttons=0x00000000 left=(-2934,0) right=(0,0) triggers=(0.000,0.000)
+19:53:35.440 === SCUWPP Spike 3 end: d3d=PASS input=PASS gamepads=1 frames=4811 (native probe; not engine rendering) ===

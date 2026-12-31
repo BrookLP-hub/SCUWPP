@@ -1,0 +1,220 @@
+SCUWPP-GL-START
+SDL_INIT=PASS
+GL_CONTEXT=PASS
+SHADER_MINIMAL=PASS
+SHADER_BASIC=PASS
+GEOMETRY_SHADER=PASS
+UBO_SHADER=LINKED
+UBO=PASS
+INTEGER_SHADER=LINKED
+INTEGER_TEXTURE=PASS
+LOGIC_OP=NOT_TESTED
+SRGB_SHADER=LINKED
+SRGB_DEFAULT=1
+SRGB_OFFSCREEN=PASS
+SRGB=PASS
+BASIC_VBO=PASS
+INPUT=CONNECTED
+PRESENT=PASS
+CLEAR_ONLY=0
+DRAW_LOOP=1
+FRAME_STAGE=complete
+STAGE_A=PASS
+STAGE_B1=PASS
+STAGE_B2M=PASS
+STAGE_B2=PASS
+STAGE_B2P=PASS
+STAGE_C=PASS
+STAGE_D=PASS
+STAGE_INTEGER=PASS
+STAGE_LOGIC_OP=SKIPPED known LOGIC-flush-start hang in spike4-e1bdf4e
+STAGE_SRGB=PASS
+STAGE_P0=PASS
+STAGE_P1=PASS
+STAGE_P2=PASS
+DXIL_LOAD=PASS gle=0
+MESA_Z_LOAD=PASS gle=0
+MESA_GALLIUM_LOAD=PASS gle=203
+MESA_OPENGL32_LOAD=PASS gle=0
+MESA_PRELOAD=PASS
+WINDOW=PASS
+SWAP_INTERVAL=PASS
+SWAP_INTERVAL_ACTUAL=0
+GL_MISSING_BASE=NONE
+GL_MISSING_FEATURES=NONE
+GL_VERSION=4.6 (Core Profile) Mesa 26.3.1 (git-f7979bc051)
+GL_SHADING_LANGUAGE_VERSION=4.60
+GL_VENDOR=Microsoft Corporation
+GL_RENDERER=D3D12 (SraKmd_arden)
+GL_MAJOR_VERSION=4
+GL_MINOR_VERSION=6
+GL_PROFILE=CORE
+GL_EXTENSION_COUNT=202
+DOUBLEBUFFER_ACTUAL=1
+DRAW_BUFFER_BEFORE=0x0405
+DRAW_BUFFER_BEFORE_ERRORS=
+DRAW_BUFFER_AFTER=0x0405
+DRAW_BUFFER_BACK_ERRORS=
+WINDOW_PIXELS=2560x1440
+B1_SETUP=PASS
+B1_PIXEL=25,102,178,255
+P0_DRAW_BUFFER=0x0405
+P1_DRAW_BUFFER=0x0405
+B2M_PIXEL=51,153,204,255
+P2_DRAW_BUFFER=0x0405
+B2_PIXEL=255,255,255,255
+B2P_DRAW_BUFFER=0x0405
+GEOMETRY_PIXEL=255,255,255,255
+UBO_INDEX=0
+UBO_PIXEL=51,153,204,255
+INTEGER_FORMAT=R32UI
+INTEGER_UNIFORM=0
+INTEGER_PIXEL=17,0,0,255
+GAMEPADS=1
+FRAMES=223
+SRGB_SETUP=PASS
+SRGB_ENABLED=1
+SRGB_PIXEL=188,137,225,255
+FINAL_MARKER==== SCUWPP Spike 4 GL end: context=PASS present=PASS clear-only=0 draw-loop=1 basic=PASS geometry=PASS ubo=PASS integer=PASS logicop=NOT_TESTED srgb=PASS input=CONNECTED frames=223 (native probe; not engine rendering) ===
+SCUWPP-SDL-HOST-START
+SCUWPP-SDL-HOST-FIRST-APPEND-RETURNED
+SCUWPP-SDL-HOST-LOAD-BEGIN VCRUNTIME140
+SCUWPP-SDL-HOST-LOAD-END VCRUNTIME140 PASS gle=0
+SCUWPP-SDL-HOST-LOAD-BEGIN VCRUNTIME140_1
+SCUWPP-SDL-HOST-LOAD-END VCRUNTIME140_1 PASS gle=0
+SCUWPP-SDL-HOST-LOAD-BEGIN MSVCP140
+SCUWPP-SDL-HOST-LOAD-END MSVCP140 PASS gle=0
+SCUWPP-SDL-HOST-LOAD-BEGIN jvm.dll
+SCUWPP-SDL-HOST-LOAD-END jvm.dll PASS gle=0
+SCUWPP-SDL-HOST-LOAD-BEGIN lwjgl.dll
+SCUWPP-SDL-HOST-LOAD-END lwjgl.dll PASS gle=0
+LWJGL_NATIVE_LOAD=PASS
+SCUWPP-SDL-HOST-LOAD-BEGIN lwjgl_opengl.dll
+SCUWPP-SDL-HOST-LOAD-END lwjgl_opengl.dll PASS gle=0
+LWJGL_OPENGL_NATIVE_LOAD=PASS
+SCUWPP-SDL-HOST-LOAD-BEGIN mimalloc.dll
+SCUWPP-SDL-HOST-LOAD-END mimalloc.dll PASS gle=0
+MIMALLOC_NATIVE_LOAD=PASS
+SCUWPP-SDL-HOST-LOAD-BEGIN lwjgl_stb.dll
+SCUWPP-SDL-HOST-LOAD-END lwjgl_stb.dll PASS gle=0
+LWJGL_STB_NATIVE_LOAD=PASS
+SCUWPP-SDL-HOST-LOAD-BEGIN opus.dll
+SCUWPP-SDL-HOST-LOAD-END opus.dll PASS gle=0
+OPUS_NATIVE_LOAD=PASS
+SCUWPP-SDL-HOST-GETPROC-BEGIN
+SCUWPP-SDL-HOST-GETPROC-END
+SCUWPP-SDL-HOST-CWD-SET=PASS previous=S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPGLProbe_0.1.25.0_x64__khq91b3d51dba current=Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState
+SCUWPP-SDL-HOST-VM-BEGIN
+SCUWPP-SDL-HOST-VM-END rc=0
+SCUWPP-SDL-HOST-INVOKE-BEGIN
+SCUWPP-PROBE-MODE=boot
+SCUWPP-BOOT-START
+SCUWPP-PATH-CWD Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState
+SCUWPP-PATH-ISOS Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\isos
+SCUWPP-PATH-LOCALSTATE Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState
+SCUWPP-BOOT-ASSET EXISTS gfx/fonts/default.json -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\fonts\default.json
+SCUWPP-BOOT-ASSET EXISTS gfx/fonts/default.png -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\fonts\default.png
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/simple.vsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\simple.vsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/simple.fsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\simple.fsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/copy.vsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\copy.vsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/copy.fsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\copy.fsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/post.vsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\post.vsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/screen.fsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\screen.fsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/standard.vsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\standard.vsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/standard.fsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\standard.fsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/tmd.vsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\tmd.vsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/tmd.gsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\tmd.gsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/tmd.fsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\tmd.fsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/battle_tmd.vsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\battle_tmd.vsh
+SCUWPP-BOOT-ASSET EXISTS gfx/shaders/battle_tmd.fsh -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\shaders\battle_tmd.fsh
+SCUWPP-BOOT-ASSET EXISTS gfx/ui/ui.png -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\ui\ui.png
+SCUWPP-BOOT-ASSET EXISTS gfx/ui/logo.png -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\ui\logo.png
+SCUWPP-BOOT-ASSET EXISTS gfx/ui/title_menu.png -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\ui\title_menu.png
+SCUWPP-BOOT-ASSET EXISTS gfx/textures/loading.png -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\textures\loading.png
+SCUWPP-BOOT-ASSET EXISTS gfx/textures/noslop.png -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\textures\noslop.png
+SCUWPP-BOOT-ASSET EXISTS gfx/textures/icon.png -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\textures\icon.png
+SCUWPP-BOOT-ASSET EXISTS gfx/intro.mp4 -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\gfx\intro.mp4
+SCUWPP-BOOT-ASSET EXISTS lang/unpacker.en.lang -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\lang\unpacker.en.lang
+SCUWPP-BOOT-ASSET EXISTS patches/scripts.csv -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\patches\scripts.csv
+SCUWPP-BOOT-ASSET EXISTS patches/libs/widescreen.txt -> Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPGLProbe_khq91b3d51dba\LocalState\patches\libs\widescreen.txt
+SCUWPP-BOOT-ASSET-SCAN missing=0 total=25
+SCUWPP-BOOT-DISC Legend of Dragoon, The (USA) (Disc 1).bin bytes=484951824
+SCUWPP-BOOT-DISC Legend of Dragoon, The (USA) (Disc 2).bin bytes=576009504
+SCUWPP-BOOT-DISC Legend of Dragoon, The (USA) (Disc 3).bin bytes=559173888
+SCUWPP-BOOT-DISC Legend of Dragoon, The (USA) (Disc 4).bin bytes=748204128
+SCUWPP-BOOT-DISC-COUNT=4
+SCUWPP-BOOT-OPUS-PASS version=libopus 0 encoded=3
+SCUWPP-BOOT-STAGE start updater-skipped
+SCUWPP-BOOT-STAGE platform-init
+SCUWPP-BOOT-STAGE platform-init-complete
+SCUWPP-BOOT-STAGE mods
+SCUWPP-BOOT-STAGE unpack-thread-start
+SCUWPP-BOOT-STAGE unpack-start
+SCUWPP-BOOT-STAGE unpacker Deleting old unpacked files...
+SCUWPP-BOOT-STAGE mods-complete
+SCUWPP-BOOT-STAGE config
+SCUWPP-BOOT-STAGE audio-init
+SCUWPP-BOOT-STAGE audio-init-complete
+SCUWPP-BOOT-STAGE spu-init
+SCUWPP-BOOT-STAGE spu-init-complete
+SCUWPP-BOOT-STAGE renderer-init
+SCUWPP-BOOT-STAGE renderer-init-complete
+SCUWPP-BOOT-STAGE window-icon
+SCUWPP-BOOT-STAGE window-icon-complete
+SCUWPP-BOOT-STAGE gpu-init
+SCUWPP-BOOT-STAGE gpu-init-complete
+SCUWPP-BOOT-STAGE discord-skipped
+SCUWPP-BOOT-STAGE openal-thread-skipped
+SCUWPP-BOOT-STAGE render-run
+SCUWPP-BOOT-STAGE load-gfx
+SCUWPP-BOOT-STAGE intro-video-skipped
+SCUWPP-BOOT-FIRST-FRAME
+SCUWPP-BOOT-MEMORY frames=120 used=1209679536 total=1215299584 max=2147483648
+SCUWPP-BOOT-STAGE unpacker Transforming 0 files...
+SCUWPP-BOOT-MEMORY frames=240 used=1973944984 total=2147483648 max=2147483648
+SCUWPP-BOOT-MEMORY frames=360 used=2008881936 total=2147483648 max=2147483648
+SCUWPP-BOOT-STAGE unpacker Transforming 1 files...
+SCUWPP-BOOT-MEMORY frames=480 used=1797314128 total=2147483648 max=2147483648
+SCUWPP-BOOT-MEMORY frames=600 used=1835308040 total=2147483648 max=2147483648
+SCUWPP-BOOT-STAGE unpacker Writing 90196 files...
+SCUWPP-BOOT-MEMORY frames=720 used=1885861992 total=2147483648 max=2147483648
+SCUWPP-BOOT-MEMORY frames=840 used=1933883888 total=2147483648 max=2147483648
+SCUWPP-BOOT-MEMORY frames=960 used=1775763456 total=2147483648 max=2147483648
+SCUWPP-BOOT-STAGE unpacker Writing 53884 files...
+SCUWPP-BOOT-MEMORY frames=1080 used=1832674272 total=2147483648 max=2147483648
+SCUWPP-BOOT-MEMORY frames=1200 used=1877238872 total=2147483648 max=2147483648
+SCUWPP-BOOT-STAGE unpacker Writing 19313 files...
+SCUWPP-BOOT-MEMORY frames=1320 used=1924661248 total=2147483648 max=2147483648
+SCUWPP-BOOT-MEMORY frames=1440 used=1970897360 total=2147483648 max=2147483648
+SCUWPP-BOOT-MEMORY frames=1560 used=1991577816 total=2147483648 max=2147483648
+SCUWPP-BOOT-STAGE unpacker 
+SCUWPP-BOOT-STAGE unpack-complete
+SCUWPP-BOOT-STAGE script-patch-start
+SCUWPP-BOOT-MEMORY frames=1680 used=1953497088 total=2147483648 max=2147483648
+SCUWPP-BOOT-MEMORY frames=1800 used=110813544 total=217055232 max=2147483648
+SCUWPP-BOOT-MEMORY frames=1920 used=86058336 total=104857600 max=2147483648
+SCUWPP-BOOT-STAGE script-patch-complete
+SCUWPP-BOOT-STAGE unpack-thread-complete
+SCUWPP-BOOT-STAGE transition-ready
+SCUWPP-BOOT-STAGE transition-to-game
+SCUWPP-BOOT-STAGE game-main
+SCUWPP-BOOT-STAGE game-main-complete
+SCUWPP-BOOT-STAGE menu-assets
+SCUWPP-BOOT-STAGE menu-assets-complete
+SCUWPP-BOOT-STAGE sound-thread-skipped
+SCUWPP-BOOT-STAGE opening-fmv-skipped title-queued
+SCUWPP-BOOT-STAGE title-stage loading=1 menu=0 textures=false fire=true
+SCUWPP-BOOT-TITLE-STATE legend.game.title.Ttle
+SCUWPP-BOOT-STAGE title-stage loading=2 menu=0 textures=true fire=true
+SCUWPP-BOOT-STAGE title-stage loading=3 menu=0 textures=true fire=true
+SCUWPP-BOOT-MEMORY frames=2040 used=55014296 total=122683392 max=2147483648
+SCUWPP-BOOT-STAGE title-stage loading=3 menu=1 textures=true fire=true
+SCUWPP-BOOT-MEMORY frames=2160 used=55140728 total=122683392 max=2147483648
+SCUWPP-BOOT-STAGE title-stage loading=3 menu=2 textures=true fire=true
+SCUWPP-BOOT-STAGE title-stage loading=3 menu=3 textures=true fire=true
+SCUWPP-BOOT-STAGE title-ready
+SCUWPP-BOOT-TITLE-READBACK frame=1 pixel=25,16,89,255 glError=0
+SCUWPP-BOOT-TITLE-READBACK frame=30 pixel=25,16,89,255 glError=0
+SCUWPP-BOOT-MEMORY frames=2280 used=55889664 total=122683392 max=2147483648
+SCUWPP-BOOT-TITLE-FRAMES=120
+SCUWPP-BOOT-PASS discs=4 frames=2317 titleFrames=120

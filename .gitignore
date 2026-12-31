@@ -1,0 +1,13 @@
+spike1/build/
+spike4/build/
+spike5/build/
+*.pfx
+*.p12
+*.cer
+*.jar
+*.msix
+*.appx
+*.iso
+*.bin
+*.cue
+*.rom

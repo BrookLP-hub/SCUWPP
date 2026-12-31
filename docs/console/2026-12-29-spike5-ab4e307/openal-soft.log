@@ -1,0 +1,30 @@
+[ALSOFT] (II) Initializing library v1.25.2-unknown unknown
+[ALSOFT] (II) Supported backends: wasapi, null
+[ALSOFT] (II) Loading config Q:\Users\UserMgr0\AppData\Local\Packages\BrookLP-hub.SCUWPPAudioProbe_khq91b3d51dba\RoamingState\alsoft.ini...
+[ALSOFT] (II) Got binary: "S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPAudioProbe_0.1.6.0_x64__khq91b3d51dba", "SCUWPPAudioProbe.exe"
+[ALSOFT] (II) Loading config S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPAudioProbe_0.1.6.0_x64__khq91b3d51dba\alsoft.ini...
+[ALSOFT] (II) Extensions: +SSE +SSE2 +SSE3 +SSE4_1
+[ALSOFT] (II) Starting watcher thread
+[ALSOFT] (II) Initialized backend "wasapi"
+[ALSOFT] (II) Added "wasapi" for playback
+[ALSOFT] (II) Added "wasapi" for capture
+[ALSOFT] (II) Opening default playback device
+[ALSOFT] (II) Got device "Digital Output (Virtual Audio Device)", "{67C7E64E-D394-4685-A375-A9CEAA56A3A6}"
+[ALSOFT] (II) Watcher thread started
+[ALSOFT] (II) Created device 0x22385b98000, "OpenAL Soft on Digital Output (Virtual Audio Device)"
+[ALSOFT] (II) Pre-reset: Stereo, Float32, 48000hz, 512 / 1536 buffer
+[ALSOFT] (II) Post-reset: Stereo, Float32, 48000hz, 480 / 1536 buffer
+[ALSOFT] (II) Stereo rendering
+[ALSOFT] (II) Channel config, Main: 3, Real: 2
+[ALSOFT] (II) Allocating 5 channels, 20480 bytes
+[ALSOFT] (II) Enabling single-band first-order ambisonic decoder
+[ALSOFT] (II) Max sources: 256 (255 + 1), effect slots: 64, sends: 2
+[ALSOFT] (II) Dithering disabled
+[ALSOFT] (II) Output limiter disabled
+[ALSOFT] (II) Fixed device latency: 0ns
+[ALSOFT] (II) Post-start: Stereo, Float32, 48000hz, 480 / 1536 buffer
+[ALSOFT] (II) Increasing allocated voices to 256
+[ALSOFT] (II) Created context 0x22385a10930
+[ALSOFT] (II) Increasing allocated voice properties to 32
+[ALSOFT] (II) Freeing context 0x22385a10930
+[ALSOFT] (II) Freeing device 0x22385b98000

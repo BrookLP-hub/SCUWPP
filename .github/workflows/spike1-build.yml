@@ -1,0 +1,85 @@
+name: spike1-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish a versioned GitHub release after a successful signed build
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: spike1-${{ github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Decode signing cert from secret
+        shell: pwsh
+        env:
+          SCUWPP_PFX_B64: ${{ secrets.SCUWPP_PFX }}
+          SCUWPP_PFX_PASSWORD: ${{ secrets.SCUWPP_PFX_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SCUWPP_PFX_B64)) { throw "SCUWPP_PFX secret is required." }
+          if ([string]::IsNullOrEmpty($env:SCUWPP_PFX_PASSWORD)) { throw "SCUWPP_PFX_PASSWORD secret is required." }
+          try {
+            $bytes = [Convert]::FromBase64String($env:SCUWPP_PFX_B64.Trim())
+          } catch {
+            throw "SCUWPP_PFX secret is not valid base64."
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP 'SCUWPP-dev.pfx'
+          [IO.File]::WriteAllBytes($pfx, $bytes)
+          "SCUWPP_PFX_PATH=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Build + pack + sign MSIX
+        shell: pwsh
+        env:
+          SCUWPP_PFX_PASSWORD: ${{ secrets.SCUWPP_PFX_PASSWORD }}
+        run: |
+          & spike1\scripts\build-windows.ps1 -RepoRoot $env:GITHUB_WORKSPACE -OutDir "$env:GITHUB_WORKSPACE\spike1\build\layout" -PackageBuild $env:GITHUB_RUN_NUMBER
+          Get-ChildItem spike1\build
+
+      - name: Upload MSIX as build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spike1-msix
+          path: |
+            spike1/build/SCUWPP-Spike1.msix
+            spike1/build/SCUWPP-dev.cer
+            spike1/build/layout/engine-build-info.txt
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: ${{ inputs.publish_release }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT_SHA=$(echo "$GITHUB_SHA" | cut -c1-7)
+          TAG="spike1-$SHORT_SHA"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "Spike 1 build $SHORT_SHA" \
+              --notes "Signed Windows CI build from $GITHUB_SHA. Hardware verification is separate; see spike1/README.md."
+          fi
+          gh release upload "$TAG" --clobber \
+            spike1/build/SCUWPP-Spike1.msix \
+            spike1/build/SCUWPP-dev.cer \
+            spike1/build/layout/engine-build-info.txt
