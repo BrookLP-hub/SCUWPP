@@ -1,0 +1,23 @@
+19:52:14.239 [app] wWinMain - Application::Start next
+19:52:14.584 [fs] package root: S:\Program Files\WindowsApps\BrookLP-hub.SCUWPPSpike1_0.1.39.0_x64__khq91b3d51dba
+19:52:14.618 [mem] ullTotalPhys(MB) = 0x00001400 (5120)
+19:52:14.626 [wx] probe result: PASS
+19:52:14.718 [dll] LoadPackagedLibrary(VCRUNTIME140 relative: vcruntime140.dll)
+19:52:14.721 [dll] VCRUNTIME140 loaded OK
+19:52:14.722 [dll] LoadPackagedLibrary(VCRUNTIME140_1 relative: vcruntime140_1.dll)
+19:52:14.724 [dll] VCRUNTIME140_1 loaded OK
+19:52:14.726 [dll] LoadPackagedLibrary(MSVCP140 relative: msvcp140.dll)
+19:52:14.733 [dll] MSVCP140 loaded OK
+19:52:14.734 [dll] LoadPackagedLibrary(jvm.dll relative: jre\bin\server\jvm.dll)
+19:52:14.756 [dll] jvm.dll loaded OK
+19:52:14.765 [jvm] explicit classpath jars=58 chars=6854 modLoader=FOUND
+19:52:14.766 [jvm] option: -Xmx2G
+19:52:14.774 [jvm] JNI_CreateJavaVM
+19:52:14.983 [jvm] VM up. JNI version reported: 0x00180000
+19:52:15.160 [jvm] invoking spike.JitTest.main
+19:52:15.413 [jvm] spike.JitTest.main returned cleanly
+19:52:15.416 [jvm] invoking scuwpp.EngineSmoke.main
+19:52:19.495 [jvm] scuwpp.EngineSmoke.main returned cleanly
+19:52:19.496 [jvm] workload results: jit=PASS engine=PASS
+19:52:19.501 === SCUWPP Spike 1 end: wx=PASS java=PASS ===
+19:52:19.502 === SCUWPP Spike 2 end: wx=PASS jit=PASS engine=PASS (headless; no rendering/audio/input claim) ===
